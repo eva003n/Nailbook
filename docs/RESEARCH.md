@@ -1,3 +1,412 @@
+# Research: Nail Studio Management System for a Kenyan Business
+
+**Researched:** 26 December 2026
+**Scope:** An owner-led (salaried) nail salon in Kenya, built on the existing Nailbook stack. Booth rental and card checkout are out of scope, as in the PRD.
+
+References to `BOOKING_WORKFLOW.md`, `PAYMENT_WORKFLOW.md`, `SECURITY.md` and ADRs mean older documents that have since been removed; they are in git history.
+
+This is research, not a spec. Where it disagrees with a spec document, the disagreement is flagged so you can decide. It is not legal or tax advice.
+
+**How sure each claim is**
+
+| Tag | Meaning |
+|---|---|
+| **[P]** | Read on the primary source (KRA, ODPC, European Commission, Apple) |
+| **[S]** | Secondary source: news, consultancy, vendor or open-source project |
+| **[C]** | Checked in this repository's code |
+| **[R]** | Recommendation or inference, not a sourced fact |
+
+---
+
+## 1. Summary
+
+1. **Paid bookings may not be recorded today.** M-Pesa prompts can only be sent for `APPROVED` bookings, but the code that records the result ignores every booking that isn't `COMPLETED` or `NO_SHOW`. Fix this before anything else (section 3).
+2. **The biggest missing piece is the technician.** The system treats the salon as one chair, so a 3-chair salon can only take one booking at a time. Technician choice, walk-ins, commission and staff schedules all depend on fixing this.
+3. **Payment needs a ledger, not one payment per booking.** Deposits, balances, split payments, tips, refunds and retail sales can't fit the current one-to-one design.
+4. **Tax invoicing applies to small salons too.** KRA says everyone in business must be on eTIMS, not only VAT-registered businesses. None of the Kenyan competitors reviewed mention eTIMS on the pages read.
+5. **Recommended order:** fix payments → technicians and calendar → deposits → checkout and walk-ins → stock and commission → eTIMS and reports.
+
+---
+
+## 2. What a complete system needs
+
+Status is for this repository as of today **[C]**.
+
+| Area | What it must do | Status |
+|---|---|---|
+| Online booking | Services, slots, booking reference, look-up by reference and phone | Built |
+| Add-ons | Extras that change price and duration (nail art, French tips, removal) | Missing; only separate services |
+| Technicians | Own calendar, skills, shifts, breaks, days off | Missing; `stylist` is free text |
+| Walk-ins | Queue, wait estimate, next available technician | Missing |
+| Deposits | Part-payment that holds the slot | Missing; always charges the full price |
+| Checkout (POS) | Services + products, discounts, tips, split payment, receipt | Missing; only "mark as paid" |
+| Cash control | Opening float, cash count, end-of-day differences | Missing |
+| Stock | Quantities, usage, low-stock alerts, expiry | Missing |
+| Commission and tips | Rules, monthly statement per technician | Missing |
+| Client records | History, preferences, allergies, photos | Partial: history and notes only |
+| Reminders | 24-hour and 1-hour messages, replies to cancel or move | Specified; check end to end |
+| Reports | Revenue, no-shows, technician and service performance | Partial: dashboard totals |
+| Tax invoices | eTIMS invoice per sale | Missing |
+| Privacy | Consent, export, deletion, breach process | Partial |
+
+### Kenyan competitors
+
+All features and prices are the vendors' own claims **[S]**. "—" means not mentioned on the page read, not that it doesn't exist.
+
+| Product | Price per month | Deposits | POS | Stock | Commission | Tips |
+|---|---|---|---|---|---|---|
+| [Podium](https://podium.co.ke/) | KSh 4,500–8,500 | — | Yes | Yes | Yes | Yes |
+| [Miali](https://www.miali.app/ke) | KSh 0–1,495, plus KSh 10 per confirmed online booking | Paid plans | — | — | — | — |
+| [Mauzify](https://www.mauzify.co.ke/) | KSh 0–4,999 | Coming soon | — | — | — | — |
+| [DMly](https://dmly.io/ke/salons/) | In USD, not on page | Yes, 1–99% per service | — | — | — | — |
+| [Styled By Us](https://styledbyus.co.ke/blog/introducing-styled-by-us) | Not stated | Yes | — | Yes | Yes | — |
+| [WebpinnPOS](https://webpinnpos.com/blog/nail-salon-booking-system-kenya) | Not on page | Yes | Partial | — | — | — |
+
+**What this means [R]:**
+
+- Podium has the closest full feature set, but its page doesn't describe booking deposits.
+- Nobody reviewed mentions eTIMS, split payment or offline use. Those are possible ways to stand out.
+- Useful ideas to copy: Miali releases a slot if the deposit isn't paid within 1 hour, Styled By Us uses a 15-minute grace period for lateness, and DMly fills cancelled slots from a waitlist.
+
+---
+
+## 3. Problems found in the current code
+
+I read the code but did not run it. Confirm each one with a failing test before fixing it **[C]**.
+
+| # | Problem | Where | Effect |
+|---|---|---|---|
+| 1 | Prompts need `APPROVED`; the callback, timeout check and reconciliation all skip anything except `COMPLETED`/`NO_SHOW` | `payments.service.ts:26`, `stk-callback.processor.ts`, `payment-verify.processor.ts` | Client pays, booking still shows unpaid. The 10-minute sweep can't rescue it until the booking is completed |
+| 2 | Availability ignores technicians | `packages/core/src/services/slots.ts`, `BookingConflictService.ts` | One booking blocks the whole salon |
+| 3 | The unique slot index described in `BOOKING_WORKFLOW.md` isn't in the migration | `prisma/migrations/20261125182000_init` | The database safety net doesn't exist. Serializable transactions are the only guard |
+| 4 | Opening hours are applied as UTC, then shown as EAT (+3) | `slots.ts`, `BookingPolicy.ts` | The seeded "07:00–19:00" becomes 10:00–22:00 in Nairobi, unless hours are deliberately stored in UTC |
+| 5 | Marking a no-show always sets payment to `EXPIRED` | `bookings.service.ts` `markMissed` | Would hide a deposit that was actually paid |
+| 6 | A wrong amount marks the payment `FAILED` | `stk-callback.processor.ts` | Money received is recorded as failed. `domain.md` calls for `DISPUTED`, which isn't in the enum |
+| 7 | A payment confirmed by status query is saved without its M-Pesa receipt | `payment-verify.processor.ts` | Can't be matched to the M-Pesa statement automatically |
+| 8 | Failed prompt jobs are kept for 24 hours under a fixed job ID | `payments.service.ts`, `packages/core/src/lib/queues/queues.ts` | After a failed prompt, a retry may be silently ignored |
+| 9 | The M-Pesa callback route has no source check | `webhooks.routes.ts:22` | `SECURITY.md` describes an IP allowlist that isn't applied on the route |
+
+Don't add the index from item 3 as written. It allows one booking per start time for the *whole salon*, so it would block two technicians from starting at 10:00. Use the constraint in section 4.
+
+
+---
+
+## 4. Technicians, calendar and walk-ins
+
+### Data model [R]
+
+| Table | Key fields |
+|---|---|
+| `technicians` | name, optional link to `users`, active, commission plan |
+| `technician_services` | technician, service, optional own duration or price |
+| `technician_shifts` | technician, weekday, start, end |
+| `time_off` | technician (empty = whole salon), start, end, reason. Covers breaks, leave and public holidays |
+| `booking_segments` | booking, technician, start, end, blocked-until (end + buffer), active |
+
+A **segment** is one technician's block of time. One booking can have several, such as a manicure with Aisha and then a pedicure with someone else. This replaces the free-text `stylist`. If chairs or pedicure stations run out before technicians do, add a `station_id` to segments with its own constraint.
+
+### Preventing double booking
+
+PostgreSQL can reject overlapping times for the same person using an exclusion constraint. The `btree_gist` extension lets it combine "same technician" with "overlapping time" **[S]** ([guide](https://dev.to/ripazocom/preventing-double-bookings-with-postgresql-exclusion-constraints-5efn), [Supabase](https://supabase.com/blog/range-columns.md)).
+
+```sql
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
+-- tsrange, because Prisma DateTime columns here are TIMESTAMP(3) holding UTC
+ALTER TABLE booking_segments
+  ADD CONSTRAINT no_technician_overlap
+  EXCLUDE USING gist (
+    technician_id WITH =,
+    tsrange(starts_at, blocked_until, '[)') WITH &&
+  ) WHERE (active);
+```
+
+- `[)` lets one booking end at 11:00 and the next start at 11:00.
+- Set `active = false` when a booking is cancelled, expired or a no-show.
+- Prisma's schema language can't express this, so add it as raw SQL using `prisma migrate dev --create-only` **[R]**. Check that your host allows the extension.
+- Turn the database's overlap error (`23P01`) into the existing "slot taken" response and offer the next slots.
+
+### Finding slots [R]
+
+```
+for each qualified technician (or the one the client chose):
+    free time = shift − time off − active segments
+    offer starts where duration + add-ons + buffer fits
+"any technician" = all of those slots combined
+```
+
+Choose the technician when the booking is saved, not when slots are shown. A fair default is the qualified person with the fewest booked minutes that day. If the constraint rejects the save, try the next person.
+
+### Walk-ins [R]
+
+1. Reception records name, services and, optionally, phone.
+2. The system suggests whoever can finish **before their next booking**, not just whoever is idle.
+3. If nobody is free, the client joins a queue with an estimated wait.
+4. Starting the service creates a segment, so online slots update at once.
+
+Track `WAITING → IN_SERVICE → DONE`, or `LEFT`. The `LEFT` count shows how much business is lost on busy days. Let a walk-in give no phone number: `customers.phone` is currently required.
+
+---
+
+## 5. Deposits and no-shows
+
+**Evidence.** Reviews of healthcare appointments found that text reminders improve attendance ([Cochrane review](https://pubmed.ncbi.nlm.nih.gov/24310741/)) **[S]**. I found no independent study of deposits or reminders in salons. Treat the PRD's "30% to below 15%" as a target and measure the real starting rate first.
+
+**Suggested starting policy [R].** The owner should confirm it.
+
+| Rule | Starting point | Basis |
+|---|---|---|
+| Deposit | 20–30% of the price | [WebpinnPOS guidance](https://webpinnpos.com/blog/mpesa-deposit-booking-kenya) **[S]** |
+| Hold while paying | 15 minutes, then release the slot | Miali allows 1 hour |
+| Free cancellation | Over 24 hours before | WebpinnPOS suggests 24 or 48 hours |
+| Late cancellation or no-show | Deposit kept | Common vendor advice |
+| Late arrival | 15-minute grace period | Styled By Us |
+| Salon cancels | Always refund in full | Fairness |
+
+**Legal point.** Section 80 of the Consumer Protection Act says a supplier must refund a consumer who cancels "unless the contrary is provided for in the agreement" **[S]** ([text](https://www.sheriaplex.com/kenya-acts/5454-section-80-obligations-on-cancellation)). So show the deposit terms *before* payment, require a tick, and store the version and time accepted. Have a Kenyan advocate review the wording.
+
+**Approval clashes with deposits.** Today the owner approves first and the client pays later. That leaves the slot unpaid and makes the client wait. Two better options:
+
+- **Recommended:** a paid deposit confirms the booking automatically. The owner can still cancel with a refund.
+- Keep approval only for new clients, long appointments or custom nail art.
+
+### SMS to clients
+
+SMS is the chosen channel for confirmations, changes and reminders. It works on any phone, and every client already gives a number.
+
+| Topic | Finding |
+|---|---|
+| Price | About KSh 0.25–0.80 per SMS. Sources disagree, and [one](https://helloduty.com/blogs/top-sms-systems-in-kenya) puts Africa's Talking at 0.50–0.80 **[S]** |
+| Monthly cost | 300 bookings × 3–4 SMS (approval, 2 reminders, sometimes a change) = 900–1,200 SMS, or about KSh 225–960 **[R]** |
+| Sender name | Up to 11 letters or numbers. It must be registered through a licensed provider ([Telerivet](https://www.telerivet.com/blog/kenya-sms-sender-id-compliance-safaricom)) **[S]** |
+| Setup fee | Reported from free to KSh 15,000 **[S]** |
+| Approval time | Reported from 1 day to 4 weeks, so apply early **[S]** |
+| Likely documents | KRA PIN, business registration, signed letter and sample messages **[S]** |
+
+- **Provider:** Africa's Talking is a sensible first choice because it has a developer API and Kenyan coverage. Get a written quote and compare one other provider before deciding **[R]**.
+- **Hours:** promotional SMS is reportedly limited to about 07:00–19:00, though sources differ. I couldn't confirm whether reminders are covered, so send nothing before 07:00 and ask the provider about evenings.
+- **Keep reminders factual.** Offers need marketing consent and an opt-out.
+- **Delivery:** save the provider's delivery report, and show failures to staff so they can call.
+
+---
+
+## 6. M-Pesa payments
+
+### Till or Paybill
+
+| | Buy Goods till | Paybill |
+|---|---|---|
+| Who pays the fee | Merchant; the client pays nothing | Client, merchant or split, depending on the tariff chosen |
+| Merchant fee | Free to KSh 500; 0.55% from 501 to 36,363; KSh 200 above that | Depends on tariff; customer charge up to KSh 108 |
+| Account reference | Not kept on direct till payments | Yes, so easier to match |
+| STK transaction type | `CustomerBuyGoodsOnline` | `CustomerPayBillOnline` |
+
+Sources **[S]**: [tech-ish](https://tech-ish.com/2026/08/01/mpesa-pochi-buy-goods-tariff-cuts-2026/), [Kenzobe](https://www.kenzobe.com/blog/is-mpesa-api-free), [Paybill vs Buy Goods](https://paybillke.com/guides/mpesa-paybill-vs-buy-goods-charges).
+
+- **Fees may have changed.** The free band went from KSh 200 to KSh 500 in August 2026. tech-ish says the till cut has no end date, while [TechMoran](https://techmoran.com/2026/10/19/safaricom-cuts-m-pesa-fees-for-small-businesses-through-oct-31/) says the campaign ended on 31 October. Safaricom's own page blocked my request, so check it directly.
+- **A till suits this salon [R]:** clients pay nothing extra, and at the reported rates a deposit up to KSh 500 costs the salon nothing.
+- **The code only supports Paybill [C].** For a till, the shortcode is reportedly the *store number* and `PartyB` is the *till number*, so they need separate settings.
+- **Limits [S]:** KSh 250,000 per transaction and KSh 500,000 per day ([source](https://paybillke.com/guides/mpesa-transaction-limits-2026)). These won't affect a nail salon.
+
+### API behaviour to design for
+
+Safaricom's developer portal could not be read, so this comes from third parties **[S]** ([OpenAPI project](https://github.com/ByteGigs-Labs/daraja-openapi), [SDK notes](https://github.com/newtonmunene99/mpesa-api/pull/48), [2026 guide](https://paybillke.com/guides/mpesa-daraja-api-complete-guide-2026)). Test it in the sandbox and with a small live payment.
+
+- **STK Push is still v1:** `/mpesa/stkpush/v1/processrequest`. "Daraja 3.0" reportedly changes only C2B and B2C. The code is right; ADR-006 and the diagrams that say `/stkpush/v3` are wrong.
+- **Callbacks aren't signed.** Treat one as a hint, then confirm with a status query before crediting money. Add a long random token to the callback URL as well.
+- **Don't query too soon.** Queries within about 30 seconds of a push return errors. The existing 90-second wait is fine.
+- **Text limits:** 12 characters for the account reference, 13 for the description. `WN-2026-00123` is 13 characters and "Booking payment" is 15, so check how both are handled.
+- **Code `2001` is disputed.** One source says wrong PIN, another says bad credentials. Don't alert the admin on it until tested.
+- **Reversals** need an initiator name and security credential, and reportedly work only for payments received. Start with owner-made refunds recorded in the app, and automate later.
+- **Direct payments to the till** never touch the booking flow. Register C2B URLs, and list unmatched receipts for staff to assign.
+
+### Payment model [R]
+
+Replace the one-to-one `Payment` with a sale and many payments:
+
+| Table | Purpose |
+|---|---|
+| `sales` | One bill. Linked to a booking, or standalone for retail |
+| `sale_lines` | Service, add-on or product; quantity, price, discount, technician |
+| `payments` | Many per sale: method (M-Pesa, cash), purpose (deposit, balance, tip), amount, receipt |
+| `refunds` | Payment, amount, reason, approved by, M-Pesa reference |
+| `cash_sessions` | Opening float, expected cash, counted cash, difference |
+
+Rules to keep:
+
+- Balance = total − successful payments + refunds. Calculate it; don't type it in.
+- Never edit a completed sale. Correct it with a refund or a new entry.
+- Store money as whole shillings everywhere. Today `priceKes` is an integer but `BookingService.price` is a decimal.
+- Keep "booking status" and "payment status" separate, as `PAYMENT_WORKFLOW.md` already says.
+- Money that arrives with the wrong amount, or after a slot was released, goes to an owner review list. Never mark it failed.
+
+**End of day:** expected cash vs counted cash, and M-Pesa receipts in the app vs the Safaricom statement. Show both differences on one screen.
+
+---
+
+## 7. Stock
+
+Record **movements**, never just a number **[R]**. Stock on hand is the sum of movements, so every loss has a trail.
+
+| Table | Key fields |
+|---|---|
+| `products` | name, unit (bottle, ml, piece), type (salon use, retail, both), cost, price, reorder level |
+| `stock_batches` | product, batch number, expiry, TPO-free (yes, no, unknown) |
+| `stock_movements` | product, quantity ±, reason (purchase, sale, used, damaged, count correction), who, when |
+
+- **Retail:** deduct automatically at checkout.
+- **Salon use:** don't try to measure millilitres per client. Record when a bottle is *opened*, count weekly, and compare usage with services done.
+- **Alerts:** one daily low-stock message to the owner, not one per item.
+
+**Product safety.** The EU banned TPO, an ingredient in some gel polishes, from 1 September 2025, including use by nail professionals ([European Commission](https://single-market-economy.ec.europa.eu/sectors/cosmetics/tpo-nail-products-questions-answers_en)) **[P]**. I found no Kenyan rule on TPO, but tracking it is cheap and could reassure clients.
+
+**Allergies.** Acrylates such as HEMA are a recognised cause of nail-product allergy ([review](https://pubmed.ncbi.nlm.nih.gov/29327355/)) **[S]**. A client allergy flag is useful, but it is health data. See section 9.
+
+---
+
+## 8. Commission, tips and pay
+
+**Rates.** I found no reliable Kenyan figures. International guides cite around 50/50 for services and 10–15% for retail ([Zenoti](https://www.zenoti.com/thecheckin/salon-commission-structure)) **[S]**. Those suit commission-only pay, not salary plus commission. Use the salon's real rates.
+
+**Design [R]:**
+
+- Rules by technician, service category or product, with a start date so old months never change.
+- Decide whether commission is on the price before or after discounts and product cost. This is the most common cause of disputes, so write it down.
+- Earn commission when the service is completed **and** paid. Reverse it on refund.
+- Save each earned amount with the rate used, then lock the month once paid.
+- Record tips separately. They belong to the technician and must not count as salon revenue.
+- Technicians see only their own earnings.
+
+**Payroll.** Don't build it. Export gross pay for an accountant or payroll tool. For reference, 2026 rates are **[S]** ([guide](https://ujiraflow.com/blog/kenya-payroll-deductions-paye-nssf-shif-housing-levy)):
+
+| Item | Employee | Employer |
+|---|---|---|
+| NSSF | 6%, max KSh 6,480 | Same |
+| SHIF | 2.75%, min KSh 300 | — |
+| Housing Levy | 1.5% | 1.5% |
+| PAYE | 10–35%, less KSh 2,400 relief | — |
+
+Ask the accountant how tips and commission are taxed. I found no source for it.
+
+---
+
+## 9. Tax and privacy rules
+
+### Tax
+
+| Rule | Detail | Source |
+|---|---|---|
+| eTIMS | "All persons engaged in business" must join and issue electronic invoices, including those not VAT-registered | [KRA](https://www.kra.go.ke/online-services/etims) **[P]** |
+| Turnover tax | 1.5% of gross sales, for turnover of KSh 1M–25M; due by the 20th of the next month | [KRA](https://www.kra.go.ke/individual/filing-paying/types-of-taxes/turnover-tax-tot) **[P]** |
+| VAT | Register at KSh 5M turnover a year | [KRA](https://www.kra.go.ke/individual/filing-paying/types-of-taxes/value-added-tax) **[P]** |
+| Records | Keep for 5 years after the reporting period | [TPA s.23](https://tpakenya.blogspot.com/p/section-23.html), unofficial copy **[S]** |
+
+- **VAT:** some sites say KSh 8M. One [detailed source](https://smartvatkenya.co.ke/resources/finance-act-vat-changes-kenya/) says that was proposed but not in force. KRA's page still says 5M.
+- **Retention:** the PRD and `SECURITY.md` say 7 years for "Kenya financial regulations". I only found support for 5. Holding personal data longer than needed is itself a privacy risk, so ask the accountant.
+
+**Connecting eTIMS.** Do it in two steps **[R]**:
+
+1. **Now:** staff issue invoices in KRA's free tools, and the app stores the invoice number against the sale. If the salon sells products as well as services, check which tool applies: KRA says the online portal is for services only.
+2. **Later:** connect directly. KRA offers OSCU for always-online systems and VSCU for bulk or not-always-online use. Direct connection requires testing, vetting and certification by KRA, either as the business itself or through an approved integrator ([KRA](https://www.kra.go.ke/business/etims-electronic-tax-invoice-management-system/learn-about-etims/etims-system-to-system-integration)) **[P]**. OSCU fits this architecture best.
+
+Send invoices through a queue, so a KRA outage never blocks checkout. Ask the accountant how to invoice deposits: at payment or at completion.
+
+### Data protection
+
+**Registering with the ODPC.** A business is exempt only if turnover is under KSh 5M **and** it has fewer than 10 employees ([ODPC](https://www.odpc.go.ke/faqs/)) **[P]**. Some sectors must register at any size. Salons aren't listed, but health administration and mainly-direct-marketing businesses are. Registration costs KSh 4,000 for a small business and lasts 24 months. `SECURITY.md` says registration is always required, which may be stricter than the law, but registering voluntarily is cheap. Exemption from registration doesn't remove the other duties.
+
+| Duty | Build this | Source |
+|---|---|---|
+| Breach notice within 72 hours where there is a real risk of harm | Written incident plan and audit log | [Amstel](https://amstelconsulting.ng/blog/kenya-data-breach-notification.html) **[S]** |
+| Health data is sensitive | Allergy field is optional, needs clear consent and is visible only to staff who need it | [ODPC](https://www.odpc.go.ke/faqs/) **[P]** |
+| Consent for marketing | Separate, unticked box and opt-out in every message | [Oraro](https://www.oraro.co.ke/?p=76850) **[S]** |
+| Parental consent for minors | Adult books for anyone under 18 | [Clyde & Co](https://www.clydeco.com/en/insights/2025/02/kenya-personal-data-processing-claims) **[S]** |
+| Safeguards for data sent abroad | List every foreign provider: hosting, SMS and email | [Amstel](https://amstelconsulting.ng/blog/kenya-cross-border-data-transfers.html) **[S]** |
+
+- Never put allergy notes in messages or logs.
+- Ask for permission before keeping nail photos, and separately before posting them.
+- The Act is only available as a scan I couldn't read, so have these points checked against the text.
+
+---
+
+## 10. Reports
+
+Define each number once, so the dashboard and reports always agree **[R]**.
+
+| Measure | Definition |
+|---|---|
+| Revenue | Completed sales − discounts − refunds, **excluding tips** |
+| Money received | Successful payments by method. Deposits count here before they are revenue |
+| Deposits held | Deposits for appointments that haven't happened |
+| No-show rate | No-shows ÷ (completed + no-shows) |
+| Technician use | Booked minutes ÷ (shift minutes − time off) |
+| Rebooking rate | Clients who return within 90 days ÷ clients served |
+| Lost walk-ins | `LEFT` ÷ all walk-ins |
+
+- Group by Nairobi day, not UTC day. The booking list's date filter currently uses UTC days **[C]**, so bookings between midnight and 3 a.m. EAT land on the wrong day.
+- Give the owner one morning view (today's bookings, unpaid deposits, low stock) and one evening view (takings, cash difference, no-shows).
+
+---
+
+## 11. App and connection
+
+- **iPhone notifications work only if the app is added to the Home Screen**, on iOS 16.4 or later ([Apple](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers.md)). The owner uses an iPhone, so add an install guide to onboarding and a "send test notification" button.
+- **Don't depend on browser storage on iPhone.** Reports conflict on whether installed apps are exempt from Safari's 7-day clean-up. Treat it as a cache.
+- **Offline [R]:** let staff *read* today's schedule offline. Don't allow offline bookings, because they would cause double booking. If offline cash sales are needed later, give each a unique ID on the device so a repeated upload can't duplicate it.
+- **Booking page:** clients will open it from social media links on mobile data. Keep it light and test it inside those apps' built-in browsers.
+
+---
+
+## 12. Recommended build order
+
+Each phase is useful by itself.
+
+| Phase | Build | Done when |
+|---|---|---|
+| **0. Fix payments** | Section 3 items 1, 4, 5, 6, 8, 9 | A paid `APPROVED` booking shows as paid with its receipt; repeated and late callbacks change nothing; 07:00 opening shows as 07:00 |
+| **1. Technicians** | Technicians, skills, shifts, time off, segments, overlap constraint | Two technicians can be booked at 10:00; 50 simultaneous requests for one slot create one booking |
+| **2. Deposits** | Sales and payments model, deposit rules, slot hold, policy acceptance, refunds | An unpaid hold frees itself; a payment arriving after release reaches the review list |
+| **3. Front desk** | Walk-in queue, add-ons, checkout, split payment, tips, day-end close | KSh 1,000 cash + KSh 1,500 M-Pesa settles one bill; the day-end difference is shown |
+| **4. Back office** | Stock, commission, technician statements | Selling a product lowers stock; a refund reverses commission |
+| **5. Compliance and growth** | eTIMS, consent split, data export, full reports, rebooking reminders | Every sale has an invoice number or appears on a "missing invoice" list |
+
+Until phase 5, record eTIMS invoice numbers by hand.
+
+**Moving existing data:** create one default technician, turn each current booking into one segment, and resolve overlaps before adding the constraint. Turn each current payment into a sale with one payment.
+
+**Leave out for now:** multiple branches, loyalty points, payroll and card payments.
+
+---
+
+## 13. Decisions for the owner
+
+1. Does a paid deposit confirm the booking automatically, or does the owner still approve?
+2. What are the deposit amount, cancellation window and lateness rule?
+3. Till or Paybill, and which number is already in use?
+4. What are the real commission rates, and are they before or after discounts?
+5. How many technicians and stations are there, and who can do what?
+6. What are the yearly turnover and staff count? These decide VAT, turnover tax and ODPC registration.
+7. Is the salon already on eTIMS, and with which tool?
+
+## 14. Still to verify
+
+| Question | Check with |
+|---|---|
+| Current till fees after 31 October 2026 | Safaricom tariff page or the business care line |
+| Daraja till settings, result codes, callback IPs, C2B version | Daraja portal and a small live payment |
+| SMS price, sender name fee, allowed hours and approval time | Written quotes from two licensed providers |
+| Record retention, tax on tips, invoicing deposits | Accountant |
+| Deposit wording, marketing consent, minors | Kenyan advocate |
+| Real no-show rate and service prices | The salon's last 2–3 months of records |
+
+Published Nairobi prices vary too much to use as defaults: gel manicures run about KSh 1,000–2,500 and basic acrylics KSh 1,500–8,000 across the listings found **[S]**.
+
+---
+
+# Appendix: Earlier notes
+
+From the previous version of this file, without the parts on messaging automation. Some feature descriptions come from a vendor's marketing (Prim).
+
 ## Nail services
 Manicures
 Pedicures
@@ -149,38 +558,24 @@ Inventory movement
 Branch performance
 These reports help owners make decisions using recorded information instead of assumptions.
 
-## FSM Engine
-- [XState Finite State Machines Guide](https://stately.ai/docs/machines)
-- [Conversation State Machines Explained](https://www.freecodecamp.org/news/how-to-build-chatbots-with-state-machines)
-- [Learn how WhatsApp conversations are structured](https://developers.facebook.com/docs/whatsapp/cloud-api)
-
-- [Whatsapp flow](https://whatsappbusiness.com/blog/whatsapp-flows-101/)
-- [Whats FSM](https://www.spiceworks.com/soft-tech/what-is-fsm/)
-- [AIOgram documentation](https://docs.aiogram.dev/en/v3.20.0/dispatcher/finite_state_machine/)
-- [Designing FSMS](https://arxiv.org/html/2603.29140v1)
-- [FSM to the rescue](https://www.haptik.ai/tech/finite-state-machines-to-the-rescue/)
-- https://findy-network.github.io/blog/2023/03/13/no-code-ssi-chatbots-fsm-part-i/
-- https://solyarisoftware.medium.com/dialoghi-come-macchine-a-stati-41bb748fd5b0
-- https://www.zoho.com/fsm/whatsapp.html
-
 ## Problem
 - **No remainders** - which increases the rate of no shows
 - **No deposits** - no collection of deposits during booking to acoid the high friction of a separate Mpesa request and confirming payment
 - **Double bookings** assigning two clients the same slot 
-- **Admin time** managing bookings, calls via whatsapp
+- **Admin time** managing bookings and calls
 ## Requirements
 - Each technician should have their own calendar, since each has different skills
 - Enable multiservice booking for clients
 - Collect Mpesa deposit to cut down on no shows, making the client to commit before arrival preventing slot loss and technicians being idle
 
-- Automated appointment reminders via SMS, WhatsApp or email
+- Automated appointment reminders via SMS or email
 - Prevent double bookings
 - Visibility into technicians schedules, to no which one is free
 - Support add on services attach to core services during booking like nail art per finger, French tips, gel top coat, extra-length extensions.
 - Slot length must adjust automatically to account for extra time
 - Client sees the full price before they arrive: no surprises, no under-quoting by a technician trying to be accommodating.
 - Reports, for example show which technicians and services are in high demand
-- Shareable website booking link for Instagram bio, WhatsApp status, or the salon website; no app needed
+- Shareable website booking link for social media or the salon website; no app needed
 - Clients pick a preferred technician or next available slot  
 
 
@@ -189,167 +584,7 @@ These reports help owners make decisions using recorded information instead of a
 - [Collecting Booking Deposits via M-Pesa in Kenya](https://webpinnpos.com/blog/mpesa-deposit-booking-kenya)
 
 
-## Chatbots
--[Whatsapp chatbot by infobip](https://www.infobip.com/blog/whatsapp-chatbot-quick-guide)
 
-
-## Related systems
-- [Prim]()
-- []
-## Whatsapp automation
-Businesses can automate WhatsApp using built-in WhatsApp Business App features or the WhatsApp Business API with third-party tools or direct integrations. Nailbook uses WhatsApp for customer support and appointment messages; clients complete booking and appointment management on the website.
-
-### Method 1: Basic Automation (For Small Teams & Local Stores)
-You can manage basic replies natively using the free WhatsApp Business App.
-1. Download/Open the WhatsApp Business App.
-2. Tap the three dots (top right) and go to Settings > Business Tools.
-3. Set up a Greeting Message to automatically welcome new customers or people messaging you for the first time.
-4. Set up an Away Message to let customers know your operating hours and when to expect a response.
-5. Create Quick Replies (keyboard shortcuts like /thanks) to send standard product info, pricing, or locations instantly.
-
-### Method 2: Advanced Automation (For Scaling and Sales)
-For advanced 24/7 AI chatbots, order tracking, and CRM integration, you must use the WhatsApp Business API.Get API Access: Set up a Meta Business Portfolio and connect your WhatsApp number via the Meta for Developers WhatsApp Hub.Connect a Third-Party Tool: Choose an automation platform to build your conversational flows or connect with your tech stack:Chatbots & Flows.
-
-Draft Pre-Approved Templates: For marketing or outbound messages, you will need to create and submit message templates (e.g., appointment reminders, shipping updates) for Meta's approval.Deploy: 
-
-- [Conversational Integration with WhatsApp](https://www.servicenow.com/docs/r/conversational-interfaces/virtual-agent/messg-direct-whatsapp-setup.html)
-
-## Conversation systems
-### Dialogue understanding
-- Performed for every incoming message 
-- Intent detection using a language model, NLP model or keyword matching
-- Generate a set of commands that dictate how the user wants to progress the conversation
-- Commands are passed to dialogue manager
-
-- [Extracting-user-intent-and-inputs-in-conversation](https://medium.com/@hemantkohli1612/extracting-user-intent-and-inputs-in-conversation-91c66b14740e)
-- [Intent detenction wuthout ai](https://leadnotifi.com/articles/whatsapp-bot-keyword-intent-detection-without-ai)
-
-### Dialogue manager
-Receives the commands and decides how to execute them
-
-Can decide to:
-- Start, stop or resume a flow
-- Answer a question with a knowledge base using RAG
-- Leverage a conversation pattern to handle unexpected interactions automatically
-- Activate a backend integration (custom action)
-
-### Response rephraser
-- Respond to a message using templated messages
-- Use AI for contextual responses
-
-### Reference
-- [Conversational AI with language model](https://www.rasa.com/docs/learn/concepts/calm/)
-## LLM providers
-Here's every legitimate free LLM option with no self-hosting as of June 2026.
-
-### Tier 1 — Genuinely Free, No Credit Card
-#### Google Gemini API
-Models: Gemini 2.0 Flash, Gemini 2.0 Flash Lite
-Limits: 1,500 req/day, 1M tokens/min (Flash Lite)
-URL: [aistudio.google.com](https://aistudio.google.com/)
-
-#### Groq
-Models: Llama 3.3 70B, Llama 3.1 8B, Gemma 2 9B, Mixtral 8x7B
-Limits: varies per model, ~14,400 req/day on most
-URL: [console.groq.com](https://console.groq.com/)
-Note: fastest inference of any free option by a large margin
-
-#### Cloudflare Workers AI
-
-Models: Llama 3, Mistral 7B, Phi, Gemma, many others
-Limits: 10,000 neurons/day free forever on free Cloudflare plan
-URL: [developers.cloudflare.com/workers-ai](https://developers.cloudflare.com/)
-Note: runs at edge, lowest latency if you use Cloudflare anyway
-
-#### Cerebras
-
-Models: Llama 3.1 8B, Llama 3.3 70B
-Limits: free tier available, very fast (wafer-scale chips)
-URL: [cloud.cerebras.ai](https://cloud.cerebras.ai/)
-Note: comparable speed to Groq, newer platform
-
-#### SambaNova Cloud
-
-Models: Llama 3.3 70B, Llama 3.1 405B, DeepSeek R1
-Limits: free tier, generous for low volume
-URL: [cloud.sambanova.ai](https://cloud.sambanova.ai)
-Note: one of the few free options with 405B and DeepSeek R1
-
-
-### Tier 2 — Free Tier With Credit Card 
-Required (but $0 until you exceed limits)
-
-#### OpenAI
-
-Models: GPT-4o mini, GPT-4o, o1-mini
-Free: $5 credit on signup, then pay-as-you-go
-URL: [platform.openai.com](https://platform.openai.com/)
-Note: not truly free, credit runs out
-
-#### Anthropic
-Models: Claude Haiku 4.5, Claude Sonnet 4.6
-Free: limited free tier via API Console
-URL: [console.anthropic.com](https://platform.claude.com/)
-
-#### Mistral AI (La Plateforme)
-Models: Mistral 7B, Mixtral, Mistral Small, Mistral Large
-Free: free tier on smaller models
-URL: [console.mistral.ai](https://v2.auth.mistral.ai/)
-
-#### Cohere
-Models: Command R, Command R+
-Free: trial tier, good for production testing
-URL: [dashboard.cohere.com](https://dashboard.cohere.com/)
-
-
-#### Tier 3 — Free Via Aggregators (access multiple models, one API key)
-#### OpenRouter
-Free models: Llama 3.3 70B, Mistral 7B, Gemma 2, DeepSeek, Phi-3, many others
-URL: [openrouter.ai](https://openrouter.ai/)
-Note: free models are labelled :free — filter by price = $0
-Best feature: swap models without changing your code
-
-#### NVIDIA NIM (build.nvidia.com)
-Models: Llama 3.1 405B, Mistral Large, Phi-3, Gemma, DeepSeek, many others
-Free: credits on signup, then pay-as-you-go
-URL: [build.nvidia.com](https://build.nvidia.com/)
-Note: highest quality open models available here (405B class)
-
-#### Hugging Face Inference API
-
-Models: thousands of open-source models
-Free: rate-limited free tier on popular models
-URL: [huggingface.co/inference-api](https://huggingface.co/)
-Note: inconsistent availability on free tier, better for experimentation
-
-#### together.ai
-Models: Llama, Mistral, FLUX (images), many others
-Free: $1 credit on signup
-URL: [api.together.ai](https://api.together.ai/)
-
-
-#### Tier 4 — Free Chatbot Interfaces (no API, manual use only)
-These are not usable programmatically but worth knowing:
-PlatformModels Availablechat.deepseek.comDeepSeek V3, DeepSeek R1gemini.google.comGemini 2.0, 2.5 Procopilot.microsoft.comGPT-4ometa.aiLlama 3perplexity.aiMultiple modelspoe.comGPT-4o, Claude, Llama, many others
-
-## Whatsapp cloud API integration flow
-```
-Facebook Account
-   |
-   |__Meta App
-   |    |__Webhooks-------------------- Step 2
-   |
-   |__Business Portfolio
-        |_Test WhatsApp Business     --- Step 1
-        | account (WABA)
-        |_Your WhatsApp Business account (WABA)
-        |    |__Phone Number --------------- Step 2
-        |    |__Message Templates ---------- Step 2
-        |    |__Payment Method ------------- Step 2
-        |
-        |__System User --------------------- Step 2
-        |__Business Verification ----------- Step 3
-```
 ## Progressive web apps
 - [Learn what PWA can do ](https://whatpwacando.today/offline-support)
 - [PWA from mdn docs](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)
@@ -445,7 +680,7 @@ Understand the trade-offs between real dependencies and mocks.
 
 Know when to:
 
-Mock external APIs (e.g., WhatsApp Cloud API, M-Pesa)
+Mock external APIs (e.g., M-Pesa)
 Mock email providers
 Mock Redis (or use a real Redis instance in integration tests)
 Avoid mocking your own business logic unnecessarily

@@ -1,577 +1,770 @@
-# UI/UX Specification — Nailbook PWA
+# Design — Nailbook
 
-**Version:** 1.1  
-**Platform:** React / Vite / vite-plugin-pwa — runs in any browser, installable on iOS/Android  
-**Status:** Approved
+**Version:** 2.0
+**Last updated:** December 2026
+**New here?** Read the [main README](../README.md) and the [Product Requirements](./PRODUCT_REQUIREMENTS.md) first.
+
+This document covers how the website and staff app look and behave, and why. It has no code. Exact colours, sizes and fonts live in the web app's main stylesheet, `apps/web/src/index.css`, which is the source of truth for them.
+
+Pictures of every screen are in `docs/screenshots`, in `mobile`, `tablet` and `desktop` folders. The design was **approved in December 2026**. Names, totals and commission rates in them are samples.
 
 ---
 
-## Design Principles
+## 1. Principles
 
-| Principle | Description |
+| Principle | What it means |
 |---|---|
-| **Clarity first** | Every screen has one primary action. Labels are plain English, not jargon. |
-| **Speed over features** | The owner must be able to approve a booking in under 2 taps from the home screen. |
-| **Status at a glance** | Payment status, booking status, and appointment time always visible without drilling in. |
-| **Graceful loading** | Skeleton screens during data fetch. No blank white screens. |
-| **Forgiving** | Destructive actions (cancel, delete) always require confirmation. |
-| **Accessible** | WCAG AA contrast ratios. Respects `prefers-reduced-motion`. Focus management on all interactive elements. |
-| **Offline-first** | Today's schedule readable from service worker cache when network is unavailable. |
+| **Clear first** | Each screen has one main action, in plain words |
+| **Fast** | The owner can approve a booking in two taps |
+| **Honest** | We never say "confirmed" or "paid" until it is true |
+| **Status at a glance** | Time, booking status and payment status show without opening anything |
+| **Forgiving** | Risky actions ask first. Mistakes don't wipe the form |
+| **For everyone** | Works with one hand, in bright light, on a small phone, and with a screen reader |
 
 ---
 
-## PWA Configuration
+## 2. Look and feel
 
-```
-manifest.json
-  name:             "Nailbook"
-  short_name:       "Nailbook"
-  display:          "standalone"          ← hides browser chrome when installed
-  orientation:      "portrait"
-  theme_color:      "#C084A8"
-  background_color: "#FAFAFA"
-  start_url:        "/dashboard"
-  icons:            192×192, 512×512 PNG
+The visual style is called **Lacquer**. The design source is the Nailbook UI file in Figma.
 
-Service Worker (vite-plugin-pwa / Workbox)
-  Cache strategy:   NetworkFirst for API calls
-                    CacheFirst for static assets
-  Offline fallback: /offline.html shown when network unavailable
-```
+| Element | Decision | Why |
+|---|---|---|
+| Main colour | Plum, with soft petal pinks | Feels like a nail salon without being childish |
+| Background | Warm off-white | Easier on the eyes than pure white |
+| Headings | Bricolage Grotesque | Gives the brand character |
+| Other text | Figtree | Easy to read at small sizes |
+| Fonts | Served by our own site | Faster, and no outside service sees visitors |
+| Service categories | Nail-shaped colour swatches | Quick to recognise in a busy list |
+| Icons | One icon family, Lucide | Consistent |
+| Status colours | Green good, amber waiting, red problem, blue information | Familiar, and always with words |
 
-**Install prompt:** Custom "Add to Home Screen" banner shown after 2nd visit. Dismissed state persisted in localStorage. Not shown again if already installed (`navigator.standalone === true` on iOS Safari).
+New screens use the existing colours, sizes and components. Nobody adds a one-off colour.
 
 ---
 
-## Design System
+## 3. Finding your way around
 
-### Color Tokens (CSS custom properties)
+### Website
 
-```css
---color-primary:        #C084A8;
---color-primary-dark:   #9B5E82;
---color-primary-light:  #EDD9EA;
+| Page | Purpose |
+|---|---|
+| Home | What the salon offers and its prices, with a clear "Book now" |
+| Book | The booking steps |
+| My booking | View, pay, move or cancel |
+| Questions | Common questions about booking, paying and changes |
 
---color-bg:             #FAFAFA;
---color-surface:        #FFFFFF;
---color-surface-raised: #F4F4F4;
+### Staff app
 
---color-text-primary:   #1A1A1A;
---color-text-secondary: #6B7280;
---color-text-disabled:  #BDBDBD;
+| Section | Purpose | State |
+|---|---|---|
+| Today, or My day for technicians | Today at a glance, and what needs attention | Built |
+| Calendar | Technicians side by side | Built |
+| Bookings | List, details and moving | Built |
+| Clients | Details and history | Built. Preferences are new |
+| Payments | Money received and the review list | Built |
+| Settings | Hours, team, services, messages, alerts | Built. Salon rules are new |
+| Walk-ins, checkout | Front desk work | New |
+| Stock, commission, reports | Back office | New |
 
---color-success:        #22C55E;
---color-success-bg:     #F0FDF4;
---color-warning:        #F59E0B;
---color-warning-bg:     #FFFBEB;
---color-error:          #EF4444;
---color-error-bg:       #FEF2F2;
---color-info:           #3B82F6;
---color-info-bg:        #EFF6FF;
+Every page is described in the [page guide](#10-page-guide).
 
---color-border:         #E5E7EB;
---color-divider:        #F3F4F6;
-```
+- **Phone:** a bottom bar with at most five items. Everything else is under "More".
+- **Tablet and laptop:** a side menu.
+- The back button always closes the top panel first.
+- Technicians see only what they can use.
 
-### Typography
+---
 
-System font stack — renders as SF Pro on iOS/macOS, Segoe UI on Windows, Roboto on Android.
+## 4. Booking on the website
 
-```css
-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-```
+The most important journey. Target: under 3 minutes.
 
-| Token | Size | Weight | Usage |
+| Step | The client | Design decisions |
+|---|---|---|
+| 1. Services | Picks services and add-ons | Total price and time stay visible |
+| 2. Technician | Picks a person or "Anyone available" | "Anyone" comes first, because it offers the most times |
+| 3. Time | Picks a day, then a time | Only free times are shown. Full days are marked. Times are grouped into morning, afternoon and evening |
+| 4. Details | Gives name and phone, and email if they want a written copy | We say the phone number is used for SMS about the booking. Email is optional. Marketing consent is separate and unticked |
+| 5. Review | Checks everything and accepts the rules | Shows price, deposit, balance and cancellation rules together |
+| 6. Pay | Approves the M-Pesa prompt | Shows time left on the hold and what to do on the phone |
+| 7. Done | Sees the reference and status | Says "Waiting for salon approval" until it is approved |
+
+Going back never loses earlier choices.
+
+### Protecting against double booking
+
+| Situation | What the client sees |
+|---|---|
+| The time was just taken | "This time was just taken", the nearest free times, and all other choices kept |
+| The button is pressed twice | One booking. The button shows it is working |
+| The hold runs out | "We couldn't hold this time any longer", with a way to pick again |
+| The connection drops | "Checking your booking", never a second attempt without checking |
+| No connection | Booking is disabled, with a reason |
+
+We never show a time as booked before the server confirms it.
+
+### Payment messages
+
+| Situation | What the client sees |
+|---|---|
+| Prompt sent | "Check your phone and enter your M-Pesa PIN" |
+| Taking a while | "Still checking with M-Pesa. Please don't pay again" |
+| Cancelled or not enough money | The reason in plain words, and "Try again" |
+| Paid | The amount and receipt number |
+| Paid after the slot was lost | "We received your money. The salon will contact you" |
+
+---
+
+## 5. Staff screens
+
+### Dashboard
+
+- **Today first:** next appointments, then what needs action, then totals.
+- **Needs attention:** bookings to approve, payments to review and low stock. It is hidden when empty.
+- Technicians see their own day. The owner sees everyone. The full calendar is open to both; [the PRD explains why](./PRODUCT_REQUIREMENTS.md#why-technicians-see-each-others-schedules).
+- New bookings appear without refreshing.
+
+### Calendar
+
+| Decision | Detail |
+|---|---|
+| Layout on a laptop | One column per technician |
+| Layout on a phone | One technician at a time, swipe to change |
+| Clean-up time | Shown in a lighter shade after each booking |
+| Breaks and days off | Clearly different from bookings |
+| Unpaid holds | Dashed outline with the time left |
+| Moving a booking | Ask before saving. If the time is taken, it returns to where it was |
+| No drag-only actions | Everything can also be done with buttons |
+
+### Booking details
+
+- Shows client, services, technician, time, payments and history.
+- Shows only the actions that make sense for the current status.
+- Calling the client takes one tap.
+- Preferences are visible. An allergy note shows as a clear label, with details one tap away.
+
+### Walk-ins
+
+- Asks for as little as possible: services first, name if offered, phone optional.
+- Shows who is free, and until when.
+- If nobody is free, gives a waiting time to tell the client.
+
+### Checkout
+
+- One bill, with the deposit already taken off.
+- "Left to pay" is the largest number on the screen.
+- Cash and M-Pesa can be combined.
+- The tip is a separate, optional step and is never pre-selected.
+
+### Closing the day
+
+- Staff count the cash **before** seeing the expected amount, so the count is honest.
+- Any difference needs a short note.
+
+---
+
+## 6. Common behaviour
+
+| Topic | Decision |
+|---|---|
+| Loading | Grey shapes in the layout of the content, not a blank page |
+| Empty screens | Say why they are empty and what to do next |
+| Errors | Say what happened and how to fix it. No codes or jargon |
+| Success | A short message that disappears by itself |
+| Errors that need action | Stay until closed |
+| Cancel, refund or delete | Always ask, naming the client and the effect |
+| Panels | Slide up from the bottom on phones, centred on larger screens |
+| Motion | Short and purposeful. Turned off for people who prefer less |
+
+### Status words
+
+Always use these words. Always pair the colour with text.
+
+| Shown to people | Meaning |
+|---|---|
+| Waiting for deposit | The slot is held until the time runs out |
+| Waiting for approval | The deposit is paid and the owner must decide |
+| Confirmed | Approved |
+| Completed | Service done |
+| Cancelled | With the reason |
+| No-show | The client didn't come |
+
+Payment has its own label: **Unpaid**, **Deposit paid**, **Paid**, **In review** or **Refunded**.
+
+### SMS to clients
+
+- Sent when a booking is approved, moved or cancelled, and as reminders. Email is an extra copy.
+- Leave out the cancellation reason. Staff type it freely, so it may be private.
+- Fit in one message of up to 160 plain characters, with no emoji. Longer ones cost more.
+- Start with the salon's name, so it doesn't look like spam.
+- Then the day, time and a short link to change or cancel.
+- Don't ask people to reply, because messages sent from a business name usually can't receive replies.
+
+### Writing style
+
+- Short, friendly and direct. "Pick a time", not "Select preferred slot".
+- Times look like "2:00 PM" and dates like "Thu 5 Jun".
+- Money looks like "KSh 1,500".
+
+---
+
+## 7. Installing and working offline
+
+| Situation | Decision |
+|---|---|
+| Suggesting installation | To staff only, never clients |
+| iPhone | Step-by-step pictures, because there is no automatic prompt |
+| Android | An install button when the browser offers one, plus step-by-step pictures |
+| After installing | Ask to allow alerts, explain why, then send a test |
+| Alerts refused | Explain how to turn them on later. Don't keep asking |
+| Offline | A banner says so and shows when the data was last updated |
+| Offline actions | Disabled, with the reason. Saving changes for later could cause double bookings |
+| Phone storage | Treated as temporary. Nothing exists only on a device |
+| Updates | Install by themselves, but never in the middle of a form |
+| Logging out | Clears saved client data from the device |
+| Back online | The banner goes and the data refreshes |
+
+---
+
+## 8. Accessibility
+
+| Decision | Detail |
+|---|---|
+| Contrast | Meets WCAG AA |
+| Touch targets | At least 44 by 44 pixels |
+| Colour | Never the only sign of status |
+| Keyboard | Everything can be reached, and the focus is visible |
+| Forms | Every field has a visible label, and errors sit beside the field |
+| Screen readers | Payment results and "time taken" messages are announced |
+| Text size | Layouts still work when text is enlarged |
+
+---
+
+## 9. Checking a design is ready
+
+- [ ] Works on a small phone, one-handed
+- [ ] Has loading, empty, error and offline states
+- [ ] Uses the agreed status words
+- [ ] Never claims something is booked or paid too early
+- [ ] Handles "this time was just taken"
+- [ ] Works with a keyboard and a screen reader
+- [ ] Works inside the browsers built into social media apps (website only)
+
+---
+
+## 10. Page guide
+
+Every page in the design, in four parts. **Built** pages work today. **Planned** pages are designed but not started, and their menu items stay hidden until they work.
+
+Each picture is in `docs/screenshots` under `mobile`, `tablet` and `desktop`. The pictures show the finished design, so a built page may leave out parts that belong to a later release. The **State** line says which.
+
+| Part | Who it is for | Built | Planned |
 |---|---|---|---|
-| `--text-2xl` | 2rem (32px) | 700 | Screen titles |
-| `--text-xl` | 1.5rem (24px) | 700 | Section headers |
-| `--text-lg` | 1.25rem (20px) | 600 | Card titles |
-| `--text-md` | 1.0625rem (17px) | 600 | List item primary text |
-| `--text-base` | 1rem (16px) | 400 | Body copy |
-| `--text-sm` | 0.9375rem (15px) | 400 | Secondary labels |
-| `--text-xs` | 0.8125rem (13px) | 400 | Metadata, timestamps |
-| `--text-2xs` | 0.75rem (12px) | 400 | Badges, small labels |
+| Website | Clients | Home, questions, booking, my booking | Paying a deposit |
+| Staff: every day | Everyone at the salon | Today, my day, calendar, bookings, moving, new booking | Walk-ins, checkout, closing the day, receipts |
+| Staff: back office | Mostly the owner | Clients, payments, settings, team, services, notifications | Stock, commission, reports, tax invoices |
+| Getting in | Staff | Log in, choose a password, set up a device, loading and offline | None |
 
-All sizes in `rem`. Do not use `px` for text — allows browser font size preferences to be respected.
+### Website
 
-### Spacing Scale
+#### Home
 
-```css
---space-1:  4px;
---space-2:  8px;
---space-3:  12px;
---space-4:  16px;
---space-5:  20px;
---space-6:  24px;
---space-8:  32px;
---space-10: 40px;
---space-12: 48px;
-```
+Shows what the salon offers and its prices, and leads to booking.
 
-### Corner Radius
-
-```css
---radius-sm: 8px;   /* Badges, chips */
---radius-md: 12px;  /* Cards */
---radius-lg: 16px;  /* Modals, drawers */
---radius-xl: 24px;  /* Bottom sheets */
-```
-
-### Shadows
-
-```css
---shadow-card:    0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
---shadow-raised:  0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
---shadow-modal:   0 10px 15px rgba(0,0,0,0.10), 0 4px 6px rgba(0,0,0,0.05);
-```
-
----
-
-## Components
-
-### Booking Status Badge
-
-Pill-shaped `<span>` with icon and text. Background is a light tint of the status colour.
-
-| Status | CSS var | Icon (Lucide) | Label |
-|---|---|---|---|
-| PENDING | `--color-warning` | `Clock` | Pending |
-| APPROVED | `--color-info` | `CheckCircle` | Confirmed |
-| PAYMENT_PENDING | `--color-warning` | `CreditCard` | Awaiting Payment |
-| PAYMENT_COMPLETED | `--color-success` | `BadgeCheck` | Paid |
-| CANCELLED | `--color-error` | `XCircle` | Cancelled |
-| COMPLETED | `--color-success` | `Star` | Completed |
-| RESCHEDULED | `--color-info` | `RefreshCw` | Rescheduled |
-
-### Booking Card
-
-Used in lists. Shows:
-- Customer avatar (initials in coloured circle, generated from name)
-- Customer name (`--text-md`, semibold)
-- Service name (`--text-sm`, `--color-text-secondary`)
-- Time (`--text-base`, formatted as "2:30 PM")
-- Status badge (right-aligned)
-
-Clicking opens Booking Detail. On mobile, swipe-left (touch event) reveals action buttons: Approve (green), Reschedule (blue), Cancel (red). Actions shown conditionally based on booking status.
-
-### Stat Card
-
-White `<div>` with `--shadow-card`:
-- Lucide icon in a tinted circle (`--color-primary-light` background)
-- Metric value (`--text-2xl`, bold)
-- Label (`--text-sm`, `--color-text-secondary`)
-- Optional trend indicator (↑/↓ with % change, coloured success/error)
-
-### Primary Button
-
-```css
-background:    var(--color-primary);
-color:         white;
-font-size:     var(--text-md);
-font-weight:   600;
-height:        52px;
-border-radius: var(--radius-lg);
-width:         100% in forms; auto in toolbars;
-
-&:disabled  { opacity: 0.5; cursor: not-allowed; }
-&[data-loading] { /* spinner replaces label */ }
-```
-
-### Secondary Button
-
-```css
-background:    var(--color-surface);
-border:        1px solid var(--color-border);
-color:         var(--color-primary);
-/* Same height/radius as Primary */
-```
-
-### Destructive Button
-
-```css
-background: var(--color-error);
-color:      white;
-/* Always preceded by a confirmation dialog */
-```
-
-### Text Input
-
-```css
-background:    var(--color-surface-raised);
-border:        1px solid var(--color-border);
-border-radius: var(--radius-md);
-
-&:focus        { border-color: var(--color-primary); outline: none; }
-&[aria-invalid] { border-color: var(--color-error); }
-/* Floating label via CSS :placeholder-shown trick */
-```
-
-### Empty State
-
-Centred `<div>`:
-- Lucide icon (48px, `--color-text-disabled`)
-- Heading (`--text-lg`)
-- Supporting text (`--text-base`, `--color-text-secondary`)
-- Optional CTA button
-
-### Toast Notification
-
-Fixed-position at bottom of viewport (`bottom: calc(env(safe-area-inset-bottom) + 16px)`), slides up via CSS `transform` transition:
-- Lucide icon + message text
-- Colours: success / error / info backgrounds
-- Auto-dismisses after 3 seconds
-- Announced to screen readers via `role="status"` or `role="alert"`
-
-### Bottom Sheet (mobile modal)
-
-`position: fixed; bottom: 0` with `border-radius: var(--radius-xl) var(--radius-xl) 0 0`. Drag-to-dismiss via touch events. Backdrop overlay with `backdrop-filter: blur(2px)`. Focus trapped while open.
-
-### Confirmation Dialog
-
-Native `<dialog>` element with custom styling. Backdrop via `::backdrop`. Keyboard: `Escape` cancels, `Enter` confirms. Focus moves to destructive action button on open.
-
----
-
-## Information Architecture
-
-### Bottom Navigation Bar (mobile)
-
-Fixed at bottom, `padding-bottom: env(safe-area-inset-bottom)` for iPhone notch/home bar:
-
-```
-[ Dashboard ]  [ Bookings ]  [ Customers ]  [ Payments ]  [ Settings ]
-  house icon    calendar       people         credit card    gear
-```
-
-Badge on Bookings tab showing pending approval count.
-
-### Top Navigation Bar (desktop ≥ 768px)
-
-Sidebar navigation replaces bottom bar on wider screens. Same 5 items, with labels. Collapsible to icon-only on medium widths.
-
-### Navigation Pattern
-
-- React Router v6 with nested routes
-- Each tab is a top-level route: `/dashboard`, `/bookings`, `/customers`, `/payments`, `/settings`
-- Detail views: `/bookings/:id`, `/customers/:id`, `/payments/:id`
-- Modals / bottom sheets: rendered as route-based overlays (URL changes to `/bookings/new`, `/bookings/:id/reschedule`) — supports back-button dismiss
-- Browser back button and swipe-back gesture both close modals correctly
-
----
-
-## Screen Specifications
-
----
-
-### Screen: Dashboard
-
-**Purpose:** Morning at-a-glance view. Owner sees the day's schedule and key metrics on app open.
-
-**Layout:**
-```
-┌──────────────────────────────┐
-│ Good morning, Grace 👋        │
-│ Thursday, 5 June 2025        │
-├──────────────────────────────┤
-│ [Stat: Today's Bookings: 6]  │  [Stat: Pending: 2 🔴]
-│ [Stat: Revenue: KES 8,500]   │  [Stat: Unpaid: KES 1,500]
-├──────────────────────────────┤
-│ UPCOMING TODAY               │
-│  [BookingCard] 10:00 AM      │
-│  [BookingCard] 11:30 AM      │
-│  [BookingCard] 2:00 PM       │
-│  [See all →]                 │
-├──────────────────────────────┤
-│ PENDING APPROVALS (2)        │
-│  [BookingCard] Akinyi M.     │
-│  [BookingCard] Zawadi K.     │
-└──────────────────────────────┘
-```
-
-**Real-time updates:** SSE connection open on this screen. New bookings appear at the top of Pending Approvals without refresh. Badge on bottom nav updates live.
-
-**States:**
-- Loading: CSS skeleton screens (animated gradient) for stat cards and list items
-- Empty today: empty state with calendar icon, "No appointments today"
-- No pending: Pending Approvals section hidden entirely
-- Offline: banner "You're offline — showing cached data"
-- SSE disconnected: silent reconnect attempt every 5s; banner after 30s
-
-**User Actions:**
-- Click stat card → navigates to filtered list
-- Click booking card → `/bookings/:id`
-- Pull-to-refresh (touch) or refresh button (desktop) → reload
-
----
-
-### Screen: Bookings List
-
-**Route:** `/bookings`
-
-**Layout:**
-```
-┌──────────────────────────────┐
-│ Bookings              [+ New]│
-│ [Today] [Upcoming] [All]     │  ← segmented control
-├──────────────────────────────┤
-│ 🔍 Search name or service... │
-├──────────────────────────────┤
-│ THURSDAY, 5 JUNE             │
-│  [BookingCard]               │
-│  [BookingCard]               │
-│ FRIDAY, 6 JUNE               │
-│  [BookingCard]               │
-└──────────────────────────────┘
-```
-
-**User Actions:**
-- Click `+ New` → navigate to `/bookings/new` (bottom sheet on mobile, modal on desktop)
-- Click booking → `/bookings/:id`
-- Swipe left (mobile) → inline action buttons
-- Search input → client-side filter with 300ms debounce; falls back to API search for All tab
-
-**Empty State:** "No bookings found. Share the website booking link with clients to get started."
-
----
-
-### Screen: Booking Detail
-
-**Route:** `/bookings/:id`
-
-**Layout:**
-```
-┌──────────────────────────────┐
-│ ←  Booking Detail    [⋯]     │
-│                              │
-│  [Avatar]  Wanjiku Kamau     │
-│            +254 712 345 678  │
-│            [WhatsApp button] │
-│                              │
-│  ┌────────────────────────┐  │
-│  │ Service  Gel Manicure  │  │
-│  │ Date     Thu 5 Jun     │  │
-│  │ Time     2:00 PM       │  │
-│  │ Duration 60 min        │  │
-│  │ Price    KES 1,500     │  │
-│  │ Status   [PENDING]     │  │
-│  │ Payment  [AWAITING]    │  │
-│  └────────────────────────┘  │
-│                              │
-│  REF: WN-2025-00123          │
-│                              │
-│  [Approve Booking]           │
-│  [Reschedule]                │
-│  [Cancel Booking]            │
-└──────────────────────────────┘
-```
-
-**WhatsApp button:** `href="https://wa.me/254712345678"` — opens WhatsApp web/app directly.
-
-**Action states by booking status:**
-- PENDING: Approve (primary) + Reschedule (secondary) + Cancel (destructive)
-- APPROVED, UNPAID: Send Payment Request + Reschedule + Cancel
-- APPROVED, PAID: Mark Complete + Reschedule + Cancel
-- COMPLETED: read-only, no action buttons
-- CANCELLED: read-only banner "Cancelled"
-
----
-
-### Screen: Create Booking
-
-**Route:** `/bookings/new`  
-**Presentation:** Bottom sheet (mobile) / centred modal (desktop)
-
-Step 1 — Customer: search input with live results dropdown; "New customer" option captures name + phone  
-Step 2 — Service: radio-button card list (name, duration, price per card)  
-Step 3 — Date & Time: `<input type="date">` or custom calendar; time slot grid below  
-Step 4 — Confirm: summary card + "Confirm Booking" button  
-
-Progress indicator (step 1 of 4) at top of sheet. Back button between steps. Closing the sheet at any step prompts "Discard booking?" confirmation.
-
----
-
-### Screen: Customers List
-
-**Route:** `/customers`
-
-Alphabetical grouping with sticky section headers. Search filters in real time. Each row shows avatar, name, last booking date.
-
----
-
-### Screen: Customer Detail
-
-**Route:** `/customers/:id`
-
-Shows profile stats (total bookings, total spent), full booking history, and payment history in collapsible sections.
-
----
-
-### Screen: Payments Dashboard
-
-**Route:** `/payments`
-
-Period segmented control (Today / Week / Month / Custom date range). Stats row. Scrollable transaction list. Each row: customer name, amount, service, time, status badge.
-
----
-
-### Screen: Transaction Detail
-
-**Route:** `/payments/:id`
-
-Full M-Pesa transaction details: receipt number, phone, amount, timestamp, status. "View Booking" link.
-
----
-
-### Screen: Settings
-
-**Route:** `/settings`
-
-Grouped list rendered as `<section>` blocks with headings:
-
-
-1. **Business** — name, address, phone, logo upload
-2. **Hours** — day-of-week toggles with open/close time pickers
-3. **Services** — CRUD list, drag-to-reorder, grouped by categories(Manicure, Pedicure, Overlay, Acrylic)
-4. **Reminders** — toggles for 24h / 1h, editable message preview
-5. **WhatsApp** — read-only config display, template approval status
-6. **M-Pesa** — read-only shortcode
-8. **Account** — change password, logout (clears tokens + service worker cache)
-
----
-
-## User Flows
-
-### Flow: Approve a Booking
-
-```
-Dashboard → Pending Approvals section
-  → Click booking card → /bookings/:id
-  → Click "Approve Booking"
-  → <dialog>: "Approve booking for Wanjiku at 2:00 PM?" [Cancel] [Approve]
-  → Click "Approve"
-  → Button shows spinner
-  → Success: status badge updates inline, action buttons re-render for APPROVED state
-  → Toast slides up: "Booking approved. Wanjiku has been notified."
-  → Dashboard badge decrements via SSE event (no refresh needed)
-```
-
-### Flow: Create Booking (Manual)
-
-```
-Bookings tab → Click [+ New] → /bookings/new
-  → Bottom sheet opens
-  → Step 1: Type "Wanjiku" → select from dropdown
-  → Step 2: Click "Gel Manicure"
-  → Step 3: Pick Thu 5 Jun → click "2:00 PM"
-  → Step 4: Review → click "Confirm Booking"
-  → Spinner → success state: "Booking created! NB-2025-00123"
-  → Click "Done" → sheet closes → booking appears at top of list
-```
-
-### Flow: Reschedule a Booking
-
-```
-/bookings/:id → Click "Reschedule" → /bookings/:id/reschedule
-  → Bottom sheet: calendar + available dates
-  → Pick new date → time slot grid updates
-  → Pick new time → "Confirm Reschedule"
-  → Dialog: "Reschedule to Fri 6 Jun at 3:00 PM?" [Cancel] [Confirm]
-  → Confirm → booking updates → toast → sheet closes
-```
-
-### Flow: Cancel a Booking
-
-```
-/bookings/:id → Click "Cancel Booking"
-  → Dialog: "Cancel this appointment?" [Keep] [Cancel Appointment]
-  → Click "Cancel Appointment"
-  → Booking status → CANCELLED
-  → Toast: "Booking cancelled. Wanjiku has been notified."
-  → Action buttons removed, cancelled banner shown
-```
-
----
-
-## Responsive Layout
-
-| Breakpoint | Layout |
+| | |
 |---|---|
-| < 768px (mobile) | Bottom nav bar, full-screen routes, bottom sheets for modals |
-| 768px–1024px (tablet) | Sidebar nav (icon only), modals as centred overlays |
-| > 1024px (desktop) | Sidebar nav (icon + label), master-detail layout on bookings/customers |
+| **State** | Built |
+| **Who can open it** | Everyone |
+| **Address** | `/` |
+| **Main actions** | Book now, or tap a service to book it |
+| **Other states** | Prices failed to load, with Try again |
+| **Picture** | `01-website-home` |
 
----
+#### Questions
 
-## Accessibility
+Answers common questions about booking, paying, changes and personal details.
 
-- All interactive elements have `aria-label` where text label is absent
-- Status badges use `aria-label` with full text (not just colour/icon)
-- Colour never the only way to convey status — always paired with text or icon
-- Minimum touch target: 44×44px (`min-height: 44px; min-width: 44px`)
-- Focus visible: custom `:focus-visible` ring using `--color-primary`
-- Skip-to-content link at top of page for keyboard users
-- All modals/dialogs trap focus and return focus on close
-- `prefers-reduced-motion`: all transitions set to `duration: 0` when enabled
-- `prefers-color-scheme`: dark mode token overrides (planned Phase 2)
-- Form inputs have associated `<label>` elements (not just placeholders)
-
----
-
-## Offline Behaviour
-
-| Scenario | Behaviour |
+| | |
 |---|---|
-| Dashboard loaded, network drops | Cached schedule remains visible; banner: "You're offline" |
-| User tries to approve while offline | Button disabled; tooltip: "No connection — action unavailable offline" |
-| Network restores | Banner dismisses automatically; data refreshes silently |
-| First load with no cache | Full offline fallback page with salon contact number |
+| **State** | Built |
+| **Who can open it** | Everyone |
+| **Address** | `/faq` |
+| **Main actions** | Read; go to Book now |
+| **Other states** | None |
+| **Picture** | `15-website-faq` |
 
----
+#### Book: services
 
-## Empty States
+The client picks up to five services. The total price and time stay visible.
 
-| Screen | Icon (Lucide) | Message | CTA |
-|---|---|---|---|
-| Dashboard (no bookings today) | `CalendarX` | "No appointments today" | — |
-| Bookings list (no results) | `Calendar` | "No bookings found" | "+ New Booking" |
-| Customers (none yet) | `Users` | "No customers yet — they appear after their first website booking" | — |
-| Payments (no transactions) | `CreditCard` | "No transactions in this period" | — |
-| Customer booking history | `Clock` | "No past bookings" | — |
-
----
-
-## Error States
-
-| Scenario | Treatment |
+| | |
 |---|---|
-| Network error on load | Full-screen error: Lucide `WifiOff` icon, "Couldn't load data", "Retry" button |
-| Network error on action | Toast (error): "Action failed — check your connection and try again" |
-| Session expired (401) | Redirect to `/login` with toast: "Session expired. Please log in again." |
-| Slot taken during create/reschedule | Inline error on time grid: "This slot was just taken — please choose another" |
-| STK Push failed | Toast: "Payment request failed. Retry from the booking detail." |
-| SSE connection lost | Silent reconnect; banner after 30s: "Live updates paused — reconnecting…" |
+| **State** | Built |
+| **Who can open it** | Everyone |
+| **Address** | `/book`, step 1 |
+| **Main actions** | Pick services, Choose technician |
+| **Other states** | Loading; failed to load |
+| **Picture** | `02-website-book` |
 
----
+#### Book: technician
 
-## Notifications
+Shows only people who do all the chosen services. "Anyone available" is chosen to begin with.
 
-**In-app (SSE-driven):** Badge updates and toast alerts while the PWA tab is open.
+| | |
+|---|---|
+| **State** | Built |
+| **Who can open it** | Everyone |
+| **Address** | `/book`, step 2 |
+| **Main actions** | Pick a person, Choose a time |
+| **Other states** | Nobody does all of the services in one visit |
+| **Picture** | `03-website-book-technician` |
 
-**Web Push (via Web Push API):** Shown when PWA is installed and tab is closed. Requires user permission grant. Used for new booking alerts to the owner.
+#### Book: time
 
-```
-Notification title: "New booking — Wanjiku Kamau"
-Notification body:  "Gel Manicure · Thu 5 Jun · 2:00 PM"
-Notification icon:  /icons/192.png
-Notification data:  { url: "/bookings/:id" }  ← click opens booking detail
-```
+Five days at a time, up to 30 days ahead, each marked Free, Full or Closed. Only free times appear.
 
-**Fallback:** If web push permission denied or unavailable, a WhatsApp message is sent to the owner's number via the existing notification queue (already in the backend spec).
+| | |
+|---|---|
+| **State** | Built |
+| **Who can open it** | Everyone |
+| **Address** | `/book`, step 3 |
+| **Main actions** | Pick a day and a time, Earlier, Later |
+| **Other states** | "This time was just taken", with details kept; no free times; failed to load |
+| **Picture** | `04-website-book-time`, `05-website-book-taken` |
 
----
+#### Book: details
 
-## WhatsApp Conversational UX
+Name and phone, plus email and a note if the client wants.
 
-See [WHATSAPP_AUTOMATION.md](./WHATSAPP_AUTOMATION.md) for the full state machine and message scripts.
+| | |
+|---|---|
+| **State** | Built. The choice to receive offers is planned with the consent records |
+| **Who can open it** | Everyone |
+| **Address** | `/book`, step 4 |
+| **Main actions** | Check booking |
+| **Other states** | A message beside the field that needs fixing |
+| **Picture** | `06-website-book-details` |
 
-The human escalation path now sends a browser notification (web push) to the owner's installed PWA instead of an APNs push, with the same payload structure.
+#### Book: review
+
+Everything on one page before booking. Nothing is charged here yet.
+
+| | |
+|---|---|
+| **State** | Built. Deposit lines and rules are planned (release 2) |
+| **Who can open it** | Everyone |
+| **Address** | `/book`, step 5 |
+| **Main actions** | Agree to details being kept and SMS about the booking, Book this time |
+| **Other states** | Couldn't send, with nothing lost |
+| **Picture** | `07-website-book-review` |
+
+#### Book: pay the deposit
+
+Pays the deposit by M-Pesa while the time is held.
+
+| | |
+|---|---|
+| **State** | Planned (release 2) |
+| **Who can open it** | Everyone |
+| **Address** | `/book`, step 6 |
+| **Main actions** | Pay, Try again |
+| **Other states** | Payment cancelled; hold ran out |
+| **Picture** | `08-website-book-pay`, `09-website-book-cancelled`, `10-website-book-expired` |
+
+#### Book: done
+
+Gives the reference and says the salon must still approve.
+
+| | |
+|---|---|
+| **State** | Built. It says "Your time is kept"; "Deposit paid" is planned (release 2) |
+| **Who can open it** | Everyone |
+| **Address** | `/book`, after booking |
+| **Main actions** | Open my booking, Book another visit |
+| **Other states** | None |
+| **Picture** | `11-website-book-done` |
+
+#### Find your booking
+
+Opens a booking with its reference and the phone number used. No account needed.
+
+| | |
+|---|---|
+| **State** | Built |
+| **Who can open it** | Everyone |
+| **Address** | `/my-booking` |
+| **Main actions** | Open my booking |
+| **Other states** | Not found; wrong phone number |
+| **Picture** | `12-website-find-booking` |
+
+#### Your booking
+
+The client checks the status, pays the full price once approved, moves or cancels.
+
+| | |
+|---|---|
+| **State** | Built. Part-payment and the free-change deadline are planned (release 2) |
+| **Who can open it** | The client, with reference and phone |
+| **Address** | `/my-booking`, after finding it |
+| **Main actions** | Pay with M-Pesa, Move it, Cancel it |
+| **Other states** | Waiting for approval; check your phone; payment failed; payment being checked; paid; refunded; cancelled |
+| **Picture** | `13-website-my-booking`, `14-website-my-booking-cancel` |
+
+### Staff: every day
+
+#### Today
+
+The first screen for the owner and receptionist: today's numbers, who is in the chair, who is next and what needs a decision.
+
+| | |
+|---|---|
+| **State** | Built. Walk-ins and low stock are planned (releases 3 and 4) |
+| **Who can open it** | Owner and receptionist. The receptionist doesn't see money received, money to collect or payments to review |
+| **Address** | `/admin/dashboard` |
+| **Main actions** | Approve, open a booking, New booking |
+| **Other states** | Nothing to approve; closed; offline |
+| **Picture** | `16-staff-today` |
+
+#### My day
+
+A technician's own appointments and breaks. It never shows the salon's income.
+
+| | |
+|---|---|
+| **State** | Built. Start and finish buttons and commission are planned (releases 3 and 4) |
+| **Who can open it** | Technicians |
+| **Address** | `/admin/dashboard` |
+| **Main actions** | Open a booking |
+| **Other states** | Nothing booked; login not linked to a technician |
+| **Picture** | `18-staff-my-day` |
+
+#### Calendar
+
+One day with a column for each technician, showing bookings, clean-up time, breaks and time off. Phones show one technician at a time.
+
+| | |
+|---|---|
+| **State** | Built. Drag to move is not planned |
+| **Who can open it** | Everyone on the staff |
+| **Address** | `/admin/calendar` |
+| **Main actions** | Change day, open a booking, New booking |
+| **Other states** | Closed day; nobody on the team yet |
+| **Picture** | `19-staff-calendar` |
+
+#### Bookings
+
+Every booking, to search by client, phone or reference.
+
+| | |
+|---|---|
+| **State** | Built |
+| **Who can open it** | Everyone on the staff |
+| **Address** | `/admin/bookings` |
+| **Main actions** | Search, filter by today, upcoming, waiting, past or cancelled |
+| **Other states** | Nothing found |
+| **Picture** | `20-staff-bookings` |
+
+#### Booking details
+
+One visit: client, services, payment, messages and history.
+
+| | |
+|---|---|
+| **State** | Built. Part refunds are planned (release 2) |
+| **Who can open it** | Everyone on the staff. The owner and receptionist approve and record cash. Only the owner settles a payment in review or refunds. On a colleague's booking, technicians see the client's first name and no actions |
+| **Address** | `/admin/bookings/…` |
+| **Main actions** | Approve or reject, take payment, complete, no-show, move, change technician, cancel, add a note, call |
+| **Other states** | Paid by a payment that needs checking; cancelled |
+| **Picture** | `21-staff-booking`, `22-staff-booking-cancel` |
+
+#### Move a booking
+
+Picks a new time or technician. The old time is kept until the new one is saved.
+
+| | |
+|---|---|
+| **State** | Built |
+| **Who can open it** | Everyone on the staff |
+| **Address** | `/admin/bookings/…/move` |
+| **Main actions** | Pick a day, technician and time, Move booking |
+| **Other states** | Time just taken; no free times |
+| **Picture** | `27-staff-move` |
+
+#### New booking
+
+Staff book for someone who called or came in. The owner searches clients by name or phone. Technicians type the full phone number.
+
+| | |
+|---|---|
+| **State** | Built |
+| **Who can open it** | Everyone on the staff |
+| **Address** | `/admin/bookings/new` |
+| **Main actions** | Find or add the client, pick services, person and time, Save booking |
+| **Other states** | Time just taken; no free times |
+| **Picture** | No picture. It follows the walk-in screen, `23` |
+
+#### Walk-in
+
+Seats someone who has no booking, or gives a waiting time.
+
+| | |
+|---|---|
+| **State** | Planned (release 3) |
+| **Who can open it** | Everyone on the staff |
+| **Address** | Not decided |
+| **Main actions** | Start now, add to the queue |
+| **Other states** | Nobody free |
+| **Picture** | `23-staff-walk-in` |
+
+#### Checkout
+
+One bill for services, extras, products and tip.
+
+| | |
+|---|---|
+| **State** | Planned (release 3) |
+| **Who can open it** | Everyone on the staff |
+| **Address** | Not decided |
+| **Main actions** | Add items, take cash or M-Pesa |
+| **Other states** | Prompt sent; part paid |
+| **Picture** | `24-staff-checkout` |
+
+#### Closing the day
+
+Checks the cash counted against the cash expected.
+
+| | |
+|---|---|
+| **State** | Planned (release 3) |
+| **Who can open it** | Owner |
+| **Address** | Not decided |
+| **Main actions** | Enter the count, explain a difference |
+| **Other states** | Matches; short; over |
+| **Picture** | `25-staff-day-close`, `26-staff-day-close-result` |
+
+#### Receipt
+
+What the client paid for, and how.
+
+| | |
+|---|---|
+| **State** | Planned (release 3) |
+| **Who can open it** | Everyone on the staff |
+| **Address** | Not decided |
+| **Main actions** | Send, print |
+| **Other states** | None |
+| **Picture** | `28-staff-receipt` |
+
+### Staff: back office
+
+#### Clients
+
+Everyone who has booked, with visits and last visit.
+
+| | |
+|---|---|
+| **State** | Built |
+| **Who can open it** | Owner and technicians. Technicians see "My clients": people with a booking with them. The owner and receptionist can add one here. Only the owner sees what clients spent |
+| **Address** | `/admin/customers` |
+| **Main actions** | Search, Add client |
+| **Other states** | Nothing found |
+| **Picture** | `29-staff-clients` |
+
+#### Client details
+
+One client: contact details, visits and no-shows.
+
+| | |
+|---|---|
+| **State** | Built. Allergy notes, preferences and data export are planned (release 5) |
+| **Who can open it** | Owner, and technicians for their own clients. Only the owner sees spending and can edit or delete |
+| **Address** | `/admin/customers/…` |
+| **Main actions** | Call, Book again, Edit, Delete |
+| **Other states** | No visits yet; can't be deleted while they have bookings |
+| **Picture** | `30-staff-client` |
+
+#### Payments
+
+Money received and still to collect. Unpaid cancelled bookings are left out.
+
+| | |
+|---|---|
+| **State** | Built. Refunds by amount and M-Pesa statement checks are planned (release 2) |
+| **Who can open it** | Owner |
+| **Address** | `/admin/payments` |
+| **Main actions** | Search, filter, open the booking, check a payment in review |
+| **Other states** | Nothing here; payments to review |
+| **Picture** | `31-staff-payments` |
+
+#### Stock
+
+What is on the shelf and what is running low.
+
+| | |
+|---|---|
+| **State** | Planned (release 4) |
+| **Who can open it** | Owner |
+| **Address** | Not decided |
+| **Main actions** | Receive stock, count stock |
+| **Other states** | Low; expired |
+| **Picture** | `32-staff-stock`, `38-staff-stock-in` |
+
+#### Commission
+
+What each technician earned.
+
+| | |
+|---|---|
+| **State** | Planned (release 4) |
+| **Who can open it** | Owner, and each technician for their own |
+| **Address** | Not decided |
+| **Main actions** | Choose a period, mark as paid out |
+| **Other states** | Nothing earned yet |
+| **Picture** | `33-staff-commission` |
+
+#### Reports and tax invoices
+
+How the salon is doing, and any sale without an eTIMS invoice.
+
+| | |
+|---|---|
+| **State** | Planned (release 5) |
+| **Who can open it** | Owner |
+| **Address** | Not decided |
+| **Main actions** | Choose a period, download |
+| **Other states** | Missing invoices |
+| **Picture** | `34-staff-reports` |
+
+#### Settings
+
+Opening hours, team, logins, services, messages, alerts, password and colours.
+
+| | |
+|---|---|
+| **State** | Built. Salon rules, closed days and the SMS sender name are planned (release 2) |
+| **Who can open it** | Owner. Everyone else sees only their own account and device |
+| **Address** | `/admin/settings` |
+| **Main actions** | Edit hours, add a person, a login or a service, change password, log out |
+| **Other states** | Alerts blocked on this device |
+| **Picture** | `35-staff-settings` |
+
+#### Logins
+
+Who can log in: add someone, send their one-time link, and turn a login off. Opens over Settings, or from a technician's page.
+
+| | |
+|---|---|
+| **State** | Built |
+| **Who can open it** | Owner |
+| **Address** | `/admin/settings` |
+| **Main actions** | Add a login, copy or share the link, change the email, make a new password link, turn the login off or on |
+| **Other states** | Hasn't chosen a password yet; turned off; email already used; every technician has a login |
+| **Picture** | `44-staff-add-login`, `45-staff-login-link`, `46-staff-manage-login` |
+
+The link is shown once. Closing the page loses it on purpose, and a new one takes two taps.
+
+#### Edit technician
+
+Name shown to clients, login, services, working hours, lunch and time off.
+
+| | |
+|---|---|
+| **State** | Built. Phone number and commission rate are planned (release 4) |
+| **Who can open it** | Owner |
+| **Address** | `/admin/settings/technicians/…` |
+| **Main actions** | Save, add or remove time off |
+| **Other states** | Lists bookings the change would affect; time off clashes with a booking |
+| **Picture** | `39-staff-edit-technician` |
+
+#### Edit service
+
+Name, price, length, who does it, and whether clients can book it.
+
+| | |
+|---|---|
+| **State** | Built. Clean-up time is 15 minutes for every service. Add-ons are planned (release 3) |
+| **Who can open it** | Owner |
+| **Address** | `/admin/settings/services/…` |
+| **Main actions** | Save, hide from the website, delete |
+| **Other states** | Lists bookings the change would affect |
+| **Picture** | `40-staff-edit-service` |
+
+#### Notifications
+
+What happened, and messages to clients that were not sent.
+
+| | |
+|---|---|
+| **State** | Built. Stock alerts are planned (release 4) |
+| **Who can open it** | Everyone on the staff. The owner and receptionist also see messages that failed |
+| **Address** | `/admin/notifications` |
+| **Main actions** | Open, mark all as read, send again, call the client |
+| **Other states** | Nothing new |
+| **Picture** | `36-staff-notifications` |
+
+#### More
+
+Everything that does not fit in the phone bar.
+
+| | |
+|---|---|
+| **State** | Built |
+| **Who can open it** | Everyone on the staff |
+| **Address** | `/admin/more` |
+| **Main actions** | Open a page |
+| **Other states** | None |
+| **Picture** | `37-staff-more`, phones only |
+
+### Getting in
+
+#### Choose a password
+
+Opened from a one-time link, for a first or forgotten password. Saving it logs the person in.
+
+| | |
+|---|---|
+| **State** | Built |
+| **Who can open it** | Anyone with a link that still works |
+| **Address** | `/admin/set-password#…` |
+| **Main actions** | Save and log in |
+| **Other states** | Link used, expired or replaced; password too short; the two passwords differ |
+| **Picture** | `47-staff-set-password`, `48-staff-link-expired` |
+
+#### Log in
+
+The way into the staff app.
+
+| | |
+|---|---|
+| **State** | Built. For a forgotten password, it says to ask the owner for a new link |
+| **Who can open it** | Salon staff |
+| **Address** | `/admin/login` |
+| **Main actions** | Log in, show the password |
+| **Other states** | Wrong email or password; too many tries |
+| **Picture** | `41-staff-login` |
+
+#### Set up this device
+
+Puts Nailbook on the home screen and turns on alerts.
+
+| | |
+|---|---|
+| **State** | Built |
+| **Who can open it** | Everyone on the staff |
+| **Address** | `/admin/settings/device` |
+| **Main actions** | Install, turn on alerts |
+| **Other states** | Already installed; alerts blocked; browser can't show alerts |
+| **Picture** | `42-staff-install` |
+
+#### Loading, empty, error and offline
+
+The same look everywhere when there is nothing to show yet. Offline, saved information can be read but not changed.
+
+| | |
+|---|---|
+| **State** | Built |
+| **Who can open it** | Everyone on the staff |
+| **Address** | Any staff page |
+| **Main actions** | Try again |
+| **Other states** | See section 7 |
+| **Picture** | `43-staff-states`, `17-staff-offline` |

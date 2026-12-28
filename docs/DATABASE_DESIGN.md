@@ -1,942 +1,318 @@
 # Database Design — Nailbook
 
-**Version:** 2.0
+**Version:** 3.0
+**Last updated:** December 2026
 **Database:** PostgreSQL 18
-**ORM:** Prisma 7
+**New here?** Read the [main README](../README.md) and the [Product Requirements](./PRODUCT_REQUIREMENTS.md) first.
+
+This document explains what we store and the rules on it. It has no code. Exact fields and types live in the Prisma schema, in the `prisma` folder of `apps/packages/core`.
+
+**State:** **Built** exists today. **Change** exists but must be altered. **New** is not built yet.
 
 ---
 
-## Domain Model
+## 1. Main decisions
 
-```
-NailService ◄──── BookingService ────► Booking ────► Customer
-                                            │
-                                            ├──► BookingStatusHistory
-                                            │
-                                            ├──► Payment ────► PaymentTransaction
-                                            │
-                                            └──► Notification
-
-Customer ──────────────► Conversation ────► ConversationSession ────► Message
-
-User (staff/owner) ────► AuditLog
-User (staff/owner) ────► PushSubscription
-User (staff/owner) ────► Notification
-User (staff/owner) ────► NotificationSubscription
-User (staff/owner) ────► BookingService (stylist)
-```
+| Decision | Why |
+|---|---|
+| The database itself prevents double booking | Every request passes through it, so nothing can skip the rule |
+| All technician time is in one table | One rule then covers bookings, walk-ins, breaks and days off |
+| Prices, names and durations are copied onto the booking | Changing a price must not change old bookings |
+| One bill can have many payments | Needed for deposits, split payments, tips and refunds |
+| Money is stored in whole shillings | M-Pesa doesn't use cents, and it avoids rounding errors |
+| Stock and commission are lists of movements, not one total | Every difference can be explained |
+| Records are hidden, not erased | We need the history. Privacy requests are handled separately |
+| Times are stored in UTC | One clear standard. See section 7 |
 
 ---
 
-## ERD
-
-```mermaid
-erDiagram
-    User {
-        uuid id PK
-        string email UK
-        string passwordHash
-        string name
-        enum role
-        boolean isActive
-        json metadata
-        timestamp createdAt
-        timestamp updatedAt
-        timestamp deletedAt
-    }
-
-    Customer {
-        uuid id PK
-        string phone UK
-        string name
-        string email
-        boolean consentGiven
-        timestamp consentAt
-        json metadata
-        timestamp createdAt
-        timestamp updatedAt
-        timestamp deletedAt
-    }
-
-    NailService {
-        uuid id PK
-        string name
-        string description
-        enum category
-        integer durationMinutes
-        integer priceKes
-        json metadata
-        boolean isActive
-        integer sortOrder
-        timestamp createdAt
-        timestamp updatedAt
-        timestamp deletedAt
-    }
-
-    Booking {
-        uuid id PK
-        string reference UK
-        uuid customerId FK
-        uuid approvedById FK
-        timestamp appointmentAt
-        integer durationMinutes
-        integer priceKes
-        enum status
-        enum paymentStatus
-        string notes
-        json metadata
-        timestamp createdAt
-        timestamp updatedAt
-        timestamp deletedAt
-    }
-
-    BookingService {
-        uuid id PK
-        uuid bookingId FK
-        uuid serviceId FK
-        string stylist
-        string serviceName
-        decimal price
-        integer durationMin
-        integer position
-        enum status
-        json metadata
-        timestamp createdAt
-        timestamp updatedAt
-    }
-
-    BookingStatusHistory {
-        uuid id PK
-        uuid bookingId FK
-        enum fromStatus
-        enum toStatus
-        string actorType
-        uuid actorId
-        string reason
-        json metadata
-        timestamp createdAt
-    }
-
-    Payment {
-        uuid id PK
-        uuid bookingId FK
-        string checkoutRequestId UK
-        integer amountKes
-        enum status
-        string mpesaReceiptNumber UK
-        string phoneNumber
-        timestamp completedAt
-        string failureReason
-        int reconciliationAttempts
-        json metadata
-        timestamp createdAt
-        timestamp updatedAt
-    }
-
-    PaymentTransaction {
-        uuid id PK
-        uuid paymentId FK
-        integer attemptNumber
-        string checkoutRequestId
-        integer resultCode
-        string resultDesc
-        string mpesaReceiptNumber
-        json rawRequest
-        json rawCallback
-        json metadata
-        timestamp createdAt
-    }
-
-    Notification {
-        uuid id PK
-        uuid bookingId FK
-        uuid recipientId FK
-        enum recipientType
-        enum type
-        enum channel
-        json payload
-        json metadata
-        enum status
-        timestamp scheduledAt
-        timestamp sentAt
-        timestamp deliveredAt
-        timestamp readAt
-        timestamp failedAt
-        string lastError
-        string correlationId
-        string idempotencyKey UK
-        timestamp createdAt
-        timestamp updatedAt
-    }
-
-    NotificationSubscription {
-        uuid id PK
-        uuid recipientId FK
-        enum recipientType
-        enum channel
-        string endpoint
-        json metadata
-        boolean isActive
-        timestamp createdAt
-        timestamp updatedAt
-    }
-
-    PushSubscription {
-        uuid id PK
-        uuid userId FK
-        string endpoint UK
-        string p256dh
-        string auth
-        string userAgent
-        boolean isActive
-        json metadata
-        timestamp createdAt
-        timestamp updatedAt
-    }
-
-    Conversation {
-        uuid id PK
-        string phone UK
-        uuid customerId FK
-        enum status
-        json metadata
-        timestamp startedAt
-        timestamp updatedAt
-    }
-
-    ConversationSession {
-        uuid id PK
-        uuid conversationId FK
-        string currentState
-        json context
-        json metadata
-        timestamp expiresAt
-        timestamp createdAt
-        timestamp lastActivityAt
-        uuid bookingId
-    }
-
-    Message {
-        uuid id PK
-        uuid conversationId FK
-        uuid conversationSessionId FK
-        enum role
-        string content
-        string contentType
-        string fsmState
-        string intent
-        json metadata
-        timestamp createdAt
-    }
-
-    AuditLog {
-        uuid id PK
-        string entityType
-        uuid entityId
-        string action
-        string actorType
-        uuid actorId
-        json before
-        json after
-        string ipAddress
-        timestamp createdAt
-    }
-
-    BusinessHours {
-        uuid id PK
-        integer dayOfWeek UK
-        string openTime
-        string closeTime
-        boolean isActive
-        json metadata
-        timestamp createdAt
-        timestamp updatedAt
-    }
-
-    Customer ||--o{ Booking : "places"
-    Booking ||--o{ BookingService : "includes"
-    NailService ||--o{ BookingService : "booked for"
-    User ||--o{ Booking : "approves"
-    User ||--o{ BookingService : "serves as stylist"
-    Booking ||--o{ BookingStatusHistory : "has"
-    Booking ||--o| Payment : "has"
-    Booking ||--o{ Notification : "has"
-    Payment ||--o{ PaymentTransaction : "logs"
-    Customer ||--o{ Conversation : "has"
-    Conversation ||--o{ ConversationSession : "has"
-    Conversation ||--o{ Message : "contains"
-    ConversationSession ||--o{ Message : "scopes"
-    User ||--o{ AuditLog : "audits"
-    User ||--o{ PushSubscription : "subscribes"
-    User ||--o{ Notification : "receives"
-    User ||--o{ NotificationSubscription : "preferences"
-```
-
-![Diagram representing ERD for Nailbook](/assets/images/wanny-nails-ERD.png)
----
-
-## Table Definitions
-
-### users
-
-Represents salon staff and owner accounts for the PWA.
-
-```prisma
-model User {
-  id           String    @id @default(uuid())
-  email        String    @unique
-  passwordHash String    @map("password_hash")
-  name         String
-  role         UserRole  @default(STAFF)
-  isActive     Boolean   @default(true) @map("is_active")
-  metadata    Json?          @default("{}")
-
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
-  deletedAt    DateTime? @map("deleted_at")
-
-  approvedBookings       Booking[]                     @relation("approvedBy")
-  auditLogs              AuditLog[]                    @relation("Actor")
-  notifications          Notification[]                @relation("notificationRecipient")
-  notificationSubscriptions NotificationSubscription[] @relation("subscriber")
-  pushSubscriptions      PushSubscription[]
-  bookingServices        BookingService[]              @relation("stylist")
-
-  @@map("users")
-}
-
-enum UserRole {
-  OWNER
-  STAFF
-}
-```
-
-### customers
-
-Represents WhatsApp customers. Phone number is the primary identifier.
-
-```prisma
-model Customer {
-  id           String    @id @default(uuid())
-  phone        String    @unique  // E.164 format: +254712345678
-  name         String
-  email        String?
-  consentGiven Boolean   @default(false) @map("consent_given")
-  consentAt    DateTime? @map("consent_at")
-  metadata    Json?          @default("{}")
-
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
-  deletedAt    DateTime? @map("deleted_at")
-
-  bookings     Booking[]
-  conversations Conversation[]
-
-  @@map("customers")
-}
-```
-
-### nail_services
-
-Configurable service catalogue.
-
-```prisma
-model NailService {
-  id              String    @id @default(uuid())
-  name            String
-  description     String?
-  durationMinutes Int       @map("duration_minutes")
-  priceKes        Int       @map("price_kes")  // in whole KES, no decimals
-  category        ServiceCategory
-  metadata        Json?     @default("{}")
-  isActive        Boolean   @default(true) @map("is_active")
-  sortOrder       Int       @default(0) @map("sort_order")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
-  deletedAt       DateTime? @map("deleted_at")
-
-  bookingServices BookingService[]
-
-  @@map("nail_services")
-}
-
-enum ServiceCategory {
-  MANICURE      // Natural nail care
-  PEDICURE      // Foot and toenail care
-  ENHANCEMENTS  // Overlays, gel overlays, acrylic overlays, BIAB, hard gel
-  NAIL_ART      // Designs, rhinestones, chrome, hand painting, etc
-  EXTENSIONS    // Tips, sculpted acrylics, Gel-X, soft gel extensions
-  REMOVAL       // Removing existing products
-  REPAIR        // Fixing broken or damaged nails
-  TREATMENT     // Nail health treatments, paraffin wax, strengthening treatments, cuticle therapy
-}
-```
-
-### bookings
-
-Core booking entity. Services are linked through the BookingService join table (many-to-many).
-
-```prisma
-model Booking {
-  id              String        @id @default(uuid())
-  reference       String        @unique  // WN-2026-00001
-  customerId      String        @map("customer_id")
-  approvedById    String?       @map("approved_by_id")
-  appointmentAt   DateTime      @map("appointment_at")  // stored in UTC
-  durationMinutes Int           @map("duration_minutes")  // snapshot: sum of all service durations at booking time
-  priceKes        Int           @map("price_kes")  // snapshot: sum of all service prices at booking time
-  status          BookingStatus @default(PENDING)
-  paymentStatus   PaymentStatus @default(PENDING) @map("payment_status")
-  notes           String?
-  metadata        Json?          @default("{}")
-  createdAt       DateTime      @default(now()) @map("created_at")
-  updatedAt       DateTime      @updatedAt @map("updated_at")
-  deletedAt       DateTime?     @map("deleted_at")
-
-  customer        Customer      @relation(fields: [customerId], references: [id])
-  approvedBy      User?         @relation("approvedBy", fields: [approvedById], references: [id])
-
-  statusHistory   BookingStatusHistory[]
-  payment         Payment?
-  services        BookingService[]
-  notifications   Notification[]
-
-  @@index([customerId])
-  @@index([appointmentAt])
-  @@index([status])
-  @@index([paymentStatus])
-  @@index([deletedAt])
-  @@map("bookings")
-}
-
-enum BookingStatus {
-  PENDING
-  APPROVED
-  RESCHEDULED
-  COMPLETED
-  CANCELLED
-  NO_SHOW
-}
-
-enum PaymentStatus {
-  PENDING
-  SUCCESS
-  FAILED
-  CANCELLED
-  EXPIRED
-  REFUNDED
-  RECONCILING  // transient: callback received, side effects not yet committed
-}
-```
-
-### booking_services
-
-Join table linking bookings to services. Snapshots service details at booking time.
-
-```prisma
-model BookingService {
-  id          String   @id @default(uuid())
-  bookingId   String   @map("booking_id")
-  serviceId   String   @map("service_id")
-  stylist     String   // User.id — assigned staff member
-  metadata    Json?    @default("{}")
-
-  // Snapshotted fields — capture price/duration AT TIME OF BOOKING
-  serviceName String   @map("service_name") // in case service gets renamed/removed later
-  price       Decimal  @db.Decimal(10, 2)  // KES amount at booking time, not live-referenced
-  durationMin Int      @map("duration_min")// duration at booking time, for slot calculation
-
-  // Ordering, since a customer picks multiple services in sequence
-  position    Int      // 0, 1, 2... determines order services are performed
-  // Per-service status tracking (useful if staff mark each service done independently)
-  status      ServiceStatus @default(PENDING) // PENDING, IN_PROGRESS, COMPLETED, CANCELLED
-
-  booking     Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  service     NailService  @relation(fields: [serviceId], references: [id])
-  user        User         @relation("stylist", fields: [stylist], references: [id])
-
-  createdAt   DateTime     @default(now()) @map("created_at")
-
-  @@index([bookingId])
-  @@index([serviceId])
-  @@map("booking_services")
-}
-
-enum ServiceStatus {
-  PENDING
-  IN_PROGRESS
-  COMPLETED
-  CANCELLED
-}
-```
-
-### booking_status_history
-
-Immutable audit trail of all booking state transitions.
-
-```prisma
-model BookingStatusHistory {
-  id         String         @id @default(uuid())
-  bookingId  String         @map("booking_id")
-  fromStatus BookingStatus? @map("from_status")
-  toStatus   BookingStatus  @map("to_status")
-  actorType  String         @map("actor_type")  // "USER" | "SYSTEM" | "CUSTOMER"
-  actorId    String?        @map("actor_id")
-  reason     String?
-  metadata    Json?          @default("{}")
-  createdAt  DateTime       @default(now()) @map("created_at")
-
-  booking Booking @relation(fields: [bookingId], references: [id])
-
-  @@index([bookingId])
-  @@map("booking_status_history")
-}
-```
-
-### payments
-
-One payment record per booking. Tracks the overall payment outcome.
-
-```prisma
-model Payment {
-  id                 String        @id @default(uuid())
-  bookingId          String        @unique @map("booking_id")
-  checkoutRequestId  String?       @unique @map("checkout_request_id")
-  amountKes          Int           @map("amount_kes")
-  status             PaymentStatus @default(PENDING)
-  mpesaReceiptNumber String?       @unique @map("mpesa_receipt_number")
-  phoneNumber        String?       @map("phone_number")
-  completedAt        DateTime?     @map("completed_at")
-  failureReason      String?       @map("failure_reason")
-  reconciliationAttempts      Int      @map("reconciliation_attempts") @default(0)
-
-  metadata           Json?          @default("{}")
-
-  createdAt          DateTime      @default(now()) @map("created_at")
-  updatedAt          DateTime      @updatedAt @map("updated_at")
-
-  booking      Booking              @relation(fields: [bookingId], references: [id])
-  transactions PaymentTransaction[]
-
-  @@index([status])
-  @@map("payments")
-}
-```
-
-### payment_transactions
-
-Immutable log of every Daraja API interaction attempt.
-
-```prisma
-model PaymentTransaction {
-  id                 String   @id @default(uuid())
-  paymentId          String   @map("payment_id")
-  attemptNumber      Int      @map("attempt_number")
-  checkoutRequestId  String?  @map("checkout_request_id")
-  resultCode         Int?     @map("result_code")
-  resultDesc         String?  @map("result_desc")
-  mpesaReceiptNumber String?  @map("mpesa_receipt_number")
-  rawRequest         Json?    @map("raw_request")   // sanitised (no passkey)
-  rawCallback        Json?    @map("raw_callback")
-  metadata           Json?    @default("{}")
-
-  createdAt          DateTime @default(now()) @map("created_at")
-
-  payment Payment @relation(fields: [paymentId], references: [id])
-
-  @@index([paymentId])
-  @@index([mpesaReceiptNumber])
-  @@map("payment_transactions")
-}
-```
-
-### notifications
-
-Tracks all outbound notifications (WhatsApp, email, push).
-
-```prisma
-model Notification {
-  id              String               @id @default(uuid())
-  bookingId       String               @map("booking_id")
-  recipientId     String               @map("recipient_id")
-  recipientType   NotificationRecipient @map("recipient_type")
-  type            NotificationType
-  channel         NotificationChannel  @default(EMAIL)
-  payload         Json
-  metadata        Json?                @default("{}")
-  status          NotificationStatus   @default(PENDING)
-  scheduledAt     DateTime?            @map("scheduled_at")
-  sentAt          DateTime?            @map("sent_at")
-  deliveredAt     DateTime?            @map("delivered_at")
-  readAt          DateTime?            @map("read_at")
-  failedAt        DateTime?            @map("failed_at")
-  lastError       String?              @map("last_error")
-  correlationId   String?              @map("correlation_id")
-  idempotencyKey  String               @unique @map("idempotency_key")
-  createdAt       DateTime             @default(now()) @map("created_at")
-  updatedAt       DateTime             @updatedAt @map("updated_at")
-
-  booking   Booking  @relation(fields: [bookingId], references: [id])
-  recipient User?    @relation("notificationRecipient", fields: [recipientId], references: [id])
-
-  @@index([bookingId])
-  @@index([scheduledAt, status])
-  @@index([recipientType, recipientId])
-  @@index([idempotencyKey])
-  @@map("notifications")
-}
-```
-
-### notification_subscriptions
-
-Stores delivery preferences per recipient.
-
-```prisma
-model NotificationSubscription {
-  id            String                @id @default(uuid())
-  recipientId   String                @map("recipient_id") // Owner, staff, or customer
-  recipientType NotificationRecipient @map("recipient_type")
-  channel       NotificationChannel
-  endpoint      String  // phone number (E.164 no plus sign) | push endpoint URL | email address
-  metadata      Json?                 @default("{}")
-  isActive      Boolean               @map("is_active") @default(false)
-
-  createdAt  DateTime @default(now()) @map("created_at")
-  updatedAt  DateTime @updatedAt @map("updated_at")
-
-  recipient User? @relation("subscriber", fields: [recipientId], references: [id])
-
-  @@unique([recipientId, channel, endpoint])
-  @@index([recipientType, recipientId, channel])
-  @@map("notification_subscriptions")
-}
-```
-
-### push_subscriptions
-
-Web push subscriptions for PWA notifications.
-
-```prisma
-model PushSubscription {
-  id        String   @id @default(uuid())
-  userId    String
-  endpoint  String   @unique
-  p256dh    String
-  auth      String
-  userAgent String?  @map("user_agent")
-  isActive  Boolean  @default(true) @map("is_active")
-  metadata  Json?     @default("{}")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt          DateTime      @updatedAt @map("updated_at")
-
-  user User @relation(fields: [userId], references: [id])
-
-  @@index([userId])
-  @@map("push_subscriptions")
-}
-```
-
-### conversations
-
-Tracks WhatsApp conversation threads per phone number.
-
-```prisma
-model Conversation {
-  id            String   @id @default(uuid())
-  phone         String   @unique // one conversation per phone
-  customerId    String?
-  customer      Customer? @relation(fields: [customerId], references: [id])
-  status        ConversationStatus @default(ACTIVE)
-  metadata      Json?       @default("{}")
-  startedAt     DateTime @default(now()) @map("started_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
-
-  messages      Message[]
-  conversationSessions  ConversationSession[]
-  @@map("conversations")
-}
-
-enum ConversationStatus {
-  ACTIVE
-  IDLE
-  CLOSED
-}
-```
-
-### conversation_sessions
-
-Tracks FSM state per conversation. Redis is the primary store for active sessions; this table logs completed sessions for analytics.
-
-```prisma
-model ConversationSession {
-  id         String   @id @default(uuid())
-  conversationId String
-  conversation   Conversation @relation(fields: [conversationId], references: [id])
-
-  currentState String  @map("current_state")
-  context    Json     @default("{}") // memory and slot filling
-  metadata   Json     @default("{}")
-  expiresAt  DateTime @map("expires_at")
-  createdAt  DateTime @default(now()) @map("created_at")
-  lastActivityAt  DateTime @updatedAt @map("last_activity_at")
-
-  bookingId      String?  // set if this session resulted in a booking
-  messages       Message[] // messages scoped to this specific attempt
-
-  @@index([conversationId])
-  @@map("conversation_sessions")
-}
-```
-
-### messages
-
-Stores both inbound and outbound WhatsApp/Web messages.
-
-```prisma
-model Message {
-  id             String   @id @default(uuid())
-  conversationId String
-  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  conversationSessionId String?
-  conversationSession   ConversationSession? @relation(fields: [conversationSessionId], references: [id])
-
-  role           MessageRole // USER, BOT, SYSTEM
-  content        String      @db.Text
-  contentType    String      @default("text") // text, image, location, interactive_reply
-  fsmState       String?  // snapshot at send-time — mirrors session.currentState but frozen
-  intent         String?
-  metadata       Json?       @default("{}")
-  createdAt      DateTime    @default(now())
-
-  @@index([conversationId, createdAt])
-  @@index([conversationSessionId])
-  @@map("messages")
-}
-
-enum MessageRole {
-  USER
-  BOT
-  SYSTEM
-}
-```
-
-### audit_logs
-
-Append-only audit trail for all significant system actions.
-
-```prisma
-model AuditLog {
-  id         String   @id @default(uuid())
-  entityType String   @map("entity_type")  // "Booking", "Payment", "Customer"
-  entityId   String   @map("entity_id")
-  action     String   // "APPROVED", "CANCELLED", "PAYMENT_INITIATED", etc.
-  actorType  String   @map("actor_type")   // "USER", "SYSTEM", "CUSTOMER"
-  actorId    String?  @map("actor_id")
-  before     Json?
-  after      Json?
-  ipAddress  String?  @map("ip_address")
-  createdAt  DateTime @default(now()) @map("created_at")
-
-  actor User? @relation("Actor", fields: [actorId], references: [id])
-
-  @@index([entityType, entityId])
-  @@index([actorId])
-  @@index([createdAt])
-  @@map("audit_logs")
-}
-```
-
-### business_hours
-
-Defines salon operating hours per day of week.
-
-```prisma
-model BusinessHours {
-  id         String   @id @default(uuid())
-  dayOfWeek  Int      @map("day_of_week") // 0=Sunday, 6=Saturday
-  openTime   String   @map("open_time") // "07:00"
-  closeTime  String   @map("close_time") // "19:00"
-  isActive   Boolean  @default(true) @map("is_active")
-  metadata    Json?          @default("{}")
-
-  createdAt  DateTime @default(now()) @map("created_at")
-  updatedAt  DateTime @updatedAt @map("updated_at")
-
-  @@unique([dayOfWeek])
-  @@map("business_hours")
-}
-```
+## 2. How the data fits together
+
+1. A **client** makes a **booking**.
+2. A booking has one or more **booked services**.
+3. Each booked service takes time in a **technician's calendar**.
+4. A booking leads to one **sale**, which is the bill.
+5. A sale has **lines** (services, add-ons, products) and **payments**.
+6. Payments can have **refunds**.
+7. Selling a product creates a **stock movement**.
+8. A completed, paid service creates a **commission entry**.
 
 ---
 
-## Relationships Summary
+## 3. What we store
 
-| From | To | Cardinality | FK |
+**Removed:** the WhatsApp chat tables (conversations, sessions and messages). Clients book on the website and get SMS, so nothing used them, and stored chats are personal data we would have to protect for no reason. `WHATSAPP` stays as a notification channel only so that old records can still be read.
+
+### People
+
+| Table | Holds | Key decisions | State |
 |---|---|---|---|
-| Customer | Booking | 1:N | bookings.customer_id |
-| NailService | BookingService | 1:N | booking_services.service_id |
-| Booking | BookingService | 1:N | booking_services.booking_id |
-| User | BookingService (stylist) | 1:N | booking_services.stylist |
-| User | Booking | 1:N (approved_by) | bookings.approved_by_id |
-| Booking | BookingStatusHistory | 1:N | booking_status_history.booking_id |
-| Booking | Payment | 1:1 | payments.booking_id |
-| Payment | PaymentTransaction | 1:N | payment_transactions.payment_id |
-| Booking | Notification | 1:N | notifications.booking_id |
-| User | Notification | 1:N | notifications.recipient_id |
-| User | PushSubscription | 1:N | push_subscriptions.user_id |
-| User | NotificationSubscription | 1:N | notification_subscriptions.recipient_id |
-| Customer | Conversation | 1:N | conversations.customer_id |
-| Conversation | ConversationSession | 1:N | conversation_sessions.conversation_id |
-| Conversation | Message | 1:N | messages.conversation_id |
-| ConversationSession | Message | 1:N | messages.conversation_session_id |
-| User | AuditLog | 1:N | audit_logs.actor_id |
+| Users | People who can log in | Owner, technician (`STAFF`) or receptionist. Email is unique, in small letters. The password is empty until the person chooses one. Holds a hash of their one-time link and when it expires, never the link. Turned off, not deleted, so history keeps their name | Built |
+| Technicians | People who do nails | Separate from users, because a technician may not need a login | Built |
+| Technician skills | Services each one can do | May have their own duration for a service | Built. A different duration per person is new |
+| Working hours | Each technician's normal week | Nairobi times | Built |
+| Clients | Name, contact and preferences | Phone is unique when given, but optional so walk-ins can decline | Change |
+| Client consents | What each person agreed to and when | Appointments, marketing, photos and health notes are separate. Never overwritten | New |
+| Client notes | Preferred shapes and colours, allergies | Allergies are kept apart with stricter access | New |
+
+### Bookings
+
+| Table | Holds | Key decisions | State |
+|---|---|---|---|
+| Services | What the salon offers | Price, duration, category. Retired, never erased | Built |
+| Add-ons | Extras for a service | Add price and time | New |
+| Bookings | One client visit | Unique reference, status, and when an unpaid hold ends | Change |
+| Booked services | Services in the visit | Copies of name, price and duration | Built |
+| **Calendar entries** | Every block of a technician's time | **Protected against overlap.** See section 4 | Built |
+| Booking history | Every status change | Only added to, never edited | Built |
+| Opening hours | The salon's normal week | Nairobi times | Built |
+| Walk-in queue | People waiting | Records those who leave without service | New |
+| Accepted policies | Deposit rules the client agreed to | Keeps the exact version | New |
+
+### Money
+
+| Table | Holds | Key decisions | State |
+|---|---|---|---|
+| Sales | One bill | For a booking, a walk-in or products only. Locked when completed | New |
+| Sale lines | What was sold | Service, add-on or product, with discount and technician | New |
+| Payments | Money received | Many per sale. Marked as deposit, balance or tip, and cash or M-Pesa | Change |
+| Payment attempts | Every M-Pesa try | Only added to, never edited | Built |
+| Refunds | Money returned | Amount, reason and who approved it | New |
+| Payment review list | Money we couldn't match | Stays open until a person resolves it. Today this is a payment status, not its own table | Change |
+| Cash sessions | One day's cash | Opening amount, expected, counted, difference | New |
+| Tax invoices | eTIMS details per sale | A sale without one is easy to find | New |
+
+### Back office
+
+| Table | Holds | Key decisions | State |
+|---|---|---|---|
+| Products | Items used or sold | Unit, cost, price and reorder level | New |
+| Stock batches | Deliveries | Expiry, and whether the product is TPO-free | New |
+| Stock movements | Every change in stock | Always has a reason and a person | New |
+| Commission rules | Rates | Have a start date, so the past never changes | New |
+| Commission entries | What was earned | Keep the rate used. Reversed by a new entry | New |
+
+### Notifications and records
+
+| Table | Holds | Key decisions | State |
+|---|---|---|---|
+| Notifications | Every message sent, by SMS, email or push | A unique key stops duplicates. SMS is a new channel, and keeps its delivery result and cost | Built. SMS cost is new |
+| Notification preferences, push devices | How to reach people | One person can have several devices | Built |
+| Audit log | Who changed what | Saved together with the change itself | Built |
 
 ---
 
-## Enum Values
+## 4. Calendar entries: the no-double-booking table
 
-### PaymentStatus
-| Value | Description |
+### What each entry says
+
+| Information | Purpose |
 |---|---|
-| PENDING | Awaiting payment initiation |
-| SUCCESS | Payment completed successfully |
-| FAILED | Payment failed |
-| CANCELLED | Payment was cancelled |
-| EXPIRED | STK push timed out |
-| REFUNDED | Payment refunded |
-| RECONCILING | Callback received, side effects not yet committed |
+| Technician | Whose time it is |
+| Start | When it begins |
+| End | When the service ends, as shown to people |
+| Busy until | The end plus clean-up time, used by the rule |
+| Kind | Booking, walk-in, break, time off or salon closure |
+| Booked service | Which service it is for, if any |
+| Active | Whether it blocks time |
 
-### ServiceStatus
-| Value | Description |
+### The rule
+
+> For one technician, no two **active** entries may overlap between their start and their "busy until" time.
+
+| Decision | Detail |
 |---|---|
-| PENDING | Service not yet started |
-| IN_PROGRESS | Service being performed |
-| COMPLETED | Service completed |
-| CANCELLED | Service cancelled |
+| Enforced by | A PostgreSQL exclusion constraint |
+| Touching is allowed | One entry may start exactly when another stops being busy |
+| Freeing time | An entry is made inactive, not deleted, so the history remains |
+| Several entries | Saved together, or not at all |
+| Added by | A hand-written migration, because Prisma's schema can't describe this rule |
+| Protected by | A test that fails if the rule is ever missing from the database |
+| No way around it | The database also refuses an active booking that has no calendar entry, and checks again when a cancelled booking is restored |
 
-### NotificationType
-| Value | Description |
+**Why not "one booking per start time"?** That older idea has two faults. It would stop two technicians starting at 10:00, and it would miss a 10:30 booking that overlaps one from 10:00 to 11:00.
+
+**Difference from the research:** the research suggested a separate table for time off. Using one table is safer, because the same rule then stops a day off from clashing with a booking.
+
+---
+
+## 5. How double booking is prevented
+
+### The idea
+
+Everything that uses a technician's time is a **calendar entry** in one table: bookings, walk-ins, breaks and time off. The database refuses any entry that overlaps another active entry for the same technician. No screen, bug or race between two requests can get around it.
+
+### Layers of protection
+
+| Layer | What it does | Can it be wrong? |
+|---|---|---|
+| 1. Slot list | Shows only free times | Yes. It may be seconds old |
+| 2. Check on submit | Checks again and gives a friendly message | Yes. Two requests can pass together |
+| 3. **Database rule** | Refuses overlapping entries | **No. This is the guarantee** |
+
+Layers 1 and 2 exist for comfort. Layer 3 must never be removed.
+
+### Decisions
+
+| Question | Decision |
 |---|---|
-| BOOKING_CREATED | Booking created by customer |
-| BOOKING_PENDING_CONFIRMATION | Awaiting staff approval |
-| BOOKING_CONFIRMED | Booking approved |
-| BOOKING_REJECTED | Booking rejected |
-| BOOKING_CANCELLED | Booking cancelled |
-| BOOKING_RESCHEDULED | Booking rescheduled |
-| BOOKING_COMPLETED | Service completed |
-| BOOKING_NO_SHOW | Customer no-show |
-| APPOINTMENT_REMINDER | 24h or 1h reminder |
-| PAYMENT_REQUEST | Payment requested |
-| PAYMENT_RECEIVED | Payment received |
-| PAYMENT_REFUNDED | Payment refunded |
-| PAYMENT_SUCCESS | Payment successful |
-| PAYMENT_FAILED | Payment failed |
-| PAYMENT_EXPIRED | Payment expired |
-| REVIEW_RECEIPT | Receipt for review |
-| FEEDBACK_REQUEST | Request for feedback |
-| REVIEW_REQUEST | Request for review |
+| What is protected? | Each technician's time, not the salon's |
+| Does clean-up time count? | Yes. An entry stays busy until its buffer ends |
+| Can one booking follow another directly? | Yes. A slot may start at the moment the last one's buffer ends |
+| What if a visit needs two technicians? | It has two entries, saved together or not at all |
+| When is "anyone available" decided? | When the booking is saved. If that technician was just taken, the next suitable one is tried |
+| Which entries block time? | Only active ones. Cancelled, rejected, expired and no-show entries don't |
+| What about breaks and days off? | They use the same table, so they can't clash with a booking either |
+| What about salon closures? | They create an entry for every technician |
+| What if working hours change? | Affected bookings are listed for the owner to sort out. None are moved silently |
+| Are stations protected? | Not yet. Technicians are the limit today. If stations run out first, the same rule can cover them |
+
+### What happens when two clients want the same slot
+
+1. Both see 10:00 with Aisha as free.
+2. Both press "Confirm" at the same moment.
+3. The database accepts one and refuses the other.
+4. The second client sees "This time was just taken" and the nearest free times. Their other choices are kept.
+
+### Holding a slot during payment
+
+1. The booking is saved at once, so the slot is already blocked.
+2. The client has 15 minutes to pay the deposit.
+3. If they pay, the slot stays blocked and the owner is asked to approve.
+4. If time runs out, the system first asks M-Pesa whether a payment is on its way.
+5. If there is no payment, the booking is cancelled and the slot is freed.
+
+The hold is stored in the database, not in Redis, so there is only one source of truth. Expired holds are cleared by the worker, and also whenever someone tries to book that slot, so a stopped worker can't leave a slot stuck.
+
+**If money arrives after the slot was released:** the booking is restored if the slot is still free. If not, the payment goes to the review list for a new time or a refund.
+
+### How we test it
+
+| Test | Expected result |
+|---|---|
+| 50 requests for one technician and time | 1 booking, 49 polite refusals |
+| Two technicians at the same time | Both accepted |
+| A booking that overlaps only the clean-up time | Refused |
+| A booking and a break saved together | One accepted |
+| Moving a booking to a taken slot | Refused, and the old slot is kept |
+| A paid deposit just as the hold expires | The payment is kept, with no overlap |
+
+These run against a real PostgreSQL database. A fake one can't prove the rule.
 
 ---
 
-## Constraints
+## 6. Payment rules
 
-```sql
--- Prevent double-booking: no two non-cancelled bookings can overlap
--- Implemented as application-layer check with Serializable isolation
--- (PostgreSQL doesn't support range overlap constraints natively without btree_gist)
-
--- Reference format constraint
-ALTER TABLE bookings
-ADD CONSTRAINT bookings_reference_format
-CHECK (reference ~ '^WN-[0-9]{4}-[0-9]{5}$');
-
--- Phone number E.164 format
-ALTER TABLE customers
-ADD CONSTRAINT customers_phone_e164
-CHECK (phone ~ '^\+254[0-9]{9}$');
-
--- Price must be positive
-ALTER TABLE bookings ADD CONSTRAINT bookings_price_positive CHECK (price_kes > 0);
-ALTER TABLE nail_services ADD CONSTRAINT services_price_positive CHECK (price_kes > 0);
-
--- Duration must be positive
-ALTER TABLE bookings ADD CONSTRAINT bookings_duration_positive CHECK (duration_minutes > 0);
-```
+| Decision | Why |
+|---|---|
+| A sent prompt is not a payment | It only means the phone was asked |
+| M-Pesa results are confirmed before money is recorded | The results are not signed, so they could be faked |
+| A missing result is checked, not assumed to be a failure | Clients could be charged with nothing recorded |
+| Results are recorded **whatever the booking's status** | Ignoring them once left paid clients showing as unpaid |
+| Repeated results have no effect | M-Pesa may send the same one twice |
+| Wrong or unknown payments go to the review list | Money received is never marked as failed |
+| Booking status and payment status stay separate | A booking can be approved but unpaid, or cancelled but paid |
+| Refunds start as a manual step by the owner | Automatic refunds need extra access and testing |
+| Every day is compared with the M-Pesa statement | It catches anything the system missed |
 
 ---
 
-## Indexing Strategy
+## 7. Time
 
-```sql
--- Bookings: common query patterns
-CREATE INDEX idx_bookings_appointment_at ON bookings(appointment_at) WHERE deleted_at IS NULL;
-CREATE INDEX idx_bookings_status ON bookings(status) WHERE deleted_at IS NULL;
-CREATE INDEX idx_bookings_customer_id ON bookings(customer_id);
-CREATE INDEX idx_bookings_created_at ON bookings(created_at DESC);
-
--- Payments: receipt lookup (idempotency)
-CREATE UNIQUE INDEX idx_payments_receipt ON payments(mpesa_receipt_number)
-  WHERE mpesa_receipt_number IS NOT NULL;
-
--- Notifications: scheduled notification processing
-CREATE INDEX idx_notifications_scheduled ON notifications(scheduled_at)
-  WHERE status = 'SCHEDULED';
-
--- Audit log: entity history lookups
-CREATE INDEX idx_audit_entity ON audit_logs(entity_type, entity_id);
-CREATE INDEX idx_audit_created_at ON audit_logs(created_at DESC);
-
--- Customers: phone lookup (most common auth path)
-CREATE UNIQUE INDEX idx_customers_phone ON customers(phone)
-  WHERE deleted_at IS NULL;
-```
+| Decision | Why |
+|---|---|
+| Stored in UTC | One unambiguous standard |
+| Shown in Nairobi time | It is what everyone in the salon uses |
+| Opening hours are Nairobi times | "07:00" must mean 7 in the morning in Nairobi |
+| Reports use the Nairobi day | Otherwise early-morning records fall on the wrong date |
 
 ---
 
-## Audit Strategy
+## 8. Statuses
 
-Every significant state change produces an `AuditLog` record **before** the change is committed, in the same database transaction. The `before` and `after` JSON snapshots capture the relevant fields — not the entire row (to avoid storing PII unnecessarily).
+### Booking
 
-Booking status changes are **also** written to `booking_status_history` for booking-specific queries.
+| Status | Meaning | Blocks time? | Can become |
+|---|---|---|---|
+| Pending | Waiting for the deposit or approval | Yes | Approved, cancelled |
+| Approved | Confirmed | Yes | Completed, cancelled, no-show |
+| Completed | Service done | Yes, as a record | — |
+| Cancelled | By client or salon, or the deposit wasn't paid. The reason is saved | No | Pending, only if a late deposit arrives and the slot is still free |
+| No-show | Client didn't come | No | — |
 
-Payment transaction records are immutable (no UPDATE on `payment_transactions`).
+Moving a booking keeps its current status and adds a line to its history. The existing "rescheduled" status is therefore kept only for old records.
+
+### Payment
+
+| Status | Meaning |
+|---|---|
+| Pending | Waiting for a result |
+| Successful | Money received |
+| Failed, cancelled or expired | No money received |
+| In review | Money received, but something doesn't match |
+| Refunded | Fully returned. Part refunds are worked out from the refunds list |
+
+**Rule:** a payment never moves from successful to failed.
 
 ---
 
-## Soft Delete Strategy
+## 9. Rules the database must enforce
 
-All mutable entities have a `deleted_at` nullable timestamp column. "Deleted" records are never returned in application queries (all Prisma calls include `where: { deletedAt: null }`). This is enforced via a global Prisma middleware.
+| Rule | Protects against |
+|---|---|
+| No overlapping active entries per technician | Double booking |
+| An entry ends after it starts | Broken calendars |
+| Booking references are unique | Mixing up clients |
+| M-Pesa receipt numbers are unique | Counting a payment twice |
+| M-Pesa request numbers are unique | Applying a result to the wrong payment |
+| Prices can't be negative, and payments must be above zero | Typing mistakes |
+| Notification keys are unique | Sending a message twice |
+| A client phone is unique when given | Duplicate clients |
 
-Hard deletes are only performed by a scheduled cleanup job that runs monthly on records with `deleted_at` older than 7 years (Kenya financial data retention requirement). This job writes to the audit log before deletion.
+Everything else, such as cancellation deadlines, is checked by the application because the owner can change it.
 
-```typescript
-// Global Prisma middleware — auto-filter soft-deleted records
-const softDeleteModels = ["Booking", "Customer", "NailService", "User"];
+---
 
-prisma.$extends({
-  query: {
-    $allModels: {
-      async findMany({ model, args, query }) {
-        if (model && softDeleteModels.includes(model) && args.where) {
-          args.where = {
-            ...args.where,
-            deletedAt: null,
-          };
-        }
+## 10. Finding things quickly
 
-        return query(args);
-      },
+We keep fast look-ups for the questions asked most often:
 
-      async findFirst({ model, args, query }) {
-        if (model && softDeleteModels.includes(model) && args.where) {
-          args.where = {
-            ...args.where,
-            deletedAt: null,
-          };
-        }
+| Question | Used by |
+|---|---|
+| What is in this technician's calendar on this day? | Slot list, calendar |
+| Which bookings are waiting for approval? | Dashboard |
+| Which unpaid holds have run out? | Worker |
+| Which payments are still waiting? | Worker, review list |
+| Who has this phone number or booking reference? | Look-up |
+| Which messages are due? | Worker |
+| What happened to this record? | Audit |
 
-        return query(args);
-      },
-    },
-  },
-});
+Add others only when a real query is slow.
+
+---
+
+## 11. Keeping and removing data
+
+| Data | Kept for |
+|---|---|
+| Bookings, sales, payments, audit log | 7 years. **To confirm:** the research found support for only 5 |
+| Allergy notes | Until the client withdraws consent, or no longer visits. The owner sets the period |
+| Client identity after a deletion request | Replaced with anonymous details. Financial records stay |
+
+---
+
+## 12. Moving from today's database
+
+Each step can be released and checked by itself. **Steps 1 to 5 are built** and wait to be run on the live database. Steps 6 and 7 belong to later releases.
+
+| Step | What happens |
+|---|---|
+| 1 | Correct opening hours to mean Nairobi time. Check existing bookings first |
+| 2 | Create technicians, with one default technician for old bookings |
+| 3 | Turn each current booking into calendar entries |
+| 4 | List overlaps. The owner decides who takes each one |
+| 5 | Switch on the no-overlap rule |
+| 6 | Turn each current payment into a sale with one payment |
+| 7 | Remove the old technician text field once nothing uses it |
+
+**Take a backup and rehearse on a copy first.** A read-only check in the shared library lists bookings that overlap or fall outside opening hours. Step 5 fails if any overlap remains, which is what we want.
