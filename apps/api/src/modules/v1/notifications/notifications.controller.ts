@@ -7,6 +7,7 @@ import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { logger } from "../../../shared/lib/index.js";
 
+import { notifications as notificationSender } from "./notifications.service.js";
 import { success, paginated, noContent } from "../../../shared/utils/response.js";
 import { parsePagination } from "../../../shared/utils/pagination.js";
 import { asyncHandler } from "../../../shared/utils/asyncHandler.js";
@@ -34,7 +35,6 @@ export const listNotifications = asyncHandler(async (req: Request, res: Response
 
   const where: Record<string, unknown> = {
     recipientId: req.user!.userId,
-    readAt: null
   };
 
   const status = query?.status ?? (req.query.status as string | undefined);
@@ -95,7 +95,7 @@ export const getNotification = asyncHandler(async (req: Request, res: Response, 
     },
   });
 
-  if (!notification) {
+  if (!notification || (req.user.role !== "OWNER" && notification.recipientId !== req.user.userId)) {
     res.status(404).json({ error: "Notification not found" });
     return;
   }
@@ -111,15 +111,17 @@ export const listDeadLetters = asyncHandler(async (req: Request, res: Response, 
 
   const [notifications, total] = await Promise.all([
     prisma.notification.findMany({
-      where: { status: "FAILED" },
+      where: { status: "FAILED", recipientType: "CLIENT" },
       include: {
-        booking: { select: { id: true, reference: true } },
+        booking: {
+          select: { id: true, reference: true, appointmentAt: true, customer: { select: { name: true, phone: true } } },
+        },
       },
       orderBy: { createdAt: "desc" },
       skip,
       take: limit,
     }),
-    prisma.notification.count({ where: { status: "FAILED" } }),
+    prisma.notification.count({ where: { status: "FAILED", recipientType: "CLIENT" } }),
   ]);
 
   paginated(res, notifications, total, page, limit);
@@ -142,16 +144,7 @@ export const retryNotification = asyncHandler(async (req: Request, res: Response
     return;
   }
 
-  // Reset status to PENDING so the reconciliation sweep picks it up
-  // or enqueue directly
-  await prisma.notification.update({
-    where: { id: notification.id },
-    data: {
-      status: "PENDING",
-      lastError: null,
-      failedAt: null,
-    },
-  });
+  await notificationSender.retry(notification.id);
 
   log.info(
     { event: "notification.retry", notificationId: notification.id },
@@ -168,7 +161,7 @@ export const markAsRead = asyncHandler(async (req: Request, res: Response, _next
     where: { id: req.params.id as string },
   });
 
-  if (!notification) {
+  if (!notification || notification.recipientId !== req.user.userId) {
     res.status(404).json({ error: "Notification not found" });
     return;
   }
@@ -178,6 +171,16 @@ export const markAsRead = asyncHandler(async (req: Request, res: Response, _next
     data: { readAt: new Date() },
   });
 
+  noContent(res);
+});
+
+// ─── Mark Everything as Read ──────────────────────────────────
+
+export const markAllAsRead = asyncHandler(async (req: Request, res: Response, _next: NextFunction) => {
+  await prisma.notification.updateMany({
+    where: { recipientId: req.user.userId, readAt: null },
+    data: { readAt: new Date() },
+  });
   noContent(res);
 });
 

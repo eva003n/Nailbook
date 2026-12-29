@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
+import { prisma } from "../../../shared/lib/prisma.js";
 import {
   authHeader,
   clearAll,
@@ -24,21 +25,19 @@ describe("notifications routes — integration (TESTING.md §4.3)", () => {
     status?: string;
     readAt?: Date | null;
     recipientId?: string;
+    recipientType?: "OWNER" | "CLIENT";
   }) {
-    const customer = await createCustomer();
-    const service = await createService();
-    const booking = await createBooking({
-      customerId: customer.id,
-      serviceId: service.id,
-      status: "APPROVED",
-    });
-
-    const { prisma } = await import("../../../shared/lib/prisma.js");
+    let booking = await prisma.booking.findFirst({ where: {} });
+    if (!booking) {
+      const customer = await createCustomer();
+      const service = await createService();
+      booking = await createBooking({ customerId: customer.id, serviceId: service.id, status: "APPROVED" });
+    }
     return prisma.notification.create({
       data: {
         bookingId: booking.id,
         recipientId: overrides?.recipientId ?? "00000000-0000-4000-8000-000000000001",
-        recipientType: "OWNER",
+        recipientType: overrides?.recipientType ?? "OWNER",
         type: "BOOKING_CREATED",
         channel: "PUSH",
         payload: { message: "New booking created" },
@@ -50,7 +49,7 @@ describe("notifications routes — integration (TESTING.md §4.3)", () => {
   }
 
   describe("GET /api/v1/notifications", () => {
-    it("returns a paginated list of unread notifications (OWNER only)", async () => {
+    it("returns a paginated list of notifications (OWNER only)", async () => {
       await seedNotification();
 
       const res = await request(app)
@@ -63,7 +62,7 @@ describe("notifications routes — integration (TESTING.md §4.3)", () => {
       expect(res.body.data[0].type).toBe("BOOKING_CREATED");
     });
 
-    it("excludes read notifications by default", async () => {
+    it("keeps read notifications in the list", async () => {
       await seedNotification({ readAt: new Date() });
 
       const res = await request(app)
@@ -71,7 +70,21 @@ describe("notifications routes — integration (TESTING.md §4.3)", () => {
         .set(authHeader("OWNER"));
 
       expect(res.status).toBe(200);
-      expect(res.body.data).toHaveLength(0);
+      expect(res.body.data).toHaveLength(1);
+    });
+
+    it("marks only the caller's own notifications as read", async () => {
+      await seedNotification();
+      const someoneElses = await seedNotification({ recipientId: "00000000-0000-4000-8000-0000000000ff" });
+
+      const res = await request(app)
+        .patch("/api/v1/notifications/read-all")
+        .set(authHeader("OWNER"));
+
+      expect(res.status).toBe(204);
+      expect(await prisma.notification.count({ where: { readAt: null } })).toBe(1);
+      const other = await prisma.notification.findUnique({ where: { id: someoneElses.id } });
+      expect(other?.readAt).toBeNull();
     });
 
     it("filters by status", async () => {
@@ -92,9 +105,10 @@ describe("notifications routes — integration (TESTING.md §4.3)", () => {
   });
 
   describe("GET /api/v1/notifications/dead-letters", () => {
-    it("returns only FAILED notifications (OWNER only)", async () => {
+    it("returns only client messages that were not delivered (OWNER only)", async () => {
+      await seedNotification({ status: "FAILED", recipientType: "CLIENT" });
       await seedNotification({ status: "FAILED" });
-      await seedNotification({ status: "PENDING" });
+      await seedNotification({ status: "PENDING", recipientType: "CLIENT" });
 
       const res = await request(app)
         .get("/api/v1/notifications/dead-letters")
@@ -158,7 +172,7 @@ describe("notifications routes — integration (TESTING.md §4.3)", () => {
   });
 
   describe("POST /api/v1/notifications/:id/retry", () => {
-    it("resets a FAILED notification to PENDING (OWNER only)", async () => {
+    it("queues a FAILED notification again (OWNER only)", async () => {
       const notification = await seedNotification({ status: "FAILED" });
 
       const res = await request(app)
@@ -169,11 +183,10 @@ describe("notifications routes — integration (TESTING.md §4.3)", () => {
       expect(res.body.data.message).toContain("queued for retry");
 
       // Verify the notification was reset
-      const { prisma } = await import("../../../shared/lib/prisma.js");
       const updated = await prisma.notification.findUnique({
         where: { id: notification.id },
       });
-      expect(updated?.status).toBe("PENDING");
+      expect(updated?.status).toBe("QUEUED");
       expect(updated?.lastError).toBeNull();
     });
 
@@ -206,7 +219,6 @@ describe("notifications routes — integration (TESTING.md §4.3)", () => {
 
       expect(res.status).toBe(204);
 
-      const { prisma } = await import("../../../shared/lib/prisma.js");
       const updated = await prisma.notification.findUnique({
         where: { id: notification.id },
       });

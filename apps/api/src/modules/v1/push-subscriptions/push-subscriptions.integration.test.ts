@@ -6,6 +6,7 @@ import {
   createTestApp,
   createUser,
 } from "../../../../test/helpers.js";
+import { pushSubscriptionsService } from "./push-subscriptions.service.js";
 
 describe("push-subscriptions routes — integration (TESTING.md §4.3)", () => {
   beforeEach(async () => {
@@ -44,6 +45,15 @@ describe("push-subscriptions routes — integration (TESTING.md §4.3)", () => {
         .send({ ...SUB, auth: "NEW_AUTH" });
 
       expect(first.body.data.id).toBe(second.body.data.id);
+    });
+
+    it("on a shared phone, alerts move to whoever turned them on last", async () => {
+      const staff = await createUser({ id: "00000000-0000-4000-8000-0000000000b1", email: "staff@test.com", role: "STAFF" });
+      await request(app).post("/api/v1/push-subscriptions").set(authHeader("OWNER")).send(SUB);
+      await pushSubscriptionsService.create(staff.id, SUB);
+
+      expect(await pushSubscriptionsService.list(staff.id)).toHaveLength(1);
+      expect((await request(app).get("/api/v1/push-subscriptions").set(authHeader("OWNER"))).body.data).toEqual([]);
     });
 
     it("rejects an invalid payload with 400", async () => {

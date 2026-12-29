@@ -1,65 +1,10 @@
-/**
- * Notification Orchestration — API layer
- *
- * Thin wrapper around the shared NotificationService from @nailbook/core.
- * Provides the same public API for backward compatibility.
- */
-import { prisma, logger } from "../../../shared/lib/index.js";
-import { notificationQueue } from "../../../shared/lib/index.js";
 import { NotificationService } from "@nailbook/core";
-import type { NotificationContext, NotificationEventType } from "@nailbook/core";
+import { _config, logger, notificationQueue, prisma } from "../../../shared/lib/index.js";
 
-const log = logger.child({ module: "notifications.service" });
-
-// Singleton instance of the shared notification service
-const notificationService = new NotificationService({
+export const notifications = new NotificationService({
   prisma,
   notificationQueue,
-  log
+  log: logger.child({ module: "notifications.service" }),
+  salonName: _config.SALON_NAME,
+  webUrl: _config.WEB_URL,
 });
-
-// ─── Re-exported types ─────────────────────────────────────────
-
-export type { NotificationContext, NotificationEventType };
-export type { NotificationJobData } from "@nailbook/core";
-
-// ─── Public API (delegates to shared service) ──────────────────
-
-export async function dispatch(
-  eventType: NotificationEventType,
-  context: NotificationContext,
-): Promise<void> {
-  return notificationService.dispatch(eventType, context);
-}
-
-export interface ScheduleParams {
-  bookingId: string;
-  eventType: NotificationEventType;
-  recipientType: string;
-  channel: string;
-  scheduledAt: Date;
-  template: string;
-  context: NotificationContext;
-}
-
-export async function schedule(params: ScheduleParams): Promise<void> {
-  return notificationService.schedule(params);
-}
-
-export async function onBookingRescheduled(
-  bookingId: string,
-  newAppointmentAt: Date,
-): Promise<void> {
-  return notificationService.onBookingRescheduled(bookingId, newAppointmentAt);
-}
-
-export async function onBookingCancelled(bookingId: string): Promise<void> {
-  return notificationService.onBookingCancelled(bookingId);
-}
-
-export async function scheduleAppointmentReminders(
-  bookingId: string,
-  appointmentAt: Date,
-): Promise<void> {
-  return notificationService.scheduleAppointmentReminders(bookingId, appointmentAt);
-}

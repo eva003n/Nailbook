@@ -21,7 +21,9 @@ export const pushSubscriptionsService = {
   async create(userId: string, input: CreateSubscriptionInput) {
     const subscription = await prisma.pushSubscription.upsert({
       where: { endpoint: input.endpoint },
+      // On a shared phone, alerts go to whoever turned them on last.
       update: {
+        userId,
         p256dh: input.p256dh,
         auth: input.auth,
         userAgent: input.userAgent ?? null,
@@ -65,6 +67,7 @@ export const pushSubscriptionsService = {
     const subscription = await prisma.pushSubscription.upsert({
       where: { endpoint: newSubscription.endpoint },
       update: {
+        userId,
         p256dh: newSubscription.p256dh,
         auth: newSubscription.auth,
         isActive: true,
