@@ -28,6 +28,8 @@ export type UserMinAggregateOutputType = {
   id: string | null
   email: string | null
   passwordHash: string | null
+  loginLinkHash: string | null
+  loginLinkExpiresAt: Date | null
   name: string | null
   role: $Enums.UserRole | null
   isActive: boolean | null
@@ -40,6 +42,8 @@ export type UserMaxAggregateOutputType = {
   id: string | null
   email: string | null
   passwordHash: string | null
+  loginLinkHash: string | null
+  loginLinkExpiresAt: Date | null
   name: string | null
   role: $Enums.UserRole | null
   isActive: boolean | null
@@ -52,6 +56,8 @@ export type UserCountAggregateOutputType = {
   id: number
   email: number
   passwordHash: number
+  loginLinkHash: number
+  loginLinkExpiresAt: number
   name: number
   role: number
   isActive: number
@@ -67,6 +73,8 @@ export type UserMinAggregateInputType = {
   id?: true
   email?: true
   passwordHash?: true
+  loginLinkHash?: true
+  loginLinkExpiresAt?: true
   name?: true
   role?: true
   isActive?: true
@@ -79,6 +87,8 @@ export type UserMaxAggregateInputType = {
   id?: true
   email?: true
   passwordHash?: true
+  loginLinkHash?: true
+  loginLinkExpiresAt?: true
   name?: true
   role?: true
   isActive?: true
@@ -91,6 +101,8 @@ export type UserCountAggregateInputType = {
   id?: true
   email?: true
   passwordHash?: true
+  loginLinkHash?: true
+  loginLinkExpiresAt?: true
   name?: true
   role?: true
   isActive?: true
@@ -176,7 +188,9 @@ export type UserGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
 export type UserGroupByOutputType = {
   id: string
   email: string
-  passwordHash: string
+  passwordHash: string | null
+  loginLinkHash: string | null
+  loginLinkExpiresAt: Date | null
   name: string
   role: $Enums.UserRole
   isActive: boolean
@@ -210,7 +224,9 @@ export type UserWhereInput = {
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   id?: Prisma.StringFilter<"User"> | string
   email?: Prisma.StringFilter<"User"> | string
-  passwordHash?: Prisma.StringFilter<"User"> | string
+  passwordHash?: Prisma.StringNullableFilter<"User"> | string | null
+  loginLinkHash?: Prisma.StringNullableFilter<"User"> | string | null
+  loginLinkExpiresAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   name?: Prisma.StringFilter<"User"> | string
   role?: Prisma.EnumUserRoleFilter<"User"> | $Enums.UserRole
   isActive?: Prisma.BoolFilter<"User"> | boolean
@@ -220,15 +236,18 @@ export type UserWhereInput = {
   deletedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   approvedBookings?: Prisma.BookingListRelationFilter
   auditLogs?: Prisma.AuditLogListRelationFilter
-  notifications?: Prisma.NotificationListRelationFilter
-  notificationSubscriptions?: Prisma.NotificationSubscriptionListRelationFilter
   pushSubscriptions?: Prisma.PushSubscriptionListRelationFilter
+  technician?: Prisma.XOR<Prisma.TechnicianNullableScalarRelationFilter, Prisma.TechnicianWhereInput> | null
+  timeOffAnswers?: Prisma.TimeOffRequestListRelationFilter
+  refundsPaid?: Prisma.RefundListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   email?: Prisma.SortOrder
-  passwordHash?: Prisma.SortOrder
+  passwordHash?: Prisma.SortOrderInput | Prisma.SortOrder
+  loginLinkHash?: Prisma.SortOrderInput | Prisma.SortOrder
+  loginLinkExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   name?: Prisma.SortOrder
   role?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
@@ -238,18 +257,21 @@ export type UserOrderByWithRelationInput = {
   deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   approvedBookings?: Prisma.BookingOrderByRelationAggregateInput
   auditLogs?: Prisma.AuditLogOrderByRelationAggregateInput
-  notifications?: Prisma.NotificationOrderByRelationAggregateInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionOrderByRelationAggregateInput
   pushSubscriptions?: Prisma.PushSubscriptionOrderByRelationAggregateInput
+  technician?: Prisma.TechnicianOrderByWithRelationInput
+  timeOffAnswers?: Prisma.TimeOffRequestOrderByRelationAggregateInput
+  refundsPaid?: Prisma.RefundOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   email?: string
+  loginLinkHash?: string
   AND?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   OR?: Prisma.UserWhereInput[]
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
-  passwordHash?: Prisma.StringFilter<"User"> | string
+  passwordHash?: Prisma.StringNullableFilter<"User"> | string | null
+  loginLinkExpiresAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   name?: Prisma.StringFilter<"User"> | string
   role?: Prisma.EnumUserRoleFilter<"User"> | $Enums.UserRole
   isActive?: Prisma.BoolFilter<"User"> | boolean
@@ -259,15 +281,18 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   deletedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   approvedBookings?: Prisma.BookingListRelationFilter
   auditLogs?: Prisma.AuditLogListRelationFilter
-  notifications?: Prisma.NotificationListRelationFilter
-  notificationSubscriptions?: Prisma.NotificationSubscriptionListRelationFilter
   pushSubscriptions?: Prisma.PushSubscriptionListRelationFilter
-}, "id" | "email">
+  technician?: Prisma.XOR<Prisma.TechnicianNullableScalarRelationFilter, Prisma.TechnicianWhereInput> | null
+  timeOffAnswers?: Prisma.TimeOffRequestListRelationFilter
+  refundsPaid?: Prisma.RefundListRelationFilter
+}, "id" | "email" | "loginLinkHash">
 
 export type UserOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   email?: Prisma.SortOrder
-  passwordHash?: Prisma.SortOrder
+  passwordHash?: Prisma.SortOrderInput | Prisma.SortOrder
+  loginLinkHash?: Prisma.SortOrderInput | Prisma.SortOrder
+  loginLinkExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   name?: Prisma.SortOrder
   role?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
@@ -286,7 +311,9 @@ export type UserScalarWhereWithAggregatesInput = {
   NOT?: Prisma.UserScalarWhereWithAggregatesInput | Prisma.UserScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"User"> | string
   email?: Prisma.StringWithAggregatesFilter<"User"> | string
-  passwordHash?: Prisma.StringWithAggregatesFilter<"User"> | string
+  passwordHash?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  loginLinkHash?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  loginLinkExpiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   name?: Prisma.StringWithAggregatesFilter<"User"> | string
   role?: Prisma.EnumUserRoleWithAggregatesFilter<"User"> | $Enums.UserRole
   isActive?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
@@ -299,7 +326,9 @@ export type UserScalarWhereWithAggregatesInput = {
 export type UserCreateInput = {
   id?: string
   email: string
-  passwordHash: string
+  passwordHash?: string | null
+  loginLinkHash?: string | null
+  loginLinkExpiresAt?: Date | string | null
   name: string
   role?: $Enums.UserRole
   isActive?: boolean
@@ -309,15 +338,18 @@ export type UserCreateInput = {
   deletedAt?: Date | string | null
   approvedBookings?: Prisma.BookingCreateNestedManyWithoutApprovedByInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
-  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionCreateNestedManyWithoutRecipientInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  technician?: Prisma.TechnicianCreateNestedOneWithoutUserInput
+  timeOffAnswers?: Prisma.TimeOffRequestCreateNestedManyWithoutAnsweredByInput
+  refundsPaid?: Prisma.RefundCreateNestedManyWithoutPaidByInput
 }
 
 export type UserUncheckedCreateInput = {
   id?: string
   email: string
-  passwordHash: string
+  passwordHash?: string | null
+  loginLinkHash?: string | null
+  loginLinkExpiresAt?: Date | string | null
   name: string
   role?: $Enums.UserRole
   isActive?: boolean
@@ -327,15 +359,18 @@ export type UserUncheckedCreateInput = {
   deletedAt?: Date | string | null
   approvedBookings?: Prisma.BookingUncheckedCreateNestedManyWithoutApprovedByInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
-  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionUncheckedCreateNestedManyWithoutRecipientInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  technician?: Prisma.TechnicianUncheckedCreateNestedOneWithoutUserInput
+  timeOffAnswers?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutAnsweredByInput
+  refundsPaid?: Prisma.RefundUncheckedCreateNestedManyWithoutPaidByInput
 }
 
 export type UserUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
-  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -345,15 +380,18 @@ export type UserUpdateInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   approvedBookings?: Prisma.BookingUpdateManyWithoutApprovedByNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
-  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionUpdateManyWithoutRecipientNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  technician?: Prisma.TechnicianUpdateOneWithoutUserNestedInput
+  timeOffAnswers?: Prisma.TimeOffRequestUpdateManyWithoutAnsweredByNestedInput
+  refundsPaid?: Prisma.RefundUpdateManyWithoutPaidByNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
-  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -363,15 +401,18 @@ export type UserUncheckedUpdateInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   approvedBookings?: Prisma.BookingUncheckedUpdateManyWithoutApprovedByNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
-  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionUncheckedUpdateManyWithoutRecipientNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  technician?: Prisma.TechnicianUncheckedUpdateOneWithoutUserNestedInput
+  timeOffAnswers?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutAnsweredByNestedInput
+  refundsPaid?: Prisma.RefundUncheckedUpdateManyWithoutPaidByNestedInput
 }
 
 export type UserCreateManyInput = {
   id?: string
   email: string
-  passwordHash: string
+  passwordHash?: string | null
+  loginLinkHash?: string | null
+  loginLinkExpiresAt?: Date | string | null
   name: string
   role?: $Enums.UserRole
   isActive?: boolean
@@ -384,7 +425,9 @@ export type UserCreateManyInput = {
 export type UserUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
-  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -397,7 +440,9 @@ export type UserUpdateManyMutationInput = {
 export type UserUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
-  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -411,6 +456,8 @@ export type UserCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   email?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
+  loginLinkHash?: Prisma.SortOrder
+  loginLinkExpiresAt?: Prisma.SortOrder
   name?: Prisma.SortOrder
   role?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
@@ -424,6 +471,8 @@ export type UserMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   email?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
+  loginLinkHash?: Prisma.SortOrder
+  loginLinkExpiresAt?: Prisma.SortOrder
   name?: Prisma.SortOrder
   role?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
@@ -436,6 +485,8 @@ export type UserMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   email?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
+  loginLinkHash?: Prisma.SortOrder
+  loginLinkExpiresAt?: Prisma.SortOrder
   name?: Prisma.SortOrder
   role?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
@@ -458,6 +509,14 @@ export type StringFieldUpdateOperationsInput = {
   set?: string
 }
 
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
+}
+
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
+}
+
 export type EnumUserRoleFieldUpdateOperationsInput = {
   set?: $Enums.UserRole
 }
@@ -470,8 +529,36 @@ export type DateTimeFieldUpdateOperationsInput = {
   set?: Date | string
 }
 
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
+export type UserCreateNestedOneWithoutTechnicianInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutTechnicianInput, Prisma.UserUncheckedCreateWithoutTechnicianInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutTechnicianInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutTechnicianNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutTechnicianInput, Prisma.UserUncheckedCreateWithoutTechnicianInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutTechnicianInput
+  upsert?: Prisma.UserUpsertWithoutTechnicianInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutTechnicianInput, Prisma.UserUpdateWithoutTechnicianInput>, Prisma.UserUncheckedUpdateWithoutTechnicianInput>
+}
+
+export type UserCreateNestedOneWithoutTimeOffAnswersInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutTimeOffAnswersInput, Prisma.UserUncheckedCreateWithoutTimeOffAnswersInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutTimeOffAnswersInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutTimeOffAnswersNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutTimeOffAnswersInput, Prisma.UserUncheckedCreateWithoutTimeOffAnswersInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutTimeOffAnswersInput
+  upsert?: Prisma.UserUpsertWithoutTimeOffAnswersInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutTimeOffAnswersInput, Prisma.UserUpdateWithoutTimeOffAnswersInput>, Prisma.UserUncheckedUpdateWithoutTimeOffAnswersInput>
 }
 
 export type UserCreateNestedOneWithoutApprovedBookingsInput = {
@@ -490,36 +577,20 @@ export type UserUpdateOneWithoutApprovedBookingsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutApprovedBookingsInput, Prisma.UserUpdateWithoutApprovedBookingsInput>, Prisma.UserUncheckedUpdateWithoutApprovedBookingsInput>
 }
 
-export type UserCreateNestedOneWithoutNotificationsInput = {
-  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationsInput, Prisma.UserUncheckedCreateWithoutNotificationsInput>
-  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationsInput
+export type UserCreateNestedOneWithoutRefundsPaidInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutRefundsPaidInput, Prisma.UserUncheckedCreateWithoutRefundsPaidInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutRefundsPaidInput
   connect?: Prisma.UserWhereUniqueInput
 }
 
-export type UserUpdateOneWithoutNotificationsNestedInput = {
-  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationsInput, Prisma.UserUncheckedCreateWithoutNotificationsInput>
-  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationsInput
-  upsert?: Prisma.UserUpsertWithoutNotificationsInput
+export type UserUpdateOneWithoutRefundsPaidNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutRefundsPaidInput, Prisma.UserUncheckedCreateWithoutRefundsPaidInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutRefundsPaidInput
+  upsert?: Prisma.UserUpsertWithoutRefundsPaidInput
   disconnect?: Prisma.UserWhereInput | boolean
   delete?: Prisma.UserWhereInput | boolean
   connect?: Prisma.UserWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutNotificationsInput, Prisma.UserUpdateWithoutNotificationsInput>, Prisma.UserUncheckedUpdateWithoutNotificationsInput>
-}
-
-export type UserCreateNestedOneWithoutNotificationSubscriptionsInput = {
-  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationSubscriptionsInput, Prisma.UserUncheckedCreateWithoutNotificationSubscriptionsInput>
-  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationSubscriptionsInput
-  connect?: Prisma.UserWhereUniqueInput
-}
-
-export type UserUpdateOneWithoutNotificationSubscriptionsNestedInput = {
-  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationSubscriptionsInput, Prisma.UserUncheckedCreateWithoutNotificationSubscriptionsInput>
-  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationSubscriptionsInput
-  upsert?: Prisma.UserUpsertWithoutNotificationSubscriptionsInput
-  disconnect?: Prisma.UserWhereInput | boolean
-  delete?: Prisma.UserWhereInput | boolean
-  connect?: Prisma.UserWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutNotificationSubscriptionsInput, Prisma.UserUpdateWithoutNotificationSubscriptionsInput>, Prisma.UserUncheckedUpdateWithoutNotificationSubscriptionsInput>
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutRefundsPaidInput, Prisma.UserUpdateWithoutRefundsPaidInput>, Prisma.UserUncheckedUpdateWithoutRefundsPaidInput>
 }
 
 export type UserCreateNestedOneWithoutPushSubscriptionsInput = {
@@ -552,10 +623,204 @@ export type UserUpdateOneWithoutAuditLogsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAuditLogsInput, Prisma.UserUpdateWithoutAuditLogsInput>, Prisma.UserUncheckedUpdateWithoutAuditLogsInput>
 }
 
+export type UserCreateWithoutTechnicianInput = {
+  id?: string
+  email: string
+  passwordHash?: string | null
+  loginLinkHash?: string | null
+  loginLinkExpiresAt?: Date | string | null
+  name: string
+  role?: $Enums.UserRole
+  isActive?: boolean
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  approvedBookings?: Prisma.BookingCreateNestedManyWithoutApprovedByInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  timeOffAnswers?: Prisma.TimeOffRequestCreateNestedManyWithoutAnsweredByInput
+  refundsPaid?: Prisma.RefundCreateNestedManyWithoutPaidByInput
+}
+
+export type UserUncheckedCreateWithoutTechnicianInput = {
+  id?: string
+  email: string
+  passwordHash?: string | null
+  loginLinkHash?: string | null
+  loginLinkExpiresAt?: Date | string | null
+  name: string
+  role?: $Enums.UserRole
+  isActive?: boolean
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  approvedBookings?: Prisma.BookingUncheckedCreateNestedManyWithoutApprovedByInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  timeOffAnswers?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutAnsweredByInput
+  refundsPaid?: Prisma.RefundUncheckedCreateNestedManyWithoutPaidByInput
+}
+
+export type UserCreateOrConnectWithoutTechnicianInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutTechnicianInput, Prisma.UserUncheckedCreateWithoutTechnicianInput>
+}
+
+export type UserUpsertWithoutTechnicianInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutTechnicianInput, Prisma.UserUncheckedUpdateWithoutTechnicianInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutTechnicianInput, Prisma.UserUncheckedCreateWithoutTechnicianInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutTechnicianInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutTechnicianInput, Prisma.UserUncheckedUpdateWithoutTechnicianInput>
+}
+
+export type UserUpdateWithoutTechnicianInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  approvedBookings?: Prisma.BookingUpdateManyWithoutApprovedByNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  timeOffAnswers?: Prisma.TimeOffRequestUpdateManyWithoutAnsweredByNestedInput
+  refundsPaid?: Prisma.RefundUpdateManyWithoutPaidByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutTechnicianInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  approvedBookings?: Prisma.BookingUncheckedUpdateManyWithoutApprovedByNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  timeOffAnswers?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutAnsweredByNestedInput
+  refundsPaid?: Prisma.RefundUncheckedUpdateManyWithoutPaidByNestedInput
+}
+
+export type UserCreateWithoutTimeOffAnswersInput = {
+  id?: string
+  email: string
+  passwordHash?: string | null
+  loginLinkHash?: string | null
+  loginLinkExpiresAt?: Date | string | null
+  name: string
+  role?: $Enums.UserRole
+  isActive?: boolean
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  approvedBookings?: Prisma.BookingCreateNestedManyWithoutApprovedByInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  technician?: Prisma.TechnicianCreateNestedOneWithoutUserInput
+  refundsPaid?: Prisma.RefundCreateNestedManyWithoutPaidByInput
+}
+
+export type UserUncheckedCreateWithoutTimeOffAnswersInput = {
+  id?: string
+  email: string
+  passwordHash?: string | null
+  loginLinkHash?: string | null
+  loginLinkExpiresAt?: Date | string | null
+  name: string
+  role?: $Enums.UserRole
+  isActive?: boolean
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  approvedBookings?: Prisma.BookingUncheckedCreateNestedManyWithoutApprovedByInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  technician?: Prisma.TechnicianUncheckedCreateNestedOneWithoutUserInput
+  refundsPaid?: Prisma.RefundUncheckedCreateNestedManyWithoutPaidByInput
+}
+
+export type UserCreateOrConnectWithoutTimeOffAnswersInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutTimeOffAnswersInput, Prisma.UserUncheckedCreateWithoutTimeOffAnswersInput>
+}
+
+export type UserUpsertWithoutTimeOffAnswersInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutTimeOffAnswersInput, Prisma.UserUncheckedUpdateWithoutTimeOffAnswersInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutTimeOffAnswersInput, Prisma.UserUncheckedCreateWithoutTimeOffAnswersInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutTimeOffAnswersInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutTimeOffAnswersInput, Prisma.UserUncheckedUpdateWithoutTimeOffAnswersInput>
+}
+
+export type UserUpdateWithoutTimeOffAnswersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  approvedBookings?: Prisma.BookingUpdateManyWithoutApprovedByNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  technician?: Prisma.TechnicianUpdateOneWithoutUserNestedInput
+  refundsPaid?: Prisma.RefundUpdateManyWithoutPaidByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutTimeOffAnswersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  approvedBookings?: Prisma.BookingUncheckedUpdateManyWithoutApprovedByNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  technician?: Prisma.TechnicianUncheckedUpdateOneWithoutUserNestedInput
+  refundsPaid?: Prisma.RefundUncheckedUpdateManyWithoutPaidByNestedInput
+}
+
 export type UserCreateWithoutApprovedBookingsInput = {
   id?: string
   email: string
-  passwordHash: string
+  passwordHash?: string | null
+  loginLinkHash?: string | null
+  loginLinkExpiresAt?: Date | string | null
   name: string
   role?: $Enums.UserRole
   isActive?: boolean
@@ -564,15 +829,18 @@ export type UserCreateWithoutApprovedBookingsInput = {
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
-  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionCreateNestedManyWithoutRecipientInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  technician?: Prisma.TechnicianCreateNestedOneWithoutUserInput
+  timeOffAnswers?: Prisma.TimeOffRequestCreateNestedManyWithoutAnsweredByInput
+  refundsPaid?: Prisma.RefundCreateNestedManyWithoutPaidByInput
 }
 
 export type UserUncheckedCreateWithoutApprovedBookingsInput = {
   id?: string
   email: string
-  passwordHash: string
+  passwordHash?: string | null
+  loginLinkHash?: string | null
+  loginLinkExpiresAt?: Date | string | null
   name: string
   role?: $Enums.UserRole
   isActive?: boolean
@@ -581,9 +849,10 @@ export type UserUncheckedCreateWithoutApprovedBookingsInput = {
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
-  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionUncheckedCreateNestedManyWithoutRecipientInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  technician?: Prisma.TechnicianUncheckedCreateNestedOneWithoutUserInput
+  timeOffAnswers?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutAnsweredByInput
+  refundsPaid?: Prisma.RefundUncheckedCreateNestedManyWithoutPaidByInput
 }
 
 export type UserCreateOrConnectWithoutApprovedBookingsInput = {
@@ -605,7 +874,9 @@ export type UserUpdateToOneWithWhereWithoutApprovedBookingsInput = {
 export type UserUpdateWithoutApprovedBookingsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
-  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -614,15 +885,18 @@ export type UserUpdateWithoutApprovedBookingsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
-  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionUpdateManyWithoutRecipientNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  technician?: Prisma.TechnicianUpdateOneWithoutUserNestedInput
+  timeOffAnswers?: Prisma.TimeOffRequestUpdateManyWithoutAnsweredByNestedInput
+  refundsPaid?: Prisma.RefundUpdateManyWithoutPaidByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutApprovedBookingsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
-  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -631,15 +905,18 @@ export type UserUncheckedUpdateWithoutApprovedBookingsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
-  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionUncheckedUpdateManyWithoutRecipientNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  technician?: Prisma.TechnicianUncheckedUpdateOneWithoutUserNestedInput
+  timeOffAnswers?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutAnsweredByNestedInput
+  refundsPaid?: Prisma.RefundUncheckedUpdateManyWithoutPaidByNestedInput
 }
 
-export type UserCreateWithoutNotificationsInput = {
+export type UserCreateWithoutRefundsPaidInput = {
   id?: string
   email: string
-  passwordHash: string
+  passwordHash?: string | null
+  loginLinkHash?: string | null
+  loginLinkExpiresAt?: Date | string | null
   name: string
   role?: $Enums.UserRole
   isActive?: boolean
@@ -649,14 +926,17 @@ export type UserCreateWithoutNotificationsInput = {
   deletedAt?: Date | string | null
   approvedBookings?: Prisma.BookingCreateNestedManyWithoutApprovedByInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionCreateNestedManyWithoutRecipientInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  technician?: Prisma.TechnicianCreateNestedOneWithoutUserInput
+  timeOffAnswers?: Prisma.TimeOffRequestCreateNestedManyWithoutAnsweredByInput
 }
 
-export type UserUncheckedCreateWithoutNotificationsInput = {
+export type UserUncheckedCreateWithoutRefundsPaidInput = {
   id?: string
   email: string
-  passwordHash: string
+  passwordHash?: string | null
+  loginLinkHash?: string | null
+  loginLinkExpiresAt?: Date | string | null
   name: string
   role?: $Enums.UserRole
   isActive?: boolean
@@ -666,30 +946,33 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   deletedAt?: Date | string | null
   approvedBookings?: Prisma.BookingUncheckedCreateNestedManyWithoutApprovedByInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionUncheckedCreateNestedManyWithoutRecipientInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  technician?: Prisma.TechnicianUncheckedCreateNestedOneWithoutUserInput
+  timeOffAnswers?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutAnsweredByInput
 }
 
-export type UserCreateOrConnectWithoutNotificationsInput = {
+export type UserCreateOrConnectWithoutRefundsPaidInput = {
   where: Prisma.UserWhereUniqueInput
-  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationsInput, Prisma.UserUncheckedCreateWithoutNotificationsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutRefundsPaidInput, Prisma.UserUncheckedCreateWithoutRefundsPaidInput>
 }
 
-export type UserUpsertWithoutNotificationsInput = {
-  update: Prisma.XOR<Prisma.UserUpdateWithoutNotificationsInput, Prisma.UserUncheckedUpdateWithoutNotificationsInput>
-  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationsInput, Prisma.UserUncheckedCreateWithoutNotificationsInput>
+export type UserUpsertWithoutRefundsPaidInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutRefundsPaidInput, Prisma.UserUncheckedUpdateWithoutRefundsPaidInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutRefundsPaidInput, Prisma.UserUncheckedCreateWithoutRefundsPaidInput>
   where?: Prisma.UserWhereInput
 }
 
-export type UserUpdateToOneWithWhereWithoutNotificationsInput = {
+export type UserUpdateToOneWithWhereWithoutRefundsPaidInput = {
   where?: Prisma.UserWhereInput
-  data: Prisma.XOR<Prisma.UserUpdateWithoutNotificationsInput, Prisma.UserUncheckedUpdateWithoutNotificationsInput>
+  data: Prisma.XOR<Prisma.UserUpdateWithoutRefundsPaidInput, Prisma.UserUncheckedUpdateWithoutRefundsPaidInput>
 }
 
-export type UserUpdateWithoutNotificationsInput = {
+export type UserUpdateWithoutRefundsPaidInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
-  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -699,14 +982,17 @@ export type UserUpdateWithoutNotificationsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   approvedBookings?: Prisma.BookingUpdateManyWithoutApprovedByNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionUpdateManyWithoutRecipientNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  technician?: Prisma.TechnicianUpdateOneWithoutUserNestedInput
+  timeOffAnswers?: Prisma.TimeOffRequestUpdateManyWithoutAnsweredByNestedInput
 }
 
-export type UserUncheckedUpdateWithoutNotificationsInput = {
+export type UserUncheckedUpdateWithoutRefundsPaidInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
-  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -716,98 +1002,17 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   approvedBookings?: Prisma.BookingUncheckedUpdateManyWithoutApprovedByNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionUncheckedUpdateManyWithoutRecipientNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
-}
-
-export type UserCreateWithoutNotificationSubscriptionsInput = {
-  id?: string
-  email: string
-  passwordHash: string
-  name: string
-  role?: $Enums.UserRole
-  isActive?: boolean
-  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  deletedAt?: Date | string | null
-  approvedBookings?: Prisma.BookingCreateNestedManyWithoutApprovedByInput
-  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
-  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
-  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
-}
-
-export type UserUncheckedCreateWithoutNotificationSubscriptionsInput = {
-  id?: string
-  email: string
-  passwordHash: string
-  name: string
-  role?: $Enums.UserRole
-  isActive?: boolean
-  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  deletedAt?: Date | string | null
-  approvedBookings?: Prisma.BookingUncheckedCreateNestedManyWithoutApprovedByInput
-  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
-  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
-  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
-}
-
-export type UserCreateOrConnectWithoutNotificationSubscriptionsInput = {
-  where: Prisma.UserWhereUniqueInput
-  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationSubscriptionsInput, Prisma.UserUncheckedCreateWithoutNotificationSubscriptionsInput>
-}
-
-export type UserUpsertWithoutNotificationSubscriptionsInput = {
-  update: Prisma.XOR<Prisma.UserUpdateWithoutNotificationSubscriptionsInput, Prisma.UserUncheckedUpdateWithoutNotificationSubscriptionsInput>
-  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationSubscriptionsInput, Prisma.UserUncheckedCreateWithoutNotificationSubscriptionsInput>
-  where?: Prisma.UserWhereInput
-}
-
-export type UserUpdateToOneWithWhereWithoutNotificationSubscriptionsInput = {
-  where?: Prisma.UserWhereInput
-  data: Prisma.XOR<Prisma.UserUpdateWithoutNotificationSubscriptionsInput, Prisma.UserUncheckedUpdateWithoutNotificationSubscriptionsInput>
-}
-
-export type UserUpdateWithoutNotificationSubscriptionsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
-  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
-  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  approvedBookings?: Prisma.BookingUpdateManyWithoutApprovedByNestedInput
-  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
-  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
-  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
-}
-
-export type UserUncheckedUpdateWithoutNotificationSubscriptionsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
-  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
-  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  approvedBookings?: Prisma.BookingUncheckedUpdateManyWithoutApprovedByNestedInput
-  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
-  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
-  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  technician?: Prisma.TechnicianUncheckedUpdateOneWithoutUserNestedInput
+  timeOffAnswers?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutAnsweredByNestedInput
 }
 
 export type UserCreateWithoutPushSubscriptionsInput = {
   id?: string
   email: string
-  passwordHash: string
+  passwordHash?: string | null
+  loginLinkHash?: string | null
+  loginLinkExpiresAt?: Date | string | null
   name: string
   role?: $Enums.UserRole
   isActive?: boolean
@@ -817,14 +1022,17 @@ export type UserCreateWithoutPushSubscriptionsInput = {
   deletedAt?: Date | string | null
   approvedBookings?: Prisma.BookingCreateNestedManyWithoutApprovedByInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
-  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionCreateNestedManyWithoutRecipientInput
+  technician?: Prisma.TechnicianCreateNestedOneWithoutUserInput
+  timeOffAnswers?: Prisma.TimeOffRequestCreateNestedManyWithoutAnsweredByInput
+  refundsPaid?: Prisma.RefundCreateNestedManyWithoutPaidByInput
 }
 
 export type UserUncheckedCreateWithoutPushSubscriptionsInput = {
   id?: string
   email: string
-  passwordHash: string
+  passwordHash?: string | null
+  loginLinkHash?: string | null
+  loginLinkExpiresAt?: Date | string | null
   name: string
   role?: $Enums.UserRole
   isActive?: boolean
@@ -834,8 +1042,9 @@ export type UserUncheckedCreateWithoutPushSubscriptionsInput = {
   deletedAt?: Date | string | null
   approvedBookings?: Prisma.BookingUncheckedCreateNestedManyWithoutApprovedByInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
-  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionUncheckedCreateNestedManyWithoutRecipientInput
+  technician?: Prisma.TechnicianUncheckedCreateNestedOneWithoutUserInput
+  timeOffAnswers?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutAnsweredByInput
+  refundsPaid?: Prisma.RefundUncheckedCreateNestedManyWithoutPaidByInput
 }
 
 export type UserCreateOrConnectWithoutPushSubscriptionsInput = {
@@ -857,7 +1066,9 @@ export type UserUpdateToOneWithWhereWithoutPushSubscriptionsInput = {
 export type UserUpdateWithoutPushSubscriptionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
-  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -867,14 +1078,17 @@ export type UserUpdateWithoutPushSubscriptionsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   approvedBookings?: Prisma.BookingUpdateManyWithoutApprovedByNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
-  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionUpdateManyWithoutRecipientNestedInput
+  technician?: Prisma.TechnicianUpdateOneWithoutUserNestedInput
+  timeOffAnswers?: Prisma.TimeOffRequestUpdateManyWithoutAnsweredByNestedInput
+  refundsPaid?: Prisma.RefundUpdateManyWithoutPaidByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPushSubscriptionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
-  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -884,14 +1098,17 @@ export type UserUncheckedUpdateWithoutPushSubscriptionsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   approvedBookings?: Prisma.BookingUncheckedUpdateManyWithoutApprovedByNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
-  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionUncheckedUpdateManyWithoutRecipientNestedInput
+  technician?: Prisma.TechnicianUncheckedUpdateOneWithoutUserNestedInput
+  timeOffAnswers?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutAnsweredByNestedInput
+  refundsPaid?: Prisma.RefundUncheckedUpdateManyWithoutPaidByNestedInput
 }
 
 export type UserCreateWithoutAuditLogsInput = {
   id?: string
   email: string
-  passwordHash: string
+  passwordHash?: string | null
+  loginLinkHash?: string | null
+  loginLinkExpiresAt?: Date | string | null
   name: string
   role?: $Enums.UserRole
   isActive?: boolean
@@ -900,15 +1117,18 @@ export type UserCreateWithoutAuditLogsInput = {
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   approvedBookings?: Prisma.BookingCreateNestedManyWithoutApprovedByInput
-  notifications?: Prisma.NotificationCreateNestedManyWithoutRecipientInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionCreateNestedManyWithoutRecipientInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  technician?: Prisma.TechnicianCreateNestedOneWithoutUserInput
+  timeOffAnswers?: Prisma.TimeOffRequestCreateNestedManyWithoutAnsweredByInput
+  refundsPaid?: Prisma.RefundCreateNestedManyWithoutPaidByInput
 }
 
 export type UserUncheckedCreateWithoutAuditLogsInput = {
   id?: string
   email: string
-  passwordHash: string
+  passwordHash?: string | null
+  loginLinkHash?: string | null
+  loginLinkExpiresAt?: Date | string | null
   name: string
   role?: $Enums.UserRole
   isActive?: boolean
@@ -917,9 +1137,10 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   approvedBookings?: Prisma.BookingUncheckedCreateNestedManyWithoutApprovedByInput
-  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutRecipientInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionUncheckedCreateNestedManyWithoutRecipientInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  technician?: Prisma.TechnicianUncheckedCreateNestedOneWithoutUserInput
+  timeOffAnswers?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutAnsweredByInput
+  refundsPaid?: Prisma.RefundUncheckedCreateNestedManyWithoutPaidByInput
 }
 
 export type UserCreateOrConnectWithoutAuditLogsInput = {
@@ -941,7 +1162,9 @@ export type UserUpdateToOneWithWhereWithoutAuditLogsInput = {
 export type UserUpdateWithoutAuditLogsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
-  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -950,15 +1173,18 @@ export type UserUpdateWithoutAuditLogsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   approvedBookings?: Prisma.BookingUpdateManyWithoutApprovedByNestedInput
-  notifications?: Prisma.NotificationUpdateManyWithoutRecipientNestedInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionUpdateManyWithoutRecipientNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  technician?: Prisma.TechnicianUpdateOneWithoutUserNestedInput
+  timeOffAnswers?: Prisma.TimeOffRequestUpdateManyWithoutAnsweredByNestedInput
+  refundsPaid?: Prisma.RefundUpdateManyWithoutPaidByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuditLogsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
-  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -967,9 +1193,10 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   approvedBookings?: Prisma.BookingUncheckedUpdateManyWithoutApprovedByNestedInput
-  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutRecipientNestedInput
-  notificationSubscriptions?: Prisma.NotificationSubscriptionUncheckedUpdateManyWithoutRecipientNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  technician?: Prisma.TechnicianUncheckedUpdateOneWithoutUserNestedInput
+  timeOffAnswers?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutAnsweredByNestedInput
+  refundsPaid?: Prisma.RefundUncheckedUpdateManyWithoutPaidByNestedInput
 }
 
 
@@ -980,17 +1207,17 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
 export type UserCountOutputType = {
   approvedBookings: number
   auditLogs: number
-  notifications: number
-  notificationSubscriptions: number
   pushSubscriptions: number
+  timeOffAnswers: number
+  refundsPaid: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   approvedBookings?: boolean | UserCountOutputTypeCountApprovedBookingsArgs
   auditLogs?: boolean | UserCountOutputTypeCountAuditLogsArgs
-  notifications?: boolean | UserCountOutputTypeCountNotificationsArgs
-  notificationSubscriptions?: boolean | UserCountOutputTypeCountNotificationSubscriptionsArgs
   pushSubscriptions?: boolean | UserCountOutputTypeCountPushSubscriptionsArgs
+  timeOffAnswers?: boolean | UserCountOutputTypeCountTimeOffAnswersArgs
+  refundsPaid?: boolean | UserCountOutputTypeCountRefundsPaidArgs
 }
 
 /**
@@ -1020,22 +1247,22 @@ export type UserCountOutputTypeCountAuditLogsArgs<ExtArgs extends runtime.Types.
 /**
  * UserCountOutputType without action
  */
-export type UserCountOutputTypeCountNotificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.NotificationWhereInput
-}
-
-/**
- * UserCountOutputType without action
- */
-export type UserCountOutputTypeCountNotificationSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.NotificationSubscriptionWhereInput
-}
-
-/**
- * UserCountOutputType without action
- */
 export type UserCountOutputTypeCountPushSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.PushSubscriptionWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountTimeOffAnswersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.TimeOffRequestWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountRefundsPaidArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RefundWhereInput
 }
 
 
@@ -1043,6 +1270,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   id?: boolean
   email?: boolean
   passwordHash?: boolean
+  loginLinkHash?: boolean
+  loginLinkExpiresAt?: boolean
   name?: boolean
   role?: boolean
   isActive?: boolean
@@ -1052,9 +1281,10 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   deletedAt?: boolean
   approvedBookings?: boolean | Prisma.User$approvedBookingsArgs<ExtArgs>
   auditLogs?: boolean | Prisma.User$auditLogsArgs<ExtArgs>
-  notifications?: boolean | Prisma.User$notificationsArgs<ExtArgs>
-  notificationSubscriptions?: boolean | Prisma.User$notificationSubscriptionsArgs<ExtArgs>
   pushSubscriptions?: boolean | Prisma.User$pushSubscriptionsArgs<ExtArgs>
+  technician?: boolean | Prisma.User$technicianArgs<ExtArgs>
+  timeOffAnswers?: boolean | Prisma.User$timeOffAnswersArgs<ExtArgs>
+  refundsPaid?: boolean | Prisma.User$refundsPaidArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1062,6 +1292,8 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   id?: boolean
   email?: boolean
   passwordHash?: boolean
+  loginLinkHash?: boolean
+  loginLinkExpiresAt?: boolean
   name?: boolean
   role?: boolean
   isActive?: boolean
@@ -1075,6 +1307,8 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   id?: boolean
   email?: boolean
   passwordHash?: boolean
+  loginLinkHash?: boolean
+  loginLinkExpiresAt?: boolean
   name?: boolean
   role?: boolean
   isActive?: boolean
@@ -1088,6 +1322,8 @@ export type UserSelectScalar = {
   id?: boolean
   email?: boolean
   passwordHash?: boolean
+  loginLinkHash?: boolean
+  loginLinkExpiresAt?: boolean
   name?: boolean
   role?: boolean
   isActive?: boolean
@@ -1097,13 +1333,14 @@ export type UserSelectScalar = {
   deletedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "passwordHash" | "name" | "role" | "isActive" | "metadata" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "passwordHash" | "loginLinkHash" | "loginLinkExpiresAt" | "name" | "role" | "isActive" | "metadata" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   approvedBookings?: boolean | Prisma.User$approvedBookingsArgs<ExtArgs>
   auditLogs?: boolean | Prisma.User$auditLogsArgs<ExtArgs>
-  notifications?: boolean | Prisma.User$notificationsArgs<ExtArgs>
-  notificationSubscriptions?: boolean | Prisma.User$notificationSubscriptionsArgs<ExtArgs>
   pushSubscriptions?: boolean | Prisma.User$pushSubscriptionsArgs<ExtArgs>
+  technician?: boolean | Prisma.User$technicianArgs<ExtArgs>
+  timeOffAnswers?: boolean | Prisma.User$timeOffAnswersArgs<ExtArgs>
+  refundsPaid?: boolean | Prisma.User$refundsPaidArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1114,14 +1351,17 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   objects: {
     approvedBookings: Prisma.$BookingPayload<ExtArgs>[]
     auditLogs: Prisma.$AuditLogPayload<ExtArgs>[]
-    notifications: Prisma.$NotificationPayload<ExtArgs>[]
-    notificationSubscriptions: Prisma.$NotificationSubscriptionPayload<ExtArgs>[]
     pushSubscriptions: Prisma.$PushSubscriptionPayload<ExtArgs>[]
+    technician: Prisma.$TechnicianPayload<ExtArgs> | null
+    timeOffAnswers: Prisma.$TimeOffRequestPayload<ExtArgs>[]
+    refundsPaid: Prisma.$RefundPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     email: string
-    passwordHash: string
+    passwordHash: string | null
+    loginLinkHash: string | null
+    loginLinkExpiresAt: Date | null
     name: string
     role: $Enums.UserRole
     isActive: boolean
@@ -1525,9 +1765,10 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   readonly [Symbol.toStringTag]: "PrismaPromise"
   approvedBookings<T extends Prisma.User$approvedBookingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$approvedBookingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BookingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   auditLogs<T extends Prisma.User$auditLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$auditLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AuditLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  notifications<T extends Prisma.User$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  notificationSubscriptions<T extends Prisma.User$notificationSubscriptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationSubscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationSubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   pushSubscriptions<T extends Prisma.User$pushSubscriptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$pushSubscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PushSubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  technician<T extends Prisma.User$technicianArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$technicianArgs<ExtArgs>>): Prisma.Prisma__TechnicianClient<runtime.Types.Result.GetResult<Prisma.$TechnicianPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  timeOffAnswers<T extends Prisma.User$timeOffAnswersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$timeOffAnswersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TimeOffRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  refundsPaid<T extends Prisma.User$refundsPaidArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$refundsPaidArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RefundPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1560,6 +1801,8 @@ export interface UserFieldRefs {
   readonly id: Prisma.FieldRef<"User", 'String'>
   readonly email: Prisma.FieldRef<"User", 'String'>
   readonly passwordHash: Prisma.FieldRef<"User", 'String'>
+  readonly loginLinkHash: Prisma.FieldRef<"User", 'String'>
+  readonly loginLinkExpiresAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly name: Prisma.FieldRef<"User", 'String'>
   readonly role: Prisma.FieldRef<"User", 'UserRole'>
   readonly isActive: Prisma.FieldRef<"User", 'Boolean'>
@@ -2008,54 +2251,6 @@ export type User$auditLogsArgs<ExtArgs extends runtime.Types.Extensions.Internal
 }
 
 /**
- * User.notifications
- */
-export type User$notificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the Notification
-   */
-  select?: Prisma.NotificationSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the Notification
-   */
-  omit?: Prisma.NotificationOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.NotificationInclude<ExtArgs> | null
-  where?: Prisma.NotificationWhereInput
-  orderBy?: Prisma.NotificationOrderByWithRelationInput | Prisma.NotificationOrderByWithRelationInput[]
-  cursor?: Prisma.NotificationWhereUniqueInput
-  take?: number
-  skip?: number
-  distinct?: Prisma.NotificationScalarFieldEnum | Prisma.NotificationScalarFieldEnum[]
-}
-
-/**
- * User.notificationSubscriptions
- */
-export type User$notificationSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the NotificationSubscription
-   */
-  select?: Prisma.NotificationSubscriptionSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the NotificationSubscription
-   */
-  omit?: Prisma.NotificationSubscriptionOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.NotificationSubscriptionInclude<ExtArgs> | null
-  where?: Prisma.NotificationSubscriptionWhereInput
-  orderBy?: Prisma.NotificationSubscriptionOrderByWithRelationInput | Prisma.NotificationSubscriptionOrderByWithRelationInput[]
-  cursor?: Prisma.NotificationSubscriptionWhereUniqueInput
-  take?: number
-  skip?: number
-  distinct?: Prisma.NotificationSubscriptionScalarFieldEnum | Prisma.NotificationSubscriptionScalarFieldEnum[]
-}
-
-/**
  * User.pushSubscriptions
  */
 export type User$pushSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2077,6 +2272,73 @@ export type User$pushSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.PushSubscriptionScalarFieldEnum | Prisma.PushSubscriptionScalarFieldEnum[]
+}
+
+/**
+ * User.technician
+ */
+export type User$technicianArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Technician
+   */
+  select?: Prisma.TechnicianSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Technician
+   */
+  omit?: Prisma.TechnicianOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TechnicianInclude<ExtArgs> | null
+  where?: Prisma.TechnicianWhereInput
+}
+
+/**
+ * User.timeOffAnswers
+ */
+export type User$timeOffAnswersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the TimeOffRequest
+   */
+  select?: Prisma.TimeOffRequestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the TimeOffRequest
+   */
+  omit?: Prisma.TimeOffRequestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TimeOffRequestInclude<ExtArgs> | null
+  where?: Prisma.TimeOffRequestWhereInput
+  orderBy?: Prisma.TimeOffRequestOrderByWithRelationInput | Prisma.TimeOffRequestOrderByWithRelationInput[]
+  cursor?: Prisma.TimeOffRequestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TimeOffRequestScalarFieldEnum | Prisma.TimeOffRequestScalarFieldEnum[]
+}
+
+/**
+ * User.refundsPaid
+ */
+export type User$refundsPaidArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Refund
+   */
+  select?: Prisma.RefundSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Refund
+   */
+  omit?: Prisma.RefundOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RefundInclude<ExtArgs> | null
+  where?: Prisma.RefundWhereInput
+  orderBy?: Prisma.RefundOrderByWithRelationInput | Prisma.RefundOrderByWithRelationInput[]
+  cursor?: Prisma.RefundWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RefundScalarFieldEnum | Prisma.RefundScalarFieldEnum[]
 }
 
 /**

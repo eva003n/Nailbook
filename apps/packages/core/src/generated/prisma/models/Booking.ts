@@ -29,11 +29,13 @@ export type AggregateBooking = {
 export type BookingAvgAggregateOutputType = {
   durationMinutes: number | null
   priceKes: number | null
+  depositKes: number | null
 }
 
 export type BookingSumAggregateOutputType = {
   durationMinutes: number | null
   priceKes: number | null
+  depositKes: number | null
 }
 
 export type BookingMinAggregateOutputType = {
@@ -47,6 +49,12 @@ export type BookingMinAggregateOutputType = {
   status: $Enums.BookingStatus | null
   paymentStatus: $Enums.PaymentStatus | null
   notes: string | null
+  source: $Enums.BookingSource | null
+  depositKes: number | null
+  holdExpiresAt: Date | null
+  freeCancelUntil: Date | null
+  depositKept: boolean | null
+  approvalAlertedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
   deletedAt: Date | null
@@ -63,6 +71,12 @@ export type BookingMaxAggregateOutputType = {
   status: $Enums.BookingStatus | null
   paymentStatus: $Enums.PaymentStatus | null
   notes: string | null
+  source: $Enums.BookingSource | null
+  depositKes: number | null
+  holdExpiresAt: Date | null
+  freeCancelUntil: Date | null
+  depositKept: boolean | null
+  approvalAlertedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
   deletedAt: Date | null
@@ -79,7 +93,13 @@ export type BookingCountAggregateOutputType = {
   status: number
   paymentStatus: number
   notes: number
+  source: number
   metadata: number
+  depositKes: number
+  holdExpiresAt: number
+  freeCancelUntil: number
+  depositKept: number
+  approvalAlertedAt: number
   createdAt: number
   updatedAt: number
   deletedAt: number
@@ -90,11 +110,13 @@ export type BookingCountAggregateOutputType = {
 export type BookingAvgAggregateInputType = {
   durationMinutes?: true
   priceKes?: true
+  depositKes?: true
 }
 
 export type BookingSumAggregateInputType = {
   durationMinutes?: true
   priceKes?: true
+  depositKes?: true
 }
 
 export type BookingMinAggregateInputType = {
@@ -108,6 +130,12 @@ export type BookingMinAggregateInputType = {
   status?: true
   paymentStatus?: true
   notes?: true
+  source?: true
+  depositKes?: true
+  holdExpiresAt?: true
+  freeCancelUntil?: true
+  depositKept?: true
+  approvalAlertedAt?: true
   createdAt?: true
   updatedAt?: true
   deletedAt?: true
@@ -124,6 +152,12 @@ export type BookingMaxAggregateInputType = {
   status?: true
   paymentStatus?: true
   notes?: true
+  source?: true
+  depositKes?: true
+  holdExpiresAt?: true
+  freeCancelUntil?: true
+  depositKept?: true
+  approvalAlertedAt?: true
   createdAt?: true
   updatedAt?: true
   deletedAt?: true
@@ -140,7 +174,13 @@ export type BookingCountAggregateInputType = {
   status?: true
   paymentStatus?: true
   notes?: true
+  source?: true
   metadata?: true
+  depositKes?: true
+  holdExpiresAt?: true
+  freeCancelUntil?: true
+  depositKept?: true
+  approvalAlertedAt?: true
   createdAt?: true
   updatedAt?: true
   deletedAt?: true
@@ -244,7 +284,13 @@ export type BookingGroupByOutputType = {
   status: $Enums.BookingStatus
   paymentStatus: $Enums.PaymentStatus
   notes: string | null
+  source: $Enums.BookingSource
   metadata: runtime.JsonValue | null
+  depositKes: number
+  holdExpiresAt: Date | null
+  freeCancelUntil: Date | null
+  depositKept: boolean
+  approvalAlertedAt: Date | null
   createdAt: Date
   updatedAt: Date
   deletedAt: Date | null
@@ -284,16 +330,25 @@ export type BookingWhereInput = {
   status?: Prisma.EnumBookingStatusFilter<"Booking"> | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFilter<"Booking"> | $Enums.PaymentStatus
   notes?: Prisma.StringNullableFilter<"Booking"> | string | null
+  source?: Prisma.EnumBookingSourceFilter<"Booking"> | $Enums.BookingSource
   metadata?: Prisma.JsonNullableFilter<"Booking">
+  depositKes?: Prisma.IntFilter<"Booking"> | number
+  holdExpiresAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
+  freeCancelUntil?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
+  depositKept?: Prisma.BoolFilter<"Booking"> | boolean
+  approvalAlertedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
   deletedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
   customer?: Prisma.XOR<Prisma.CustomerScalarRelationFilter, Prisma.CustomerWhereInput>
   approvedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   statusHistory?: Prisma.BookingStatusHistoryListRelationFilter
-  payment?: Prisma.XOR<Prisma.PaymentNullableScalarRelationFilter, Prisma.PaymentWhereInput> | null
+  payments?: Prisma.PaymentListRelationFilter
+  refunds?: Prisma.RefundListRelationFilter
+  acceptedPolicy?: Prisma.XOR<Prisma.AcceptedPolicyNullableScalarRelationFilter, Prisma.AcceptedPolicyWhereInput> | null
   services?: Prisma.BookingServiceListRelationFilter
   notifications?: Prisma.NotificationListRelationFilter
+  calendarEntries?: Prisma.CalendarEntryListRelationFilter
 }
 
 export type BookingOrderByWithRelationInput = {
@@ -307,16 +362,25 @@ export type BookingOrderByWithRelationInput = {
   status?: Prisma.SortOrder
   paymentStatus?: Prisma.SortOrder
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
+  source?: Prisma.SortOrder
   metadata?: Prisma.SortOrderInput | Prisma.SortOrder
+  depositKes?: Prisma.SortOrder
+  holdExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  freeCancelUntil?: Prisma.SortOrderInput | Prisma.SortOrder
+  depositKept?: Prisma.SortOrder
+  approvalAlertedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   customer?: Prisma.CustomerOrderByWithRelationInput
   approvedBy?: Prisma.UserOrderByWithRelationInput
   statusHistory?: Prisma.BookingStatusHistoryOrderByRelationAggregateInput
-  payment?: Prisma.PaymentOrderByWithRelationInput
+  payments?: Prisma.PaymentOrderByRelationAggregateInput
+  refunds?: Prisma.RefundOrderByRelationAggregateInput
+  acceptedPolicy?: Prisma.AcceptedPolicyOrderByWithRelationInput
   services?: Prisma.BookingServiceOrderByRelationAggregateInput
   notifications?: Prisma.NotificationOrderByRelationAggregateInput
+  calendarEntries?: Prisma.CalendarEntryOrderByRelationAggregateInput
 }
 
 export type BookingWhereUniqueInput = Prisma.AtLeast<{
@@ -333,16 +397,25 @@ export type BookingWhereUniqueInput = Prisma.AtLeast<{
   status?: Prisma.EnumBookingStatusFilter<"Booking"> | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFilter<"Booking"> | $Enums.PaymentStatus
   notes?: Prisma.StringNullableFilter<"Booking"> | string | null
+  source?: Prisma.EnumBookingSourceFilter<"Booking"> | $Enums.BookingSource
   metadata?: Prisma.JsonNullableFilter<"Booking">
+  depositKes?: Prisma.IntFilter<"Booking"> | number
+  holdExpiresAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
+  freeCancelUntil?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
+  depositKept?: Prisma.BoolFilter<"Booking"> | boolean
+  approvalAlertedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
   deletedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
   customer?: Prisma.XOR<Prisma.CustomerScalarRelationFilter, Prisma.CustomerWhereInput>
   approvedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   statusHistory?: Prisma.BookingStatusHistoryListRelationFilter
-  payment?: Prisma.XOR<Prisma.PaymentNullableScalarRelationFilter, Prisma.PaymentWhereInput> | null
+  payments?: Prisma.PaymentListRelationFilter
+  refunds?: Prisma.RefundListRelationFilter
+  acceptedPolicy?: Prisma.XOR<Prisma.AcceptedPolicyNullableScalarRelationFilter, Prisma.AcceptedPolicyWhereInput> | null
   services?: Prisma.BookingServiceListRelationFilter
   notifications?: Prisma.NotificationListRelationFilter
+  calendarEntries?: Prisma.CalendarEntryListRelationFilter
 }, "id" | "reference">
 
 export type BookingOrderByWithAggregationInput = {
@@ -356,7 +429,13 @@ export type BookingOrderByWithAggregationInput = {
   status?: Prisma.SortOrder
   paymentStatus?: Prisma.SortOrder
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
+  source?: Prisma.SortOrder
   metadata?: Prisma.SortOrderInput | Prisma.SortOrder
+  depositKes?: Prisma.SortOrder
+  holdExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  freeCancelUntil?: Prisma.SortOrderInput | Prisma.SortOrder
+  depositKept?: Prisma.SortOrder
+  approvalAlertedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -381,7 +460,13 @@ export type BookingScalarWhereWithAggregatesInput = {
   status?: Prisma.EnumBookingStatusWithAggregatesFilter<"Booking"> | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusWithAggregatesFilter<"Booking"> | $Enums.PaymentStatus
   notes?: Prisma.StringNullableWithAggregatesFilter<"Booking"> | string | null
+  source?: Prisma.EnumBookingSourceWithAggregatesFilter<"Booking"> | $Enums.BookingSource
   metadata?: Prisma.JsonNullableWithAggregatesFilter<"Booking">
+  depositKes?: Prisma.IntWithAggregatesFilter<"Booking"> | number
+  holdExpiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Booking"> | Date | string | null
+  freeCancelUntil?: Prisma.DateTimeNullableWithAggregatesFilter<"Booking"> | Date | string | null
+  depositKept?: Prisma.BoolWithAggregatesFilter<"Booking"> | boolean
+  approvalAlertedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Booking"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Booking"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Booking"> | Date | string
   deletedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Booking"> | Date | string | null
@@ -396,16 +481,25 @@ export type BookingCreateInput = {
   status?: $Enums.BookingStatus
   paymentStatus?: $Enums.PaymentStatus
   notes?: string | null
+  source?: $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   customer: Prisma.CustomerCreateNestedOneWithoutBookingsInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedBookingsInput
   statusHistory?: Prisma.BookingStatusHistoryCreateNestedManyWithoutBookingInput
-  payment?: Prisma.PaymentCreateNestedOneWithoutBookingInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutBookingInput
+  refunds?: Prisma.RefundCreateNestedManyWithoutBookingInput
+  acceptedPolicy?: Prisma.AcceptedPolicyCreateNestedOneWithoutBookingInput
   services?: Prisma.BookingServiceCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutBookingInput
+  calendarEntries?: Prisma.CalendarEntryCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateInput = {
@@ -419,14 +513,23 @@ export type BookingUncheckedCreateInput = {
   status?: $Enums.BookingStatus
   paymentStatus?: $Enums.PaymentStatus
   notes?: string | null
+  source?: $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   statusHistory?: Prisma.BookingStatusHistoryUncheckedCreateNestedManyWithoutBookingInput
-  payment?: Prisma.PaymentUncheckedCreateNestedOneWithoutBookingInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
+  refunds?: Prisma.RefundUncheckedCreateNestedManyWithoutBookingInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUncheckedCreateNestedOneWithoutBookingInput
   services?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutBookingInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUpdateInput = {
@@ -438,16 +541,25 @@ export type BookingUpdateInput = {
   status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   customer?: Prisma.CustomerUpdateOneRequiredWithoutBookingsNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedBookingsNestedInput
   statusHistory?: Prisma.BookingStatusHistoryUpdateManyWithoutBookingNestedInput
-  payment?: Prisma.PaymentUpdateOneWithoutBookingNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutBookingNestedInput
+  refunds?: Prisma.RefundUpdateManyWithoutBookingNestedInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUpdateOneWithoutBookingNestedInput
   services?: Prisma.BookingServiceUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutBookingNestedInput
+  calendarEntries?: Prisma.CalendarEntryUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateInput = {
@@ -461,14 +573,23 @@ export type BookingUncheckedUpdateInput = {
   status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   statusHistory?: Prisma.BookingStatusHistoryUncheckedUpdateManyWithoutBookingNestedInput
-  payment?: Prisma.PaymentUncheckedUpdateOneWithoutBookingNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
+  refunds?: Prisma.RefundUncheckedUpdateManyWithoutBookingNestedInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUncheckedUpdateOneWithoutBookingNestedInput
   services?: Prisma.BookingServiceUncheckedUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutBookingNestedInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingCreateManyInput = {
@@ -482,7 +603,13 @@ export type BookingCreateManyInput = {
   status?: $Enums.BookingStatus
   paymentStatus?: $Enums.PaymentStatus
   notes?: string | null
+  source?: $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
@@ -497,7 +624,13 @@ export type BookingUpdateManyMutationInput = {
   status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -514,7 +647,13 @@ export type BookingUncheckedUpdateManyInput = {
   status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -541,7 +680,13 @@ export type BookingCountOrderByAggregateInput = {
   status?: Prisma.SortOrder
   paymentStatus?: Prisma.SortOrder
   notes?: Prisma.SortOrder
+  source?: Prisma.SortOrder
   metadata?: Prisma.SortOrder
+  depositKes?: Prisma.SortOrder
+  holdExpiresAt?: Prisma.SortOrder
+  freeCancelUntil?: Prisma.SortOrder
+  depositKept?: Prisma.SortOrder
+  approvalAlertedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
@@ -550,6 +695,7 @@ export type BookingCountOrderByAggregateInput = {
 export type BookingAvgOrderByAggregateInput = {
   durationMinutes?: Prisma.SortOrder
   priceKes?: Prisma.SortOrder
+  depositKes?: Prisma.SortOrder
 }
 
 export type BookingMaxOrderByAggregateInput = {
@@ -563,6 +709,12 @@ export type BookingMaxOrderByAggregateInput = {
   status?: Prisma.SortOrder
   paymentStatus?: Prisma.SortOrder
   notes?: Prisma.SortOrder
+  source?: Prisma.SortOrder
+  depositKes?: Prisma.SortOrder
+  holdExpiresAt?: Prisma.SortOrder
+  freeCancelUntil?: Prisma.SortOrder
+  depositKept?: Prisma.SortOrder
+  approvalAlertedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
@@ -579,6 +731,12 @@ export type BookingMinOrderByAggregateInput = {
   status?: Prisma.SortOrder
   paymentStatus?: Prisma.SortOrder
   notes?: Prisma.SortOrder
+  source?: Prisma.SortOrder
+  depositKes?: Prisma.SortOrder
+  holdExpiresAt?: Prisma.SortOrder
+  freeCancelUntil?: Prisma.SortOrder
+  depositKept?: Prisma.SortOrder
+  approvalAlertedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
@@ -587,11 +745,17 @@ export type BookingMinOrderByAggregateInput = {
 export type BookingSumOrderByAggregateInput = {
   durationMinutes?: Prisma.SortOrder
   priceKes?: Prisma.SortOrder
+  depositKes?: Prisma.SortOrder
 }
 
 export type BookingScalarRelationFilter = {
   is?: Prisma.BookingWhereInput
   isNot?: Prisma.BookingWhereInput
+}
+
+export type BookingNullableScalarRelationFilter = {
+  is?: Prisma.BookingWhereInput | null
+  isNot?: Prisma.BookingWhereInput | null
 }
 
 export type BookingCreateNestedManyWithoutApprovedByInput = {
@@ -686,6 +850,10 @@ export type EnumPaymentStatusFieldUpdateOperationsInput = {
   set?: $Enums.PaymentStatus
 }
 
+export type EnumBookingSourceFieldUpdateOperationsInput = {
+  set?: $Enums.BookingSource
+}
+
 export type BookingCreateNestedOneWithoutServicesInput = {
   create?: Prisma.XOR<Prisma.BookingCreateWithoutServicesInput, Prisma.BookingUncheckedCreateWithoutServicesInput>
   connectOrCreate?: Prisma.BookingCreateOrConnectWithoutServicesInput
@@ -714,18 +882,62 @@ export type BookingUpdateOneRequiredWithoutStatusHistoryNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.BookingUpdateToOneWithWhereWithoutStatusHistoryInput, Prisma.BookingUpdateWithoutStatusHistoryInput>, Prisma.BookingUncheckedUpdateWithoutStatusHistoryInput>
 }
 
-export type BookingCreateNestedOneWithoutPaymentInput = {
-  create?: Prisma.XOR<Prisma.BookingCreateWithoutPaymentInput, Prisma.BookingUncheckedCreateWithoutPaymentInput>
-  connectOrCreate?: Prisma.BookingCreateOrConnectWithoutPaymentInput
+export type BookingCreateNestedOneWithoutCalendarEntriesInput = {
+  create?: Prisma.XOR<Prisma.BookingCreateWithoutCalendarEntriesInput, Prisma.BookingUncheckedCreateWithoutCalendarEntriesInput>
+  connectOrCreate?: Prisma.BookingCreateOrConnectWithoutCalendarEntriesInput
   connect?: Prisma.BookingWhereUniqueInput
 }
 
-export type BookingUpdateOneRequiredWithoutPaymentNestedInput = {
-  create?: Prisma.XOR<Prisma.BookingCreateWithoutPaymentInput, Prisma.BookingUncheckedCreateWithoutPaymentInput>
-  connectOrCreate?: Prisma.BookingCreateOrConnectWithoutPaymentInput
-  upsert?: Prisma.BookingUpsertWithoutPaymentInput
+export type BookingUpdateOneWithoutCalendarEntriesNestedInput = {
+  create?: Prisma.XOR<Prisma.BookingCreateWithoutCalendarEntriesInput, Prisma.BookingUncheckedCreateWithoutCalendarEntriesInput>
+  connectOrCreate?: Prisma.BookingCreateOrConnectWithoutCalendarEntriesInput
+  upsert?: Prisma.BookingUpsertWithoutCalendarEntriesInput
+  disconnect?: Prisma.BookingWhereInput | boolean
+  delete?: Prisma.BookingWhereInput | boolean
   connect?: Prisma.BookingWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.BookingUpdateToOneWithWhereWithoutPaymentInput, Prisma.BookingUpdateWithoutPaymentInput>, Prisma.BookingUncheckedUpdateWithoutPaymentInput>
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BookingUpdateToOneWithWhereWithoutCalendarEntriesInput, Prisma.BookingUpdateWithoutCalendarEntriesInput>, Prisma.BookingUncheckedUpdateWithoutCalendarEntriesInput>
+}
+
+export type BookingCreateNestedOneWithoutAcceptedPolicyInput = {
+  create?: Prisma.XOR<Prisma.BookingCreateWithoutAcceptedPolicyInput, Prisma.BookingUncheckedCreateWithoutAcceptedPolicyInput>
+  connectOrCreate?: Prisma.BookingCreateOrConnectWithoutAcceptedPolicyInput
+  connect?: Prisma.BookingWhereUniqueInput
+}
+
+export type BookingUpdateOneRequiredWithoutAcceptedPolicyNestedInput = {
+  create?: Prisma.XOR<Prisma.BookingCreateWithoutAcceptedPolicyInput, Prisma.BookingUncheckedCreateWithoutAcceptedPolicyInput>
+  connectOrCreate?: Prisma.BookingCreateOrConnectWithoutAcceptedPolicyInput
+  upsert?: Prisma.BookingUpsertWithoutAcceptedPolicyInput
+  connect?: Prisma.BookingWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BookingUpdateToOneWithWhereWithoutAcceptedPolicyInput, Prisma.BookingUpdateWithoutAcceptedPolicyInput>, Prisma.BookingUncheckedUpdateWithoutAcceptedPolicyInput>
+}
+
+export type BookingCreateNestedOneWithoutPaymentsInput = {
+  create?: Prisma.XOR<Prisma.BookingCreateWithoutPaymentsInput, Prisma.BookingUncheckedCreateWithoutPaymentsInput>
+  connectOrCreate?: Prisma.BookingCreateOrConnectWithoutPaymentsInput
+  connect?: Prisma.BookingWhereUniqueInput
+}
+
+export type BookingUpdateOneRequiredWithoutPaymentsNestedInput = {
+  create?: Prisma.XOR<Prisma.BookingCreateWithoutPaymentsInput, Prisma.BookingUncheckedCreateWithoutPaymentsInput>
+  connectOrCreate?: Prisma.BookingCreateOrConnectWithoutPaymentsInput
+  upsert?: Prisma.BookingUpsertWithoutPaymentsInput
+  connect?: Prisma.BookingWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BookingUpdateToOneWithWhereWithoutPaymentsInput, Prisma.BookingUpdateWithoutPaymentsInput>, Prisma.BookingUncheckedUpdateWithoutPaymentsInput>
+}
+
+export type BookingCreateNestedOneWithoutRefundsInput = {
+  create?: Prisma.XOR<Prisma.BookingCreateWithoutRefundsInput, Prisma.BookingUncheckedCreateWithoutRefundsInput>
+  connectOrCreate?: Prisma.BookingCreateOrConnectWithoutRefundsInput
+  connect?: Prisma.BookingWhereUniqueInput
+}
+
+export type BookingUpdateOneRequiredWithoutRefundsNestedInput = {
+  create?: Prisma.XOR<Prisma.BookingCreateWithoutRefundsInput, Prisma.BookingUncheckedCreateWithoutRefundsInput>
+  connectOrCreate?: Prisma.BookingCreateOrConnectWithoutRefundsInput
+  upsert?: Prisma.BookingUpsertWithoutRefundsInput
+  connect?: Prisma.BookingWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BookingUpdateToOneWithWhereWithoutRefundsInput, Prisma.BookingUpdateWithoutRefundsInput>, Prisma.BookingUncheckedUpdateWithoutRefundsInput>
 }
 
 export type BookingCreateNestedOneWithoutNotificationsInput = {
@@ -751,15 +963,24 @@ export type BookingCreateWithoutApprovedByInput = {
   status?: $Enums.BookingStatus
   paymentStatus?: $Enums.PaymentStatus
   notes?: string | null
+  source?: $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   customer: Prisma.CustomerCreateNestedOneWithoutBookingsInput
   statusHistory?: Prisma.BookingStatusHistoryCreateNestedManyWithoutBookingInput
-  payment?: Prisma.PaymentCreateNestedOneWithoutBookingInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutBookingInput
+  refunds?: Prisma.RefundCreateNestedManyWithoutBookingInput
+  acceptedPolicy?: Prisma.AcceptedPolicyCreateNestedOneWithoutBookingInput
   services?: Prisma.BookingServiceCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutBookingInput
+  calendarEntries?: Prisma.CalendarEntryCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateWithoutApprovedByInput = {
@@ -772,14 +993,23 @@ export type BookingUncheckedCreateWithoutApprovedByInput = {
   status?: $Enums.BookingStatus
   paymentStatus?: $Enums.PaymentStatus
   notes?: string | null
+  source?: $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   statusHistory?: Prisma.BookingStatusHistoryUncheckedCreateNestedManyWithoutBookingInput
-  payment?: Prisma.PaymentUncheckedCreateNestedOneWithoutBookingInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
+  refunds?: Prisma.RefundUncheckedCreateNestedManyWithoutBookingInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUncheckedCreateNestedOneWithoutBookingInput
   services?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutBookingInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingCreateOrConnectWithoutApprovedByInput = {
@@ -822,7 +1052,13 @@ export type BookingScalarWhereInput = {
   status?: Prisma.EnumBookingStatusFilter<"Booking"> | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFilter<"Booking"> | $Enums.PaymentStatus
   notes?: Prisma.StringNullableFilter<"Booking"> | string | null
+  source?: Prisma.EnumBookingSourceFilter<"Booking"> | $Enums.BookingSource
   metadata?: Prisma.JsonNullableFilter<"Booking">
+  depositKes?: Prisma.IntFilter<"Booking"> | number
+  holdExpiresAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
+  freeCancelUntil?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
+  depositKept?: Prisma.BoolFilter<"Booking"> | boolean
+  approvalAlertedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
   deletedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
@@ -837,15 +1073,24 @@ export type BookingCreateWithoutCustomerInput = {
   status?: $Enums.BookingStatus
   paymentStatus?: $Enums.PaymentStatus
   notes?: string | null
+  source?: $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedBookingsInput
   statusHistory?: Prisma.BookingStatusHistoryCreateNestedManyWithoutBookingInput
-  payment?: Prisma.PaymentCreateNestedOneWithoutBookingInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutBookingInput
+  refunds?: Prisma.RefundCreateNestedManyWithoutBookingInput
+  acceptedPolicy?: Prisma.AcceptedPolicyCreateNestedOneWithoutBookingInput
   services?: Prisma.BookingServiceCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutBookingInput
+  calendarEntries?: Prisma.CalendarEntryCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateWithoutCustomerInput = {
@@ -858,14 +1103,23 @@ export type BookingUncheckedCreateWithoutCustomerInput = {
   status?: $Enums.BookingStatus
   paymentStatus?: $Enums.PaymentStatus
   notes?: string | null
+  source?: $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   statusHistory?: Prisma.BookingStatusHistoryUncheckedCreateNestedManyWithoutBookingInput
-  payment?: Prisma.PaymentUncheckedCreateNestedOneWithoutBookingInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
+  refunds?: Prisma.RefundUncheckedCreateNestedManyWithoutBookingInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUncheckedCreateNestedOneWithoutBookingInput
   services?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutBookingInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingCreateOrConnectWithoutCustomerInput = {
@@ -903,15 +1157,24 @@ export type BookingCreateWithoutServicesInput = {
   status?: $Enums.BookingStatus
   paymentStatus?: $Enums.PaymentStatus
   notes?: string | null
+  source?: $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   customer: Prisma.CustomerCreateNestedOneWithoutBookingsInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedBookingsInput
   statusHistory?: Prisma.BookingStatusHistoryCreateNestedManyWithoutBookingInput
-  payment?: Prisma.PaymentCreateNestedOneWithoutBookingInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutBookingInput
+  refunds?: Prisma.RefundCreateNestedManyWithoutBookingInput
+  acceptedPolicy?: Prisma.AcceptedPolicyCreateNestedOneWithoutBookingInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutBookingInput
+  calendarEntries?: Prisma.CalendarEntryCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateWithoutServicesInput = {
@@ -925,13 +1188,22 @@ export type BookingUncheckedCreateWithoutServicesInput = {
   status?: $Enums.BookingStatus
   paymentStatus?: $Enums.PaymentStatus
   notes?: string | null
+  source?: $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   statusHistory?: Prisma.BookingStatusHistoryUncheckedCreateNestedManyWithoutBookingInput
-  payment?: Prisma.PaymentUncheckedCreateNestedOneWithoutBookingInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
+  refunds?: Prisma.RefundUncheckedCreateNestedManyWithoutBookingInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUncheckedCreateNestedOneWithoutBookingInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutBookingInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingCreateOrConnectWithoutServicesInput = {
@@ -959,15 +1231,24 @@ export type BookingUpdateWithoutServicesInput = {
   status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   customer?: Prisma.CustomerUpdateOneRequiredWithoutBookingsNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedBookingsNestedInput
   statusHistory?: Prisma.BookingStatusHistoryUpdateManyWithoutBookingNestedInput
-  payment?: Prisma.PaymentUpdateOneWithoutBookingNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutBookingNestedInput
+  refunds?: Prisma.RefundUpdateManyWithoutBookingNestedInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUpdateOneWithoutBookingNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutBookingNestedInput
+  calendarEntries?: Prisma.CalendarEntryUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateWithoutServicesInput = {
@@ -981,13 +1262,22 @@ export type BookingUncheckedUpdateWithoutServicesInput = {
   status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   statusHistory?: Prisma.BookingStatusHistoryUncheckedUpdateManyWithoutBookingNestedInput
-  payment?: Prisma.PaymentUncheckedUpdateOneWithoutBookingNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
+  refunds?: Prisma.RefundUncheckedUpdateManyWithoutBookingNestedInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUncheckedUpdateOneWithoutBookingNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutBookingNestedInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingCreateWithoutStatusHistoryInput = {
@@ -999,15 +1289,24 @@ export type BookingCreateWithoutStatusHistoryInput = {
   status?: $Enums.BookingStatus
   paymentStatus?: $Enums.PaymentStatus
   notes?: string | null
+  source?: $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   customer: Prisma.CustomerCreateNestedOneWithoutBookingsInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedBookingsInput
-  payment?: Prisma.PaymentCreateNestedOneWithoutBookingInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutBookingInput
+  refunds?: Prisma.RefundCreateNestedManyWithoutBookingInput
+  acceptedPolicy?: Prisma.AcceptedPolicyCreateNestedOneWithoutBookingInput
   services?: Prisma.BookingServiceCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutBookingInput
+  calendarEntries?: Prisma.CalendarEntryCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateWithoutStatusHistoryInput = {
@@ -1021,13 +1320,22 @@ export type BookingUncheckedCreateWithoutStatusHistoryInput = {
   status?: $Enums.BookingStatus
   paymentStatus?: $Enums.PaymentStatus
   notes?: string | null
+  source?: $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
-  payment?: Prisma.PaymentUncheckedCreateNestedOneWithoutBookingInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
+  refunds?: Prisma.RefundUncheckedCreateNestedManyWithoutBookingInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUncheckedCreateNestedOneWithoutBookingInput
   services?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutBookingInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingCreateOrConnectWithoutStatusHistoryInput = {
@@ -1055,15 +1363,24 @@ export type BookingUpdateWithoutStatusHistoryInput = {
   status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   customer?: Prisma.CustomerUpdateOneRequiredWithoutBookingsNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedBookingsNestedInput
-  payment?: Prisma.PaymentUpdateOneWithoutBookingNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutBookingNestedInput
+  refunds?: Prisma.RefundUpdateManyWithoutBookingNestedInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUpdateOneWithoutBookingNestedInput
   services?: Prisma.BookingServiceUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutBookingNestedInput
+  calendarEntries?: Prisma.CalendarEntryUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateWithoutStatusHistoryInput = {
@@ -1077,16 +1394,25 @@ export type BookingUncheckedUpdateWithoutStatusHistoryInput = {
   status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  payment?: Prisma.PaymentUncheckedUpdateOneWithoutBookingNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
+  refunds?: Prisma.RefundUncheckedUpdateManyWithoutBookingNestedInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUncheckedUpdateOneWithoutBookingNestedInput
   services?: Prisma.BookingServiceUncheckedUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutBookingNestedInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedUpdateManyWithoutBookingNestedInput
 }
 
-export type BookingCreateWithoutPaymentInput = {
+export type BookingCreateWithoutCalendarEntriesInput = {
   id?: string
   reference: string
   appointmentAt: Date | string
@@ -1095,18 +1421,27 @@ export type BookingCreateWithoutPaymentInput = {
   status?: $Enums.BookingStatus
   paymentStatus?: $Enums.PaymentStatus
   notes?: string | null
+  source?: $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   customer: Prisma.CustomerCreateNestedOneWithoutBookingsInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedBookingsInput
   statusHistory?: Prisma.BookingStatusHistoryCreateNestedManyWithoutBookingInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutBookingInput
+  refunds?: Prisma.RefundCreateNestedManyWithoutBookingInput
+  acceptedPolicy?: Prisma.AcceptedPolicyCreateNestedOneWithoutBookingInput
   services?: Prisma.BookingServiceCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutBookingInput
 }
 
-export type BookingUncheckedCreateWithoutPaymentInput = {
+export type BookingUncheckedCreateWithoutCalendarEntriesInput = {
   id?: string
   reference: string
   customerId: string
@@ -1117,32 +1452,41 @@ export type BookingUncheckedCreateWithoutPaymentInput = {
   status?: $Enums.BookingStatus
   paymentStatus?: $Enums.PaymentStatus
   notes?: string | null
+  source?: $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   statusHistory?: Prisma.BookingStatusHistoryUncheckedCreateNestedManyWithoutBookingInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
+  refunds?: Prisma.RefundUncheckedCreateNestedManyWithoutBookingInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUncheckedCreateNestedOneWithoutBookingInput
   services?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutBookingInput
 }
 
-export type BookingCreateOrConnectWithoutPaymentInput = {
+export type BookingCreateOrConnectWithoutCalendarEntriesInput = {
   where: Prisma.BookingWhereUniqueInput
-  create: Prisma.XOR<Prisma.BookingCreateWithoutPaymentInput, Prisma.BookingUncheckedCreateWithoutPaymentInput>
+  create: Prisma.XOR<Prisma.BookingCreateWithoutCalendarEntriesInput, Prisma.BookingUncheckedCreateWithoutCalendarEntriesInput>
 }
 
-export type BookingUpsertWithoutPaymentInput = {
-  update: Prisma.XOR<Prisma.BookingUpdateWithoutPaymentInput, Prisma.BookingUncheckedUpdateWithoutPaymentInput>
-  create: Prisma.XOR<Prisma.BookingCreateWithoutPaymentInput, Prisma.BookingUncheckedCreateWithoutPaymentInput>
+export type BookingUpsertWithoutCalendarEntriesInput = {
+  update: Prisma.XOR<Prisma.BookingUpdateWithoutCalendarEntriesInput, Prisma.BookingUncheckedUpdateWithoutCalendarEntriesInput>
+  create: Prisma.XOR<Prisma.BookingCreateWithoutCalendarEntriesInput, Prisma.BookingUncheckedCreateWithoutCalendarEntriesInput>
   where?: Prisma.BookingWhereInput
 }
 
-export type BookingUpdateToOneWithWhereWithoutPaymentInput = {
+export type BookingUpdateToOneWithWhereWithoutCalendarEntriesInput = {
   where?: Prisma.BookingWhereInput
-  data: Prisma.XOR<Prisma.BookingUpdateWithoutPaymentInput, Prisma.BookingUncheckedUpdateWithoutPaymentInput>
+  data: Prisma.XOR<Prisma.BookingUpdateWithoutCalendarEntriesInput, Prisma.BookingUncheckedUpdateWithoutCalendarEntriesInput>
 }
 
-export type BookingUpdateWithoutPaymentInput = {
+export type BookingUpdateWithoutCalendarEntriesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   appointmentAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1151,18 +1495,27 @@ export type BookingUpdateWithoutPaymentInput = {
   status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   customer?: Prisma.CustomerUpdateOneRequiredWithoutBookingsNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedBookingsNestedInput
   statusHistory?: Prisma.BookingStatusHistoryUpdateManyWithoutBookingNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutBookingNestedInput
+  refunds?: Prisma.RefundUpdateManyWithoutBookingNestedInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUpdateOneWithoutBookingNestedInput
   services?: Prisma.BookingServiceUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutBookingNestedInput
 }
 
-export type BookingUncheckedUpdateWithoutPaymentInput = {
+export type BookingUncheckedUpdateWithoutCalendarEntriesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   reference?: Prisma.StringFieldUpdateOperationsInput | string
   customerId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1173,13 +1526,418 @@ export type BookingUncheckedUpdateWithoutPaymentInput = {
   status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   statusHistory?: Prisma.BookingStatusHistoryUncheckedUpdateManyWithoutBookingNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
+  refunds?: Prisma.RefundUncheckedUpdateManyWithoutBookingNestedInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUncheckedUpdateOneWithoutBookingNestedInput
   services?: Prisma.BookingServiceUncheckedUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutBookingNestedInput
+}
+
+export type BookingCreateWithoutAcceptedPolicyInput = {
+  id?: string
+  reference: string
+  appointmentAt: Date | string
+  durationMinutes: number
+  priceKes: number
+  status?: $Enums.BookingStatus
+  paymentStatus?: $Enums.PaymentStatus
+  notes?: string | null
+  source?: $Enums.BookingSource
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  customer: Prisma.CustomerCreateNestedOneWithoutBookingsInput
+  approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedBookingsInput
+  statusHistory?: Prisma.BookingStatusHistoryCreateNestedManyWithoutBookingInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutBookingInput
+  refunds?: Prisma.RefundCreateNestedManyWithoutBookingInput
+  services?: Prisma.BookingServiceCreateNestedManyWithoutBookingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutBookingInput
+  calendarEntries?: Prisma.CalendarEntryCreateNestedManyWithoutBookingInput
+}
+
+export type BookingUncheckedCreateWithoutAcceptedPolicyInput = {
+  id?: string
+  reference: string
+  customerId: string
+  approvedById?: string | null
+  appointmentAt: Date | string
+  durationMinutes: number
+  priceKes: number
+  status?: $Enums.BookingStatus
+  paymentStatus?: $Enums.PaymentStatus
+  notes?: string | null
+  source?: $Enums.BookingSource
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  statusHistory?: Prisma.BookingStatusHistoryUncheckedCreateNestedManyWithoutBookingInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
+  refunds?: Prisma.RefundUncheckedCreateNestedManyWithoutBookingInput
+  services?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutBookingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutBookingInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedCreateNestedManyWithoutBookingInput
+}
+
+export type BookingCreateOrConnectWithoutAcceptedPolicyInput = {
+  where: Prisma.BookingWhereUniqueInput
+  create: Prisma.XOR<Prisma.BookingCreateWithoutAcceptedPolicyInput, Prisma.BookingUncheckedCreateWithoutAcceptedPolicyInput>
+}
+
+export type BookingUpsertWithoutAcceptedPolicyInput = {
+  update: Prisma.XOR<Prisma.BookingUpdateWithoutAcceptedPolicyInput, Prisma.BookingUncheckedUpdateWithoutAcceptedPolicyInput>
+  create: Prisma.XOR<Prisma.BookingCreateWithoutAcceptedPolicyInput, Prisma.BookingUncheckedCreateWithoutAcceptedPolicyInput>
+  where?: Prisma.BookingWhereInput
+}
+
+export type BookingUpdateToOneWithWhereWithoutAcceptedPolicyInput = {
+  where?: Prisma.BookingWhereInput
+  data: Prisma.XOR<Prisma.BookingUpdateWithoutAcceptedPolicyInput, Prisma.BookingUncheckedUpdateWithoutAcceptedPolicyInput>
+}
+
+export type BookingUpdateWithoutAcceptedPolicyInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  reference?: Prisma.StringFieldUpdateOperationsInput | string
+  appointmentAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  priceKes?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  customer?: Prisma.CustomerUpdateOneRequiredWithoutBookingsNestedInput
+  approvedBy?: Prisma.UserUpdateOneWithoutApprovedBookingsNestedInput
+  statusHistory?: Prisma.BookingStatusHistoryUpdateManyWithoutBookingNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutBookingNestedInput
+  refunds?: Prisma.RefundUpdateManyWithoutBookingNestedInput
+  services?: Prisma.BookingServiceUpdateManyWithoutBookingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutBookingNestedInput
+  calendarEntries?: Prisma.CalendarEntryUpdateManyWithoutBookingNestedInput
+}
+
+export type BookingUncheckedUpdateWithoutAcceptedPolicyInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  reference?: Prisma.StringFieldUpdateOperationsInput | string
+  customerId?: Prisma.StringFieldUpdateOperationsInput | string
+  approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  appointmentAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  priceKes?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusHistory?: Prisma.BookingStatusHistoryUncheckedUpdateManyWithoutBookingNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
+  refunds?: Prisma.RefundUncheckedUpdateManyWithoutBookingNestedInput
+  services?: Prisma.BookingServiceUncheckedUpdateManyWithoutBookingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutBookingNestedInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedUpdateManyWithoutBookingNestedInput
+}
+
+export type BookingCreateWithoutPaymentsInput = {
+  id?: string
+  reference: string
+  appointmentAt: Date | string
+  durationMinutes: number
+  priceKes: number
+  status?: $Enums.BookingStatus
+  paymentStatus?: $Enums.PaymentStatus
+  notes?: string | null
+  source?: $Enums.BookingSource
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  customer: Prisma.CustomerCreateNestedOneWithoutBookingsInput
+  approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedBookingsInput
+  statusHistory?: Prisma.BookingStatusHistoryCreateNestedManyWithoutBookingInput
+  refunds?: Prisma.RefundCreateNestedManyWithoutBookingInput
+  acceptedPolicy?: Prisma.AcceptedPolicyCreateNestedOneWithoutBookingInput
+  services?: Prisma.BookingServiceCreateNestedManyWithoutBookingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutBookingInput
+  calendarEntries?: Prisma.CalendarEntryCreateNestedManyWithoutBookingInput
+}
+
+export type BookingUncheckedCreateWithoutPaymentsInput = {
+  id?: string
+  reference: string
+  customerId: string
+  approvedById?: string | null
+  appointmentAt: Date | string
+  durationMinutes: number
+  priceKes: number
+  status?: $Enums.BookingStatus
+  paymentStatus?: $Enums.PaymentStatus
+  notes?: string | null
+  source?: $Enums.BookingSource
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  statusHistory?: Prisma.BookingStatusHistoryUncheckedCreateNestedManyWithoutBookingInput
+  refunds?: Prisma.RefundUncheckedCreateNestedManyWithoutBookingInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUncheckedCreateNestedOneWithoutBookingInput
+  services?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutBookingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutBookingInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedCreateNestedManyWithoutBookingInput
+}
+
+export type BookingCreateOrConnectWithoutPaymentsInput = {
+  where: Prisma.BookingWhereUniqueInput
+  create: Prisma.XOR<Prisma.BookingCreateWithoutPaymentsInput, Prisma.BookingUncheckedCreateWithoutPaymentsInput>
+}
+
+export type BookingUpsertWithoutPaymentsInput = {
+  update: Prisma.XOR<Prisma.BookingUpdateWithoutPaymentsInput, Prisma.BookingUncheckedUpdateWithoutPaymentsInput>
+  create: Prisma.XOR<Prisma.BookingCreateWithoutPaymentsInput, Prisma.BookingUncheckedCreateWithoutPaymentsInput>
+  where?: Prisma.BookingWhereInput
+}
+
+export type BookingUpdateToOneWithWhereWithoutPaymentsInput = {
+  where?: Prisma.BookingWhereInput
+  data: Prisma.XOR<Prisma.BookingUpdateWithoutPaymentsInput, Prisma.BookingUncheckedUpdateWithoutPaymentsInput>
+}
+
+export type BookingUpdateWithoutPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  reference?: Prisma.StringFieldUpdateOperationsInput | string
+  appointmentAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  priceKes?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  customer?: Prisma.CustomerUpdateOneRequiredWithoutBookingsNestedInput
+  approvedBy?: Prisma.UserUpdateOneWithoutApprovedBookingsNestedInput
+  statusHistory?: Prisma.BookingStatusHistoryUpdateManyWithoutBookingNestedInput
+  refunds?: Prisma.RefundUpdateManyWithoutBookingNestedInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUpdateOneWithoutBookingNestedInput
+  services?: Prisma.BookingServiceUpdateManyWithoutBookingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutBookingNestedInput
+  calendarEntries?: Prisma.CalendarEntryUpdateManyWithoutBookingNestedInput
+}
+
+export type BookingUncheckedUpdateWithoutPaymentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  reference?: Prisma.StringFieldUpdateOperationsInput | string
+  customerId?: Prisma.StringFieldUpdateOperationsInput | string
+  approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  appointmentAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  priceKes?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusHistory?: Prisma.BookingStatusHistoryUncheckedUpdateManyWithoutBookingNestedInput
+  refunds?: Prisma.RefundUncheckedUpdateManyWithoutBookingNestedInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUncheckedUpdateOneWithoutBookingNestedInput
+  services?: Prisma.BookingServiceUncheckedUpdateManyWithoutBookingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutBookingNestedInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedUpdateManyWithoutBookingNestedInput
+}
+
+export type BookingCreateWithoutRefundsInput = {
+  id?: string
+  reference: string
+  appointmentAt: Date | string
+  durationMinutes: number
+  priceKes: number
+  status?: $Enums.BookingStatus
+  paymentStatus?: $Enums.PaymentStatus
+  notes?: string | null
+  source?: $Enums.BookingSource
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  customer: Prisma.CustomerCreateNestedOneWithoutBookingsInput
+  approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedBookingsInput
+  statusHistory?: Prisma.BookingStatusHistoryCreateNestedManyWithoutBookingInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutBookingInput
+  acceptedPolicy?: Prisma.AcceptedPolicyCreateNestedOneWithoutBookingInput
+  services?: Prisma.BookingServiceCreateNestedManyWithoutBookingInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutBookingInput
+  calendarEntries?: Prisma.CalendarEntryCreateNestedManyWithoutBookingInput
+}
+
+export type BookingUncheckedCreateWithoutRefundsInput = {
+  id?: string
+  reference: string
+  customerId: string
+  approvedById?: string | null
+  appointmentAt: Date | string
+  durationMinutes: number
+  priceKes: number
+  status?: $Enums.BookingStatus
+  paymentStatus?: $Enums.PaymentStatus
+  notes?: string | null
+  source?: $Enums.BookingSource
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  statusHistory?: Prisma.BookingStatusHistoryUncheckedCreateNestedManyWithoutBookingInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUncheckedCreateNestedOneWithoutBookingInput
+  services?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutBookingInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutBookingInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedCreateNestedManyWithoutBookingInput
+}
+
+export type BookingCreateOrConnectWithoutRefundsInput = {
+  where: Prisma.BookingWhereUniqueInput
+  create: Prisma.XOR<Prisma.BookingCreateWithoutRefundsInput, Prisma.BookingUncheckedCreateWithoutRefundsInput>
+}
+
+export type BookingUpsertWithoutRefundsInput = {
+  update: Prisma.XOR<Prisma.BookingUpdateWithoutRefundsInput, Prisma.BookingUncheckedUpdateWithoutRefundsInput>
+  create: Prisma.XOR<Prisma.BookingCreateWithoutRefundsInput, Prisma.BookingUncheckedCreateWithoutRefundsInput>
+  where?: Prisma.BookingWhereInput
+}
+
+export type BookingUpdateToOneWithWhereWithoutRefundsInput = {
+  where?: Prisma.BookingWhereInput
+  data: Prisma.XOR<Prisma.BookingUpdateWithoutRefundsInput, Prisma.BookingUncheckedUpdateWithoutRefundsInput>
+}
+
+export type BookingUpdateWithoutRefundsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  reference?: Prisma.StringFieldUpdateOperationsInput | string
+  appointmentAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  priceKes?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  customer?: Prisma.CustomerUpdateOneRequiredWithoutBookingsNestedInput
+  approvedBy?: Prisma.UserUpdateOneWithoutApprovedBookingsNestedInput
+  statusHistory?: Prisma.BookingStatusHistoryUpdateManyWithoutBookingNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutBookingNestedInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUpdateOneWithoutBookingNestedInput
+  services?: Prisma.BookingServiceUpdateManyWithoutBookingNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutBookingNestedInput
+  calendarEntries?: Prisma.CalendarEntryUpdateManyWithoutBookingNestedInput
+}
+
+export type BookingUncheckedUpdateWithoutRefundsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  reference?: Prisma.StringFieldUpdateOperationsInput | string
+  customerId?: Prisma.StringFieldUpdateOperationsInput | string
+  approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  appointmentAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  priceKes?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusHistory?: Prisma.BookingStatusHistoryUncheckedUpdateManyWithoutBookingNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUncheckedUpdateOneWithoutBookingNestedInput
+  services?: Prisma.BookingServiceUncheckedUpdateManyWithoutBookingNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutBookingNestedInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingCreateWithoutNotificationsInput = {
@@ -1191,15 +1949,24 @@ export type BookingCreateWithoutNotificationsInput = {
   status?: $Enums.BookingStatus
   paymentStatus?: $Enums.PaymentStatus
   notes?: string | null
+  source?: $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   customer: Prisma.CustomerCreateNestedOneWithoutBookingsInput
   approvedBy?: Prisma.UserCreateNestedOneWithoutApprovedBookingsInput
   statusHistory?: Prisma.BookingStatusHistoryCreateNestedManyWithoutBookingInput
-  payment?: Prisma.PaymentCreateNestedOneWithoutBookingInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutBookingInput
+  refunds?: Prisma.RefundCreateNestedManyWithoutBookingInput
+  acceptedPolicy?: Prisma.AcceptedPolicyCreateNestedOneWithoutBookingInput
   services?: Prisma.BookingServiceCreateNestedManyWithoutBookingInput
+  calendarEntries?: Prisma.CalendarEntryCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateWithoutNotificationsInput = {
@@ -1213,13 +1980,22 @@ export type BookingUncheckedCreateWithoutNotificationsInput = {
   status?: $Enums.BookingStatus
   paymentStatus?: $Enums.PaymentStatus
   notes?: string | null
+  source?: $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   statusHistory?: Prisma.BookingStatusHistoryUncheckedCreateNestedManyWithoutBookingInput
-  payment?: Prisma.PaymentUncheckedCreateNestedOneWithoutBookingInput
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
+  refunds?: Prisma.RefundUncheckedCreateNestedManyWithoutBookingInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUncheckedCreateNestedOneWithoutBookingInput
   services?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutBookingInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingCreateOrConnectWithoutNotificationsInput = {
@@ -1247,15 +2023,24 @@ export type BookingUpdateWithoutNotificationsInput = {
   status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   customer?: Prisma.CustomerUpdateOneRequiredWithoutBookingsNestedInput
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedBookingsNestedInput
   statusHistory?: Prisma.BookingStatusHistoryUpdateManyWithoutBookingNestedInput
-  payment?: Prisma.PaymentUpdateOneWithoutBookingNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutBookingNestedInput
+  refunds?: Prisma.RefundUpdateManyWithoutBookingNestedInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUpdateOneWithoutBookingNestedInput
   services?: Prisma.BookingServiceUpdateManyWithoutBookingNestedInput
+  calendarEntries?: Prisma.CalendarEntryUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateWithoutNotificationsInput = {
@@ -1269,13 +2054,22 @@ export type BookingUncheckedUpdateWithoutNotificationsInput = {
   status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   statusHistory?: Prisma.BookingStatusHistoryUncheckedUpdateManyWithoutBookingNestedInput
-  payment?: Prisma.PaymentUncheckedUpdateOneWithoutBookingNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
+  refunds?: Prisma.RefundUncheckedUpdateManyWithoutBookingNestedInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUncheckedUpdateOneWithoutBookingNestedInput
   services?: Prisma.BookingServiceUncheckedUpdateManyWithoutBookingNestedInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingCreateManyApprovedByInput = {
@@ -1288,7 +2082,13 @@ export type BookingCreateManyApprovedByInput = {
   status?: $Enums.BookingStatus
   paymentStatus?: $Enums.PaymentStatus
   notes?: string | null
+  source?: $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
@@ -1303,15 +2103,24 @@ export type BookingUpdateWithoutApprovedByInput = {
   status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   customer?: Prisma.CustomerUpdateOneRequiredWithoutBookingsNestedInput
   statusHistory?: Prisma.BookingStatusHistoryUpdateManyWithoutBookingNestedInput
-  payment?: Prisma.PaymentUpdateOneWithoutBookingNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutBookingNestedInput
+  refunds?: Prisma.RefundUpdateManyWithoutBookingNestedInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUpdateOneWithoutBookingNestedInput
   services?: Prisma.BookingServiceUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutBookingNestedInput
+  calendarEntries?: Prisma.CalendarEntryUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateWithoutApprovedByInput = {
@@ -1324,14 +2133,23 @@ export type BookingUncheckedUpdateWithoutApprovedByInput = {
   status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   statusHistory?: Prisma.BookingStatusHistoryUncheckedUpdateManyWithoutBookingNestedInput
-  payment?: Prisma.PaymentUncheckedUpdateOneWithoutBookingNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
+  refunds?: Prisma.RefundUncheckedUpdateManyWithoutBookingNestedInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUncheckedUpdateOneWithoutBookingNestedInput
   services?: Prisma.BookingServiceUncheckedUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutBookingNestedInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateManyWithoutApprovedByInput = {
@@ -1344,7 +2162,13 @@ export type BookingUncheckedUpdateManyWithoutApprovedByInput = {
   status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1360,7 +2184,13 @@ export type BookingCreateManyCustomerInput = {
   status?: $Enums.BookingStatus
   paymentStatus?: $Enums.PaymentStatus
   notes?: string | null
+  source?: $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: number
+  holdExpiresAt?: Date | string | null
+  freeCancelUntil?: Date | string | null
+  depositKept?: boolean
+  approvalAlertedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
@@ -1375,15 +2205,24 @@ export type BookingUpdateWithoutCustomerInput = {
   status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   approvedBy?: Prisma.UserUpdateOneWithoutApprovedBookingsNestedInput
   statusHistory?: Prisma.BookingStatusHistoryUpdateManyWithoutBookingNestedInput
-  payment?: Prisma.PaymentUpdateOneWithoutBookingNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutBookingNestedInput
+  refunds?: Prisma.RefundUpdateManyWithoutBookingNestedInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUpdateOneWithoutBookingNestedInput
   services?: Prisma.BookingServiceUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutBookingNestedInput
+  calendarEntries?: Prisma.CalendarEntryUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateWithoutCustomerInput = {
@@ -1396,14 +2235,23 @@ export type BookingUncheckedUpdateWithoutCustomerInput = {
   status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   statusHistory?: Prisma.BookingStatusHistoryUncheckedUpdateManyWithoutBookingNestedInput
-  payment?: Prisma.PaymentUncheckedUpdateOneWithoutBookingNestedInput
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
+  refunds?: Prisma.RefundUncheckedUpdateManyWithoutBookingNestedInput
+  acceptedPolicy?: Prisma.AcceptedPolicyUncheckedUpdateOneWithoutBookingNestedInput
   services?: Prisma.BookingServiceUncheckedUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutBookingNestedInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateManyWithoutCustomerInput = {
@@ -1416,7 +2264,13 @@ export type BookingUncheckedUpdateManyWithoutCustomerInput = {
   status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
   paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  depositKes?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  freeCancelUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositKept?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  approvalAlertedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1429,14 +2283,20 @@ export type BookingUncheckedUpdateManyWithoutCustomerInput = {
 
 export type BookingCountOutputType = {
   statusHistory: number
+  payments: number
+  refunds: number
   services: number
   notifications: number
+  calendarEntries: number
 }
 
 export type BookingCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   statusHistory?: boolean | BookingCountOutputTypeCountStatusHistoryArgs
+  payments?: boolean | BookingCountOutputTypeCountPaymentsArgs
+  refunds?: boolean | BookingCountOutputTypeCountRefundsArgs
   services?: boolean | BookingCountOutputTypeCountServicesArgs
   notifications?: boolean | BookingCountOutputTypeCountNotificationsArgs
+  calendarEntries?: boolean | BookingCountOutputTypeCountCalendarEntriesArgs
 }
 
 /**
@@ -1459,6 +2319,20 @@ export type BookingCountOutputTypeCountStatusHistoryArgs<ExtArgs extends runtime
 /**
  * BookingCountOutputType without action
  */
+export type BookingCountOutputTypeCountPaymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PaymentWhereInput
+}
+
+/**
+ * BookingCountOutputType without action
+ */
+export type BookingCountOutputTypeCountRefundsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RefundWhereInput
+}
+
+/**
+ * BookingCountOutputType without action
+ */
 export type BookingCountOutputTypeCountServicesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.BookingServiceWhereInput
 }
@@ -1468,6 +2342,13 @@ export type BookingCountOutputTypeCountServicesArgs<ExtArgs extends runtime.Type
  */
 export type BookingCountOutputTypeCountNotificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.NotificationWhereInput
+}
+
+/**
+ * BookingCountOutputType without action
+ */
+export type BookingCountOutputTypeCountCalendarEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CalendarEntryWhereInput
 }
 
 
@@ -1482,16 +2363,25 @@ export type BookingSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   status?: boolean
   paymentStatus?: boolean
   notes?: boolean
+  source?: boolean
   metadata?: boolean
+  depositKes?: boolean
+  holdExpiresAt?: boolean
+  freeCancelUntil?: boolean
+  depositKept?: boolean
+  approvalAlertedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   deletedAt?: boolean
   customer?: boolean | Prisma.CustomerDefaultArgs<ExtArgs>
   approvedBy?: boolean | Prisma.Booking$approvedByArgs<ExtArgs>
   statusHistory?: boolean | Prisma.Booking$statusHistoryArgs<ExtArgs>
-  payment?: boolean | Prisma.Booking$paymentArgs<ExtArgs>
+  payments?: boolean | Prisma.Booking$paymentsArgs<ExtArgs>
+  refunds?: boolean | Prisma.Booking$refundsArgs<ExtArgs>
+  acceptedPolicy?: boolean | Prisma.Booking$acceptedPolicyArgs<ExtArgs>
   services?: boolean | Prisma.Booking$servicesArgs<ExtArgs>
   notifications?: boolean | Prisma.Booking$notificationsArgs<ExtArgs>
+  calendarEntries?: boolean | Prisma.Booking$calendarEntriesArgs<ExtArgs>
   _count?: boolean | Prisma.BookingCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["booking"]>
 
@@ -1506,7 +2396,13 @@ export type BookingSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   status?: boolean
   paymentStatus?: boolean
   notes?: boolean
+  source?: boolean
   metadata?: boolean
+  depositKes?: boolean
+  holdExpiresAt?: boolean
+  freeCancelUntil?: boolean
+  depositKept?: boolean
+  approvalAlertedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   deletedAt?: boolean
@@ -1525,7 +2421,13 @@ export type BookingSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   status?: boolean
   paymentStatus?: boolean
   notes?: boolean
+  source?: boolean
   metadata?: boolean
+  depositKes?: boolean
+  holdExpiresAt?: boolean
+  freeCancelUntil?: boolean
+  depositKept?: boolean
+  approvalAlertedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   deletedAt?: boolean
@@ -1544,20 +2446,29 @@ export type BookingSelectScalar = {
   status?: boolean
   paymentStatus?: boolean
   notes?: boolean
+  source?: boolean
   metadata?: boolean
+  depositKes?: boolean
+  holdExpiresAt?: boolean
+  freeCancelUntil?: boolean
+  depositKept?: boolean
+  approvalAlertedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   deletedAt?: boolean
 }
 
-export type BookingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "reference" | "customerId" | "approvedById" | "appointmentAt" | "durationMinutes" | "priceKes" | "status" | "paymentStatus" | "notes" | "metadata" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["booking"]>
+export type BookingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "reference" | "customerId" | "approvedById" | "appointmentAt" | "durationMinutes" | "priceKes" | "status" | "paymentStatus" | "notes" | "source" | "metadata" | "depositKes" | "holdExpiresAt" | "freeCancelUntil" | "depositKept" | "approvalAlertedAt" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["booking"]>
 export type BookingInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   customer?: boolean | Prisma.CustomerDefaultArgs<ExtArgs>
   approvedBy?: boolean | Prisma.Booking$approvedByArgs<ExtArgs>
   statusHistory?: boolean | Prisma.Booking$statusHistoryArgs<ExtArgs>
-  payment?: boolean | Prisma.Booking$paymentArgs<ExtArgs>
+  payments?: boolean | Prisma.Booking$paymentsArgs<ExtArgs>
+  refunds?: boolean | Prisma.Booking$refundsArgs<ExtArgs>
+  acceptedPolicy?: boolean | Prisma.Booking$acceptedPolicyArgs<ExtArgs>
   services?: boolean | Prisma.Booking$servicesArgs<ExtArgs>
   notifications?: boolean | Prisma.Booking$notificationsArgs<ExtArgs>
+  calendarEntries?: boolean | Prisma.Booking$calendarEntriesArgs<ExtArgs>
   _count?: boolean | Prisma.BookingCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type BookingIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1575,9 +2486,12 @@ export type $BookingPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     customer: Prisma.$CustomerPayload<ExtArgs>
     approvedBy: Prisma.$UserPayload<ExtArgs> | null
     statusHistory: Prisma.$BookingStatusHistoryPayload<ExtArgs>[]
-    payment: Prisma.$PaymentPayload<ExtArgs> | null
+    payments: Prisma.$PaymentPayload<ExtArgs>[]
+    refunds: Prisma.$RefundPayload<ExtArgs>[]
+    acceptedPolicy: Prisma.$AcceptedPolicyPayload<ExtArgs> | null
     services: Prisma.$BookingServicePayload<ExtArgs>[]
     notifications: Prisma.$NotificationPayload<ExtArgs>[]
+    calendarEntries: Prisma.$CalendarEntryPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1590,7 +2504,13 @@ export type $BookingPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     status: $Enums.BookingStatus
     paymentStatus: $Enums.PaymentStatus
     notes: string | null
+    source: $Enums.BookingSource
     metadata: runtime.JsonValue | null
+    depositKes: number
+    holdExpiresAt: Date | null
+    freeCancelUntil: Date | null
+    depositKept: boolean
+    approvalAlertedAt: Date | null
     createdAt: Date
     updatedAt: Date
     deletedAt: Date | null
@@ -1991,9 +2911,12 @@ export interface Prisma__BookingClient<T, Null = never, ExtArgs extends runtime.
   customer<T extends Prisma.CustomerDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CustomerDefaultArgs<ExtArgs>>): Prisma.Prisma__CustomerClient<runtime.Types.Result.GetResult<Prisma.$CustomerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   approvedBy<T extends Prisma.Booking$approvedByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Booking$approvedByArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   statusHistory<T extends Prisma.Booking$statusHistoryArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Booking$statusHistoryArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BookingStatusHistoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  payment<T extends Prisma.Booking$paymentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Booking$paymentArgs<ExtArgs>>): Prisma.Prisma__PaymentClient<runtime.Types.Result.GetResult<Prisma.$PaymentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  payments<T extends Prisma.Booking$paymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Booking$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  refunds<T extends Prisma.Booking$refundsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Booking$refundsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RefundPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  acceptedPolicy<T extends Prisma.Booking$acceptedPolicyArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Booking$acceptedPolicyArgs<ExtArgs>>): Prisma.Prisma__AcceptedPolicyClient<runtime.Types.Result.GetResult<Prisma.$AcceptedPolicyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   services<T extends Prisma.Booking$servicesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Booking$servicesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BookingServicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   notifications<T extends Prisma.Booking$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Booking$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  calendarEntries<T extends Prisma.Booking$calendarEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Booking$calendarEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CalendarEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2033,7 +2956,13 @@ export interface BookingFieldRefs {
   readonly status: Prisma.FieldRef<"Booking", 'BookingStatus'>
   readonly paymentStatus: Prisma.FieldRef<"Booking", 'PaymentStatus'>
   readonly notes: Prisma.FieldRef<"Booking", 'String'>
+  readonly source: Prisma.FieldRef<"Booking", 'BookingSource'>
   readonly metadata: Prisma.FieldRef<"Booking", 'Json'>
+  readonly depositKes: Prisma.FieldRef<"Booking", 'Int'>
+  readonly holdExpiresAt: Prisma.FieldRef<"Booking", 'DateTime'>
+  readonly freeCancelUntil: Prisma.FieldRef<"Booking", 'DateTime'>
+  readonly depositKept: Prisma.FieldRef<"Booking", 'Boolean'>
+  readonly approvalAlertedAt: Prisma.FieldRef<"Booking", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Booking", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Booking", 'DateTime'>
   readonly deletedAt: Prisma.FieldRef<"Booking", 'DateTime'>
@@ -2481,9 +3410,9 @@ export type Booking$statusHistoryArgs<ExtArgs extends runtime.Types.Extensions.I
 }
 
 /**
- * Booking.payment
+ * Booking.payments
  */
-export type Booking$paymentArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+export type Booking$paymentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   /**
    * Select specific fields to fetch from the Payment
    */
@@ -2497,6 +3426,54 @@ export type Booking$paymentArgs<ExtArgs extends runtime.Types.Extensions.Interna
    */
   include?: Prisma.PaymentInclude<ExtArgs> | null
   where?: Prisma.PaymentWhereInput
+  orderBy?: Prisma.PaymentOrderByWithRelationInput | Prisma.PaymentOrderByWithRelationInput[]
+  cursor?: Prisma.PaymentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PaymentScalarFieldEnum | Prisma.PaymentScalarFieldEnum[]
+}
+
+/**
+ * Booking.refunds
+ */
+export type Booking$refundsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Refund
+   */
+  select?: Prisma.RefundSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Refund
+   */
+  omit?: Prisma.RefundOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RefundInclude<ExtArgs> | null
+  where?: Prisma.RefundWhereInput
+  orderBy?: Prisma.RefundOrderByWithRelationInput | Prisma.RefundOrderByWithRelationInput[]
+  cursor?: Prisma.RefundWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RefundScalarFieldEnum | Prisma.RefundScalarFieldEnum[]
+}
+
+/**
+ * Booking.acceptedPolicy
+ */
+export type Booking$acceptedPolicyArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AcceptedPolicy
+   */
+  select?: Prisma.AcceptedPolicySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AcceptedPolicy
+   */
+  omit?: Prisma.AcceptedPolicyOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AcceptedPolicyInclude<ExtArgs> | null
+  where?: Prisma.AcceptedPolicyWhereInput
 }
 
 /**
@@ -2545,6 +3522,30 @@ export type Booking$notificationsArgs<ExtArgs extends runtime.Types.Extensions.I
   take?: number
   skip?: number
   distinct?: Prisma.NotificationScalarFieldEnum | Prisma.NotificationScalarFieldEnum[]
+}
+
+/**
+ * Booking.calendarEntries
+ */
+export type Booking$calendarEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CalendarEntry
+   */
+  select?: Prisma.CalendarEntrySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CalendarEntry
+   */
+  omit?: Prisma.CalendarEntryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CalendarEntryInclude<ExtArgs> | null
+  where?: Prisma.CalendarEntryWhereInput
+  orderBy?: Prisma.CalendarEntryOrderByWithRelationInput | Prisma.CalendarEntryOrderByWithRelationInput[]
+  cursor?: Prisma.CalendarEntryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CalendarEntryScalarFieldEnum | Prisma.CalendarEntryScalarFieldEnum[]
 }
 
 /**

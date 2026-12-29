@@ -43,6 +43,7 @@ export type BookingServiceMinAggregateOutputType = {
   bookingId: string | null
   serviceId: string | null
   stylist: string | null
+  technicianId: string | null
   serviceName: string | null
   price: runtime.Decimal | null
   durationMin: number | null
@@ -57,6 +58,7 @@ export type BookingServiceMaxAggregateOutputType = {
   bookingId: string | null
   serviceId: string | null
   stylist: string | null
+  technicianId: string | null
   serviceName: string | null
   price: runtime.Decimal | null
   durationMin: number | null
@@ -71,6 +73,7 @@ export type BookingServiceCountAggregateOutputType = {
   bookingId: number
   serviceId: number
   stylist: number
+  technicianId: number
   metadata: number
   serviceName: number
   price: number
@@ -100,6 +103,7 @@ export type BookingServiceMinAggregateInputType = {
   bookingId?: true
   serviceId?: true
   stylist?: true
+  technicianId?: true
   serviceName?: true
   price?: true
   durationMin?: true
@@ -114,6 +118,7 @@ export type BookingServiceMaxAggregateInputType = {
   bookingId?: true
   serviceId?: true
   stylist?: true
+  technicianId?: true
   serviceName?: true
   price?: true
   durationMin?: true
@@ -128,6 +133,7 @@ export type BookingServiceCountAggregateInputType = {
   bookingId?: true
   serviceId?: true
   stylist?: true
+  technicianId?: true
   metadata?: true
   serviceName?: true
   price?: true
@@ -230,6 +236,7 @@ export type BookingServiceGroupByOutputType = {
   bookingId: string
   serviceId: string
   stylist: string | null
+  technicianId: string | null
   metadata: runtime.JsonValue | null
   serviceName: string
   price: runtime.Decimal
@@ -268,6 +275,7 @@ export type BookingServiceWhereInput = {
   bookingId?: Prisma.StringFilter<"BookingService"> | string
   serviceId?: Prisma.StringFilter<"BookingService"> | string
   stylist?: Prisma.StringNullableFilter<"BookingService"> | string | null
+  technicianId?: Prisma.StringNullableFilter<"BookingService"> | string | null
   metadata?: Prisma.JsonNullableFilter<"BookingService">
   serviceName?: Prisma.StringFilter<"BookingService"> | string
   price?: Prisma.DecimalFilter<"BookingService"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -278,6 +286,7 @@ export type BookingServiceWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"BookingService"> | Date | string
   booking?: Prisma.XOR<Prisma.BookingScalarRelationFilter, Prisma.BookingWhereInput>
   service?: Prisma.XOR<Prisma.NailServiceScalarRelationFilter, Prisma.NailServiceWhereInput>
+  technician?: Prisma.XOR<Prisma.TechnicianNullableScalarRelationFilter, Prisma.TechnicianWhereInput> | null
 }
 
 export type BookingServiceOrderByWithRelationInput = {
@@ -285,6 +294,7 @@ export type BookingServiceOrderByWithRelationInput = {
   bookingId?: Prisma.SortOrder
   serviceId?: Prisma.SortOrder
   stylist?: Prisma.SortOrderInput | Prisma.SortOrder
+  technicianId?: Prisma.SortOrderInput | Prisma.SortOrder
   metadata?: Prisma.SortOrderInput | Prisma.SortOrder
   serviceName?: Prisma.SortOrder
   price?: Prisma.SortOrder
@@ -295,6 +305,7 @@ export type BookingServiceOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   booking?: Prisma.BookingOrderByWithRelationInput
   service?: Prisma.NailServiceOrderByWithRelationInput
+  technician?: Prisma.TechnicianOrderByWithRelationInput
 }
 
 export type BookingServiceWhereUniqueInput = Prisma.AtLeast<{
@@ -305,6 +316,7 @@ export type BookingServiceWhereUniqueInput = Prisma.AtLeast<{
   bookingId?: Prisma.StringFilter<"BookingService"> | string
   serviceId?: Prisma.StringFilter<"BookingService"> | string
   stylist?: Prisma.StringNullableFilter<"BookingService"> | string | null
+  technicianId?: Prisma.StringNullableFilter<"BookingService"> | string | null
   metadata?: Prisma.JsonNullableFilter<"BookingService">
   serviceName?: Prisma.StringFilter<"BookingService"> | string
   price?: Prisma.DecimalFilter<"BookingService"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -315,6 +327,7 @@ export type BookingServiceWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"BookingService"> | Date | string
   booking?: Prisma.XOR<Prisma.BookingScalarRelationFilter, Prisma.BookingWhereInput>
   service?: Prisma.XOR<Prisma.NailServiceScalarRelationFilter, Prisma.NailServiceWhereInput>
+  technician?: Prisma.XOR<Prisma.TechnicianNullableScalarRelationFilter, Prisma.TechnicianWhereInput> | null
 }, "id">
 
 export type BookingServiceOrderByWithAggregationInput = {
@@ -322,6 +335,7 @@ export type BookingServiceOrderByWithAggregationInput = {
   bookingId?: Prisma.SortOrder
   serviceId?: Prisma.SortOrder
   stylist?: Prisma.SortOrderInput | Prisma.SortOrder
+  technicianId?: Prisma.SortOrderInput | Prisma.SortOrder
   metadata?: Prisma.SortOrderInput | Prisma.SortOrder
   serviceName?: Prisma.SortOrder
   price?: Prisma.SortOrder
@@ -345,6 +359,7 @@ export type BookingServiceScalarWhereWithAggregatesInput = {
   bookingId?: Prisma.StringWithAggregatesFilter<"BookingService"> | string
   serviceId?: Prisma.StringWithAggregatesFilter<"BookingService"> | string
   stylist?: Prisma.StringNullableWithAggregatesFilter<"BookingService"> | string | null
+  technicianId?: Prisma.StringNullableWithAggregatesFilter<"BookingService"> | string | null
   metadata?: Prisma.JsonNullableWithAggregatesFilter<"BookingService">
   serviceName?: Prisma.StringWithAggregatesFilter<"BookingService"> | string
   price?: Prisma.DecimalWithAggregatesFilter<"BookingService"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -368,6 +383,7 @@ export type BookingServiceCreateInput = {
   updatedAt?: Date | string
   booking: Prisma.BookingCreateNestedOneWithoutServicesInput
   service: Prisma.NailServiceCreateNestedOneWithoutBookingServicesInput
+  technician?: Prisma.TechnicianCreateNestedOneWithoutBookingServicesInput
 }
 
 export type BookingServiceUncheckedCreateInput = {
@@ -375,6 +391,7 @@ export type BookingServiceUncheckedCreateInput = {
   bookingId: string
   serviceId: string
   stylist?: string | null
+  technicianId?: string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   serviceName: string
   price: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -398,6 +415,7 @@ export type BookingServiceUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   booking?: Prisma.BookingUpdateOneRequiredWithoutServicesNestedInput
   service?: Prisma.NailServiceUpdateOneRequiredWithoutBookingServicesNestedInput
+  technician?: Prisma.TechnicianUpdateOneWithoutBookingServicesNestedInput
 }
 
 export type BookingServiceUncheckedUpdateInput = {
@@ -405,6 +423,7 @@ export type BookingServiceUncheckedUpdateInput = {
   bookingId?: Prisma.StringFieldUpdateOperationsInput | string
   serviceId?: Prisma.StringFieldUpdateOperationsInput | string
   stylist?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  technicianId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   serviceName?: Prisma.StringFieldUpdateOperationsInput | string
   price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -420,6 +439,7 @@ export type BookingServiceCreateManyInput = {
   bookingId: string
   serviceId: string
   stylist?: string | null
+  technicianId?: string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   serviceName: string
   price: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -448,6 +468,7 @@ export type BookingServiceUncheckedUpdateManyInput = {
   bookingId?: Prisma.StringFieldUpdateOperationsInput | string
   serviceId?: Prisma.StringFieldUpdateOperationsInput | string
   stylist?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  technicianId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   serviceName?: Prisma.StringFieldUpdateOperationsInput | string
   price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -473,6 +494,7 @@ export type BookingServiceCountOrderByAggregateInput = {
   bookingId?: Prisma.SortOrder
   serviceId?: Prisma.SortOrder
   stylist?: Prisma.SortOrder
+  technicianId?: Prisma.SortOrder
   metadata?: Prisma.SortOrder
   serviceName?: Prisma.SortOrder
   price?: Prisma.SortOrder
@@ -494,6 +516,7 @@ export type BookingServiceMaxOrderByAggregateInput = {
   bookingId?: Prisma.SortOrder
   serviceId?: Prisma.SortOrder
   stylist?: Prisma.SortOrder
+  technicianId?: Prisma.SortOrder
   serviceName?: Prisma.SortOrder
   price?: Prisma.SortOrder
   durationMin?: Prisma.SortOrder
@@ -508,6 +531,7 @@ export type BookingServiceMinOrderByAggregateInput = {
   bookingId?: Prisma.SortOrder
   serviceId?: Prisma.SortOrder
   stylist?: Prisma.SortOrder
+  technicianId?: Prisma.SortOrder
   serviceName?: Prisma.SortOrder
   price?: Prisma.SortOrder
   durationMin?: Prisma.SortOrder
@@ -562,6 +586,48 @@ export type BookingServiceUncheckedUpdateManyWithoutServiceNestedInput = {
   connect?: Prisma.BookingServiceWhereUniqueInput | Prisma.BookingServiceWhereUniqueInput[]
   update?: Prisma.BookingServiceUpdateWithWhereUniqueWithoutServiceInput | Prisma.BookingServiceUpdateWithWhereUniqueWithoutServiceInput[]
   updateMany?: Prisma.BookingServiceUpdateManyWithWhereWithoutServiceInput | Prisma.BookingServiceUpdateManyWithWhereWithoutServiceInput[]
+  deleteMany?: Prisma.BookingServiceScalarWhereInput | Prisma.BookingServiceScalarWhereInput[]
+}
+
+export type BookingServiceCreateNestedManyWithoutTechnicianInput = {
+  create?: Prisma.XOR<Prisma.BookingServiceCreateWithoutTechnicianInput, Prisma.BookingServiceUncheckedCreateWithoutTechnicianInput> | Prisma.BookingServiceCreateWithoutTechnicianInput[] | Prisma.BookingServiceUncheckedCreateWithoutTechnicianInput[]
+  connectOrCreate?: Prisma.BookingServiceCreateOrConnectWithoutTechnicianInput | Prisma.BookingServiceCreateOrConnectWithoutTechnicianInput[]
+  createMany?: Prisma.BookingServiceCreateManyTechnicianInputEnvelope
+  connect?: Prisma.BookingServiceWhereUniqueInput | Prisma.BookingServiceWhereUniqueInput[]
+}
+
+export type BookingServiceUncheckedCreateNestedManyWithoutTechnicianInput = {
+  create?: Prisma.XOR<Prisma.BookingServiceCreateWithoutTechnicianInput, Prisma.BookingServiceUncheckedCreateWithoutTechnicianInput> | Prisma.BookingServiceCreateWithoutTechnicianInput[] | Prisma.BookingServiceUncheckedCreateWithoutTechnicianInput[]
+  connectOrCreate?: Prisma.BookingServiceCreateOrConnectWithoutTechnicianInput | Prisma.BookingServiceCreateOrConnectWithoutTechnicianInput[]
+  createMany?: Prisma.BookingServiceCreateManyTechnicianInputEnvelope
+  connect?: Prisma.BookingServiceWhereUniqueInput | Prisma.BookingServiceWhereUniqueInput[]
+}
+
+export type BookingServiceUpdateManyWithoutTechnicianNestedInput = {
+  create?: Prisma.XOR<Prisma.BookingServiceCreateWithoutTechnicianInput, Prisma.BookingServiceUncheckedCreateWithoutTechnicianInput> | Prisma.BookingServiceCreateWithoutTechnicianInput[] | Prisma.BookingServiceUncheckedCreateWithoutTechnicianInput[]
+  connectOrCreate?: Prisma.BookingServiceCreateOrConnectWithoutTechnicianInput | Prisma.BookingServiceCreateOrConnectWithoutTechnicianInput[]
+  upsert?: Prisma.BookingServiceUpsertWithWhereUniqueWithoutTechnicianInput | Prisma.BookingServiceUpsertWithWhereUniqueWithoutTechnicianInput[]
+  createMany?: Prisma.BookingServiceCreateManyTechnicianInputEnvelope
+  set?: Prisma.BookingServiceWhereUniqueInput | Prisma.BookingServiceWhereUniqueInput[]
+  disconnect?: Prisma.BookingServiceWhereUniqueInput | Prisma.BookingServiceWhereUniqueInput[]
+  delete?: Prisma.BookingServiceWhereUniqueInput | Prisma.BookingServiceWhereUniqueInput[]
+  connect?: Prisma.BookingServiceWhereUniqueInput | Prisma.BookingServiceWhereUniqueInput[]
+  update?: Prisma.BookingServiceUpdateWithWhereUniqueWithoutTechnicianInput | Prisma.BookingServiceUpdateWithWhereUniqueWithoutTechnicianInput[]
+  updateMany?: Prisma.BookingServiceUpdateManyWithWhereWithoutTechnicianInput | Prisma.BookingServiceUpdateManyWithWhereWithoutTechnicianInput[]
+  deleteMany?: Prisma.BookingServiceScalarWhereInput | Prisma.BookingServiceScalarWhereInput[]
+}
+
+export type BookingServiceUncheckedUpdateManyWithoutTechnicianNestedInput = {
+  create?: Prisma.XOR<Prisma.BookingServiceCreateWithoutTechnicianInput, Prisma.BookingServiceUncheckedCreateWithoutTechnicianInput> | Prisma.BookingServiceCreateWithoutTechnicianInput[] | Prisma.BookingServiceUncheckedCreateWithoutTechnicianInput[]
+  connectOrCreate?: Prisma.BookingServiceCreateOrConnectWithoutTechnicianInput | Prisma.BookingServiceCreateOrConnectWithoutTechnicianInput[]
+  upsert?: Prisma.BookingServiceUpsertWithWhereUniqueWithoutTechnicianInput | Prisma.BookingServiceUpsertWithWhereUniqueWithoutTechnicianInput[]
+  createMany?: Prisma.BookingServiceCreateManyTechnicianInputEnvelope
+  set?: Prisma.BookingServiceWhereUniqueInput | Prisma.BookingServiceWhereUniqueInput[]
+  disconnect?: Prisma.BookingServiceWhereUniqueInput | Prisma.BookingServiceWhereUniqueInput[]
+  delete?: Prisma.BookingServiceWhereUniqueInput | Prisma.BookingServiceWhereUniqueInput[]
+  connect?: Prisma.BookingServiceWhereUniqueInput | Prisma.BookingServiceWhereUniqueInput[]
+  update?: Prisma.BookingServiceUpdateWithWhereUniqueWithoutTechnicianInput | Prisma.BookingServiceUpdateWithWhereUniqueWithoutTechnicianInput[]
+  updateMany?: Prisma.BookingServiceUpdateManyWithWhereWithoutTechnicianInput | Prisma.BookingServiceUpdateManyWithWhereWithoutTechnicianInput[]
   deleteMany?: Prisma.BookingServiceScalarWhereInput | Prisma.BookingServiceScalarWhereInput[]
 }
 
@@ -631,12 +697,14 @@ export type BookingServiceCreateWithoutServiceInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   booking: Prisma.BookingCreateNestedOneWithoutServicesInput
+  technician?: Prisma.TechnicianCreateNestedOneWithoutBookingServicesInput
 }
 
 export type BookingServiceUncheckedCreateWithoutServiceInput = {
   id?: string
   bookingId: string
   stylist?: string | null
+  technicianId?: string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   serviceName: string
   price: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -681,6 +749,7 @@ export type BookingServiceScalarWhereInput = {
   bookingId?: Prisma.StringFilter<"BookingService"> | string
   serviceId?: Prisma.StringFilter<"BookingService"> | string
   stylist?: Prisma.StringNullableFilter<"BookingService"> | string | null
+  technicianId?: Prisma.StringNullableFilter<"BookingService"> | string | null
   metadata?: Prisma.JsonNullableFilter<"BookingService">
   serviceName?: Prisma.StringFilter<"BookingService"> | string
   price?: Prisma.DecimalFilter<"BookingService"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -689,6 +758,62 @@ export type BookingServiceScalarWhereInput = {
   status?: Prisma.EnumServiceStatusFilter<"BookingService"> | $Enums.ServiceStatus
   createdAt?: Prisma.DateTimeFilter<"BookingService"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"BookingService"> | Date | string
+}
+
+export type BookingServiceCreateWithoutTechnicianInput = {
+  id?: string
+  stylist?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  serviceName: string
+  price: runtime.Decimal | runtime.DecimalJsLike | number | string
+  durationMin: number
+  position: number
+  status?: $Enums.ServiceStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  booking: Prisma.BookingCreateNestedOneWithoutServicesInput
+  service: Prisma.NailServiceCreateNestedOneWithoutBookingServicesInput
+}
+
+export type BookingServiceUncheckedCreateWithoutTechnicianInput = {
+  id?: string
+  bookingId: string
+  serviceId: string
+  stylist?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  serviceName: string
+  price: runtime.Decimal | runtime.DecimalJsLike | number | string
+  durationMin: number
+  position: number
+  status?: $Enums.ServiceStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type BookingServiceCreateOrConnectWithoutTechnicianInput = {
+  where: Prisma.BookingServiceWhereUniqueInput
+  create: Prisma.XOR<Prisma.BookingServiceCreateWithoutTechnicianInput, Prisma.BookingServiceUncheckedCreateWithoutTechnicianInput>
+}
+
+export type BookingServiceCreateManyTechnicianInputEnvelope = {
+  data: Prisma.BookingServiceCreateManyTechnicianInput | Prisma.BookingServiceCreateManyTechnicianInput[]
+  skipDuplicates?: boolean
+}
+
+export type BookingServiceUpsertWithWhereUniqueWithoutTechnicianInput = {
+  where: Prisma.BookingServiceWhereUniqueInput
+  update: Prisma.XOR<Prisma.BookingServiceUpdateWithoutTechnicianInput, Prisma.BookingServiceUncheckedUpdateWithoutTechnicianInput>
+  create: Prisma.XOR<Prisma.BookingServiceCreateWithoutTechnicianInput, Prisma.BookingServiceUncheckedCreateWithoutTechnicianInput>
+}
+
+export type BookingServiceUpdateWithWhereUniqueWithoutTechnicianInput = {
+  where: Prisma.BookingServiceWhereUniqueInput
+  data: Prisma.XOR<Prisma.BookingServiceUpdateWithoutTechnicianInput, Prisma.BookingServiceUncheckedUpdateWithoutTechnicianInput>
+}
+
+export type BookingServiceUpdateManyWithWhereWithoutTechnicianInput = {
+  where: Prisma.BookingServiceScalarWhereInput
+  data: Prisma.XOR<Prisma.BookingServiceUpdateManyMutationInput, Prisma.BookingServiceUncheckedUpdateManyWithoutTechnicianInput>
 }
 
 export type BookingServiceCreateWithoutBookingInput = {
@@ -703,12 +828,14 @@ export type BookingServiceCreateWithoutBookingInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   service: Prisma.NailServiceCreateNestedOneWithoutBookingServicesInput
+  technician?: Prisma.TechnicianCreateNestedOneWithoutBookingServicesInput
 }
 
 export type BookingServiceUncheckedCreateWithoutBookingInput = {
   id?: string
   serviceId: string
   stylist?: string | null
+  technicianId?: string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   serviceName: string
   price: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -749,6 +876,7 @@ export type BookingServiceCreateManyServiceInput = {
   id?: string
   bookingId: string
   stylist?: string | null
+  technicianId?: string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   serviceName: string
   price: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -771,12 +899,14 @@ export type BookingServiceUpdateWithoutServiceInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   booking?: Prisma.BookingUpdateOneRequiredWithoutServicesNestedInput
+  technician?: Prisma.TechnicianUpdateOneWithoutBookingServicesNestedInput
 }
 
 export type BookingServiceUncheckedUpdateWithoutServiceInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   bookingId?: Prisma.StringFieldUpdateOperationsInput | string
   stylist?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  technicianId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   serviceName?: Prisma.StringFieldUpdateOperationsInput | string
   price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -790,6 +920,67 @@ export type BookingServiceUncheckedUpdateWithoutServiceInput = {
 export type BookingServiceUncheckedUpdateManyWithoutServiceInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   bookingId?: Prisma.StringFieldUpdateOperationsInput | string
+  stylist?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  technicianId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  serviceName?: Prisma.StringFieldUpdateOperationsInput | string
+  price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  durationMin?: Prisma.IntFieldUpdateOperationsInput | number
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumServiceStatusFieldUpdateOperationsInput | $Enums.ServiceStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type BookingServiceCreateManyTechnicianInput = {
+  id?: string
+  bookingId: string
+  serviceId: string
+  stylist?: string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  serviceName: string
+  price: runtime.Decimal | runtime.DecimalJsLike | number | string
+  durationMin: number
+  position: number
+  status?: $Enums.ServiceStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type BookingServiceUpdateWithoutTechnicianInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  stylist?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  serviceName?: Prisma.StringFieldUpdateOperationsInput | string
+  price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  durationMin?: Prisma.IntFieldUpdateOperationsInput | number
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumServiceStatusFieldUpdateOperationsInput | $Enums.ServiceStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  booking?: Prisma.BookingUpdateOneRequiredWithoutServicesNestedInput
+  service?: Prisma.NailServiceUpdateOneRequiredWithoutBookingServicesNestedInput
+}
+
+export type BookingServiceUncheckedUpdateWithoutTechnicianInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  bookingId?: Prisma.StringFieldUpdateOperationsInput | string
+  serviceId?: Prisma.StringFieldUpdateOperationsInput | string
+  stylist?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  serviceName?: Prisma.StringFieldUpdateOperationsInput | string
+  price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  durationMin?: Prisma.IntFieldUpdateOperationsInput | number
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumServiceStatusFieldUpdateOperationsInput | $Enums.ServiceStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type BookingServiceUncheckedUpdateManyWithoutTechnicianInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  bookingId?: Prisma.StringFieldUpdateOperationsInput | string
+  serviceId?: Prisma.StringFieldUpdateOperationsInput | string
   stylist?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   serviceName?: Prisma.StringFieldUpdateOperationsInput | string
@@ -805,6 +996,7 @@ export type BookingServiceCreateManyBookingInput = {
   id?: string
   serviceId: string
   stylist?: string | null
+  technicianId?: string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   serviceName: string
   price: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -827,12 +1019,14 @@ export type BookingServiceUpdateWithoutBookingInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   service?: Prisma.NailServiceUpdateOneRequiredWithoutBookingServicesNestedInput
+  technician?: Prisma.TechnicianUpdateOneWithoutBookingServicesNestedInput
 }
 
 export type BookingServiceUncheckedUpdateWithoutBookingInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   serviceId?: Prisma.StringFieldUpdateOperationsInput | string
   stylist?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  technicianId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   serviceName?: Prisma.StringFieldUpdateOperationsInput | string
   price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -847,6 +1041,7 @@ export type BookingServiceUncheckedUpdateManyWithoutBookingInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   serviceId?: Prisma.StringFieldUpdateOperationsInput | string
   stylist?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  technicianId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   serviceName?: Prisma.StringFieldUpdateOperationsInput | string
   price?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -864,6 +1059,7 @@ export type BookingServiceSelect<ExtArgs extends runtime.Types.Extensions.Intern
   bookingId?: boolean
   serviceId?: boolean
   stylist?: boolean
+  technicianId?: boolean
   metadata?: boolean
   serviceName?: boolean
   price?: boolean
@@ -874,6 +1070,7 @@ export type BookingServiceSelect<ExtArgs extends runtime.Types.Extensions.Intern
   updatedAt?: boolean
   booking?: boolean | Prisma.BookingDefaultArgs<ExtArgs>
   service?: boolean | Prisma.NailServiceDefaultArgs<ExtArgs>
+  technician?: boolean | Prisma.BookingService$technicianArgs<ExtArgs>
 }, ExtArgs["result"]["bookingService"]>
 
 export type BookingServiceSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -881,6 +1078,7 @@ export type BookingServiceSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   bookingId?: boolean
   serviceId?: boolean
   stylist?: boolean
+  technicianId?: boolean
   metadata?: boolean
   serviceName?: boolean
   price?: boolean
@@ -891,6 +1089,7 @@ export type BookingServiceSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   updatedAt?: boolean
   booking?: boolean | Prisma.BookingDefaultArgs<ExtArgs>
   service?: boolean | Prisma.NailServiceDefaultArgs<ExtArgs>
+  technician?: boolean | Prisma.BookingService$technicianArgs<ExtArgs>
 }, ExtArgs["result"]["bookingService"]>
 
 export type BookingServiceSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -898,6 +1097,7 @@ export type BookingServiceSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   bookingId?: boolean
   serviceId?: boolean
   stylist?: boolean
+  technicianId?: boolean
   metadata?: boolean
   serviceName?: boolean
   price?: boolean
@@ -908,6 +1108,7 @@ export type BookingServiceSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   updatedAt?: boolean
   booking?: boolean | Prisma.BookingDefaultArgs<ExtArgs>
   service?: boolean | Prisma.NailServiceDefaultArgs<ExtArgs>
+  technician?: boolean | Prisma.BookingService$technicianArgs<ExtArgs>
 }, ExtArgs["result"]["bookingService"]>
 
 export type BookingServiceSelectScalar = {
@@ -915,6 +1116,7 @@ export type BookingServiceSelectScalar = {
   bookingId?: boolean
   serviceId?: boolean
   stylist?: boolean
+  technicianId?: boolean
   metadata?: boolean
   serviceName?: boolean
   price?: boolean
@@ -925,18 +1127,21 @@ export type BookingServiceSelectScalar = {
   updatedAt?: boolean
 }
 
-export type BookingServiceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "bookingId" | "serviceId" | "stylist" | "metadata" | "serviceName" | "price" | "durationMin" | "position" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["bookingService"]>
+export type BookingServiceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "bookingId" | "serviceId" | "stylist" | "technicianId" | "metadata" | "serviceName" | "price" | "durationMin" | "position" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["bookingService"]>
 export type BookingServiceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   booking?: boolean | Prisma.BookingDefaultArgs<ExtArgs>
   service?: boolean | Prisma.NailServiceDefaultArgs<ExtArgs>
+  technician?: boolean | Prisma.BookingService$technicianArgs<ExtArgs>
 }
 export type BookingServiceIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   booking?: boolean | Prisma.BookingDefaultArgs<ExtArgs>
   service?: boolean | Prisma.NailServiceDefaultArgs<ExtArgs>
+  technician?: boolean | Prisma.BookingService$technicianArgs<ExtArgs>
 }
 export type BookingServiceIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   booking?: boolean | Prisma.BookingDefaultArgs<ExtArgs>
   service?: boolean | Prisma.NailServiceDefaultArgs<ExtArgs>
+  technician?: boolean | Prisma.BookingService$technicianArgs<ExtArgs>
 }
 
 export type $BookingServicePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -944,12 +1149,14 @@ export type $BookingServicePayload<ExtArgs extends runtime.Types.Extensions.Inte
   objects: {
     booking: Prisma.$BookingPayload<ExtArgs>
     service: Prisma.$NailServicePayload<ExtArgs>
+    technician: Prisma.$TechnicianPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     bookingId: string
     serviceId: string
     stylist: string | null
+    technicianId: string | null
     metadata: runtime.JsonValue | null
     serviceName: string
     price: runtime.Decimal
@@ -1354,6 +1561,7 @@ export interface Prisma__BookingServiceClient<T, Null = never, ExtArgs extends r
   readonly [Symbol.toStringTag]: "PrismaPromise"
   booking<T extends Prisma.BookingDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BookingDefaultArgs<ExtArgs>>): Prisma.Prisma__BookingClient<runtime.Types.Result.GetResult<Prisma.$BookingPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   service<T extends Prisma.NailServiceDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.NailServiceDefaultArgs<ExtArgs>>): Prisma.Prisma__NailServiceClient<runtime.Types.Result.GetResult<Prisma.$NailServicePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  technician<T extends Prisma.BookingService$technicianArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BookingService$technicianArgs<ExtArgs>>): Prisma.Prisma__TechnicianClient<runtime.Types.Result.GetResult<Prisma.$TechnicianPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1387,6 +1595,7 @@ export interface BookingServiceFieldRefs {
   readonly bookingId: Prisma.FieldRef<"BookingService", 'String'>
   readonly serviceId: Prisma.FieldRef<"BookingService", 'String'>
   readonly stylist: Prisma.FieldRef<"BookingService", 'String'>
+  readonly technicianId: Prisma.FieldRef<"BookingService", 'String'>
   readonly metadata: Prisma.FieldRef<"BookingService", 'Json'>
   readonly serviceName: Prisma.FieldRef<"BookingService", 'String'>
   readonly price: Prisma.FieldRef<"BookingService", 'Decimal'>
@@ -1793,6 +2002,25 @@ export type BookingServiceDeleteManyArgs<ExtArgs extends runtime.Types.Extension
    * Limit how many BookingServices to delete.
    */
   limit?: number
+}
+
+/**
+ * BookingService.technician
+ */
+export type BookingService$technicianArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Technician
+   */
+  select?: Prisma.TechnicianSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Technician
+   */
+  omit?: Prisma.TechnicianOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TechnicianInclude<ExtArgs> | null
+  where?: Prisma.TechnicianWhereInput
 }
 
 /**

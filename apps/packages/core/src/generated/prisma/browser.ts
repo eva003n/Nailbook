@@ -33,6 +33,41 @@ export type Customer = Prisma.CustomerModel
  */
 export type NailService = Prisma.NailServiceModel
 /**
+ * Model Technician
+ * 
+ */
+export type Technician = Prisma.TechnicianModel
+/**
+ * Model TechnicianSkill
+ * Services a technician can do.
+ */
+export type TechnicianSkill = Prisma.TechnicianSkillModel
+/**
+ * Model TechnicianWorkingHours
+ * A technician's normal week. All times are Nairobi time, "HH:mm".
+ */
+export type TechnicianWorkingHours = Prisma.TechnicianWorkingHoursModel
+/**
+ * Model TechnicianDayChange
+ * One date that differs from the normal week: other hours, an extra day, or not working.
+ */
+export type TechnicianDayChange = Prisma.TechnicianDayChangeModel
+/**
+ * Model TimeOffRequest
+ * The type and note are private: only the owner and the technician may see them.
+ */
+export type TimeOffRequest = Prisma.TimeOffRequestModel
+/**
+ * Model SalonSettings
+ * The salon's rules. One row. Bookings copy what they need, so a change never alters them.
+ */
+export type SalonSettings = Prisma.SalonSettingsModel
+/**
+ * Model BusinessHours
+ * 
+ */
+export type BusinessHours = Prisma.BusinessHoursModel
+/**
  * Model Booking
  * 
  */
@@ -48,10 +83,28 @@ export type BookingService = Prisma.BookingServiceModel
  */
 export type BookingStatusHistory = Prisma.BookingStatusHistoryModel
 /**
+ * Model CalendarEntry
+ * Every block of a technician's time. The no-overlap rule (an exclusion
+ * constraint) and its triggers live in the migration
+ * `no_double_bookings`, because Prisma cannot describe them.
+ * Never remove them: they are what prevents double bookings.
+ */
+export type CalendarEntry = Prisma.CalendarEntryModel
+/**
+ * Model AcceptedPolicy
+ * The rules a client agreed to, exactly as shown. Only added to, never edited.
+ */
+export type AcceptedPolicy = Prisma.AcceptedPolicyModel
+/**
  * Model Payment
  * 
  */
 export type Payment = Prisma.PaymentModel
+/**
+ * Model Refund
+ * Money to give back. It stays DUE until the owner has paid it.
+ */
+export type Refund = Prisma.RefundModel
 /**
  * Model PaymentTransaction
  * 
@@ -73,27 +126,7 @@ export type NotificationSubscription = Prisma.NotificationSubscriptionModel
  */
 export type PushSubscription = Prisma.PushSubscriptionModel
 /**
- * Model Conversation
- * 
- */
-export type Conversation = Prisma.ConversationModel
-/**
- * Model ConversationSession
- * 
- */
-export type ConversationSession = Prisma.ConversationSessionModel
-/**
- * Model Message
- * 
- */
-export type Message = Prisma.MessageModel
-/**
  * Model AuditLog
  * 
  */
 export type AuditLog = Prisma.AuditLogModel
-/**
- * Model BusinessHours
- * 
- */
-export type BusinessHours = Prisma.BusinessHoursModel

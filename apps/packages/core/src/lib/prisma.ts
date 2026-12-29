@@ -68,6 +68,11 @@ export const  createPrismaClient = (url: string | undefined, env: string = "deve
 }) 
 }
 
+/** The app's client, including its soft-delete extension. */
+export type Database = ReturnType<typeof createPrismaClient>;
+/** The client passed to a `$transaction` callback. */
+export type DatabaseTransaction = Parameters<Parameters<Database["$transaction"]>[0]>[0];
+
 export type { PrismaClient, Prisma
  } from "../generated/prisma/client.js";
 export  {PrismaClientKnownRequestError} from "../generated/prisma/internal/prismaNamespace.js"

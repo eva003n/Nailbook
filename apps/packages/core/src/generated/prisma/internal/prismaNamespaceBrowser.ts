@@ -54,19 +54,25 @@ export const ModelName = {
   User: 'User',
   Customer: 'Customer',
   NailService: 'NailService',
+  Technician: 'Technician',
+  TechnicianSkill: 'TechnicianSkill',
+  TechnicianWorkingHours: 'TechnicianWorkingHours',
+  TechnicianDayChange: 'TechnicianDayChange',
+  TimeOffRequest: 'TimeOffRequest',
+  SalonSettings: 'SalonSettings',
+  BusinessHours: 'BusinessHours',
   Booking: 'Booking',
   BookingService: 'BookingService',
   BookingStatusHistory: 'BookingStatusHistory',
+  CalendarEntry: 'CalendarEntry',
+  AcceptedPolicy: 'AcceptedPolicy',
   Payment: 'Payment',
+  Refund: 'Refund',
   PaymentTransaction: 'PaymentTransaction',
   Notification: 'Notification',
   NotificationSubscription: 'NotificationSubscription',
   PushSubscription: 'PushSubscription',
-  Conversation: 'Conversation',
-  ConversationSession: 'ConversationSession',
-  Message: 'Message',
-  AuditLog: 'AuditLog',
-  BusinessHours: 'BusinessHours'
+  AuditLog: 'AuditLog'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -89,6 +95,8 @@ export const UserScalarFieldEnum = {
   id: 'id',
   email: 'email',
   passwordHash: 'passwordHash',
+  loginLinkHash: 'loginLinkHash',
+  loginLinkExpiresAt: 'loginLinkExpiresAt',
   name: 'name',
   role: 'role',
   isActive: 'isActive',
@@ -135,6 +143,110 @@ export const NailServiceScalarFieldEnum = {
 export type NailServiceScalarFieldEnum = (typeof NailServiceScalarFieldEnum)[keyof typeof NailServiceScalarFieldEnum]
 
 
+export const TechnicianScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  name: 'name',
+  leaveDays: 'leaveDays',
+  isActive: 'isActive',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TechnicianScalarFieldEnum = (typeof TechnicianScalarFieldEnum)[keyof typeof TechnicianScalarFieldEnum]
+
+
+export const TechnicianSkillScalarFieldEnum = {
+  technicianId: 'technicianId',
+  serviceId: 'serviceId'
+} as const
+
+export type TechnicianSkillScalarFieldEnum = (typeof TechnicianSkillScalarFieldEnum)[keyof typeof TechnicianSkillScalarFieldEnum]
+
+
+export const TechnicianWorkingHoursScalarFieldEnum = {
+  id: 'id',
+  technicianId: 'technicianId',
+  dayOfWeek: 'dayOfWeek',
+  startTime: 'startTime',
+  endTime: 'endTime',
+  breakStart: 'breakStart',
+  breakEnd: 'breakEnd',
+  isWorking: 'isWorking'
+} as const
+
+export type TechnicianWorkingHoursScalarFieldEnum = (typeof TechnicianWorkingHoursScalarFieldEnum)[keyof typeof TechnicianWorkingHoursScalarFieldEnum]
+
+
+export const TechnicianDayChangeScalarFieldEnum = {
+  id: 'id',
+  technicianId: 'technicianId',
+  date: 'date',
+  startTime: 'startTime',
+  endTime: 'endTime',
+  breakStart: 'breakStart',
+  breakEnd: 'breakEnd',
+  isWorking: 'isWorking',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TechnicianDayChangeScalarFieldEnum = (typeof TechnicianDayChangeScalarFieldEnum)[keyof typeof TechnicianDayChangeScalarFieldEnum]
+
+
+export const TimeOffRequestScalarFieldEnum = {
+  id: 'id',
+  technicianId: 'technicianId',
+  type: 'type',
+  status: 'status',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  note: 'note',
+  answer: 'answer',
+  answeredById: 'answeredById',
+  answeredAt: 'answeredAt',
+  calendarEntryId: 'calendarEntryId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TimeOffRequestScalarFieldEnum = (typeof TimeOffRequestScalarFieldEnum)[keyof typeof TimeOffRequestScalarFieldEnum]
+
+
+export const SalonSettingsScalarFieldEnum = {
+  id: 'id',
+  depositsEnabled: 'depositsEnabled',
+  depositPercent: 'depositPercent',
+  holdMinutes: 'holdMinutes',
+  freeCancelHours: 'freeCancelHours',
+  minimumNoticeMinutes: 'minimumNoticeMinutes',
+  maxAdvanceDays: 'maxAdvanceDays',
+  cleanUpMinutes: 'cleanUpMinutes',
+  pedicureChairs: 'pedicureChairs',
+  autoApprove: 'autoApprove',
+  leaveDaysPerYear: 'leaveDaysPerYear',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SalonSettingsScalarFieldEnum = (typeof SalonSettingsScalarFieldEnum)[keyof typeof SalonSettingsScalarFieldEnum]
+
+
+export const BusinessHoursScalarFieldEnum = {
+  id: 'id',
+  dayOfWeek: 'dayOfWeek',
+  openTime: 'openTime',
+  closeTime: 'closeTime',
+  isActive: 'isActive',
+  metadata: 'metadata',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BusinessHoursScalarFieldEnum = (typeof BusinessHoursScalarFieldEnum)[keyof typeof BusinessHoursScalarFieldEnum]
+
+
 export const BookingScalarFieldEnum = {
   id: 'id',
   reference: 'reference',
@@ -146,7 +258,13 @@ export const BookingScalarFieldEnum = {
   status: 'status',
   paymentStatus: 'paymentStatus',
   notes: 'notes',
+  source: 'source',
   metadata: 'metadata',
+  depositKes: 'depositKes',
+  holdExpiresAt: 'holdExpiresAt',
+  freeCancelUntil: 'freeCancelUntil',
+  depositKept: 'depositKept',
+  approvalAlertedAt: 'approvalAlertedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   deletedAt: 'deletedAt'
@@ -160,6 +278,7 @@ export const BookingServiceScalarFieldEnum = {
   bookingId: 'bookingId',
   serviceId: 'serviceId',
   stylist: 'stylist',
+  technicianId: 'technicianId',
   metadata: 'metadata',
   serviceName: 'serviceName',
   price: 'price',
@@ -188,9 +307,38 @@ export const BookingStatusHistoryScalarFieldEnum = {
 export type BookingStatusHistoryScalarFieldEnum = (typeof BookingStatusHistoryScalarFieldEnum)[keyof typeof BookingStatusHistoryScalarFieldEnum]
 
 
+export const CalendarEntryScalarFieldEnum = {
+  id: 'id',
+  technicianId: 'technicianId',
+  bookingId: 'bookingId',
+  kind: 'kind',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  busyUntil: 'busyUntil',
+  isActive: 'isActive',
+  note: 'note',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CalendarEntryScalarFieldEnum = (typeof CalendarEntryScalarFieldEnum)[keyof typeof CalendarEntryScalarFieldEnum]
+
+
+export const AcceptedPolicyScalarFieldEnum = {
+  id: 'id',
+  bookingId: 'bookingId',
+  text: 'text',
+  values: 'values',
+  acceptedAt: 'acceptedAt'
+} as const
+
+export type AcceptedPolicyScalarFieldEnum = (typeof AcceptedPolicyScalarFieldEnum)[keyof typeof AcceptedPolicyScalarFieldEnum]
+
+
 export const PaymentScalarFieldEnum = {
   id: 'id',
   bookingId: 'bookingId',
+  kind: 'kind',
   checkoutRequestId: 'checkoutRequestId',
   amountKes: 'amountKes',
   status: 'status',
@@ -205,6 +353,22 @@ export const PaymentScalarFieldEnum = {
 } as const
 
 export type PaymentScalarFieldEnum = (typeof PaymentScalarFieldEnum)[keyof typeof PaymentScalarFieldEnum]
+
+
+export const RefundScalarFieldEnum = {
+  id: 'id',
+  bookingId: 'bookingId',
+  paymentId: 'paymentId',
+  amountKes: 'amountKes',
+  reason: 'reason',
+  status: 'status',
+  paidById: 'paidById',
+  paidAt: 'paidAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RefundScalarFieldEnum = (typeof RefundScalarFieldEnum)[keyof typeof RefundScalarFieldEnum]
 
 
 export const PaymentTransactionScalarFieldEnum = {
@@ -280,50 +444,6 @@ export const PushSubscriptionScalarFieldEnum = {
 export type PushSubscriptionScalarFieldEnum = (typeof PushSubscriptionScalarFieldEnum)[keyof typeof PushSubscriptionScalarFieldEnum]
 
 
-export const ConversationScalarFieldEnum = {
-  id: 'id',
-  phone: 'phone',
-  customerId: 'customerId',
-  status: 'status',
-  metadata: 'metadata',
-  startedAt: 'startedAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type ConversationScalarFieldEnum = (typeof ConversationScalarFieldEnum)[keyof typeof ConversationScalarFieldEnum]
-
-
-export const ConversationSessionScalarFieldEnum = {
-  id: 'id',
-  conversationId: 'conversationId',
-  currentState: 'currentState',
-  context: 'context',
-  metadata: 'metadata',
-  expiresAt: 'expiresAt',
-  createdAt: 'createdAt',
-  lastActivityAt: 'lastActivityAt',
-  bookingId: 'bookingId'
-} as const
-
-export type ConversationSessionScalarFieldEnum = (typeof ConversationSessionScalarFieldEnum)[keyof typeof ConversationSessionScalarFieldEnum]
-
-
-export const MessageScalarFieldEnum = {
-  id: 'id',
-  conversationId: 'conversationId',
-  conversationSessionId: 'conversationSessionId',
-  role: 'role',
-  content: 'content',
-  contentType: 'contentType',
-  fsmState: 'fsmState',
-  intent: 'intent',
-  metadata: 'metadata',
-  createdAt: 'createdAt'
-} as const
-
-export type MessageScalarFieldEnum = (typeof MessageScalarFieldEnum)[keyof typeof MessageScalarFieldEnum]
-
-
 export const AuditLogScalarFieldEnum = {
   id: 'id',
   entityType: 'entityType',
@@ -338,20 +458,6 @@ export const AuditLogScalarFieldEnum = {
 } as const
 
 export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
-
-
-export const BusinessHoursScalarFieldEnum = {
-  id: 'id',
-  dayOfWeek: 'dayOfWeek',
-  openTime: 'openTime',
-  closeTime: 'closeTime',
-  isActive: 'isActive',
-  metadata: 'metadata',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type BusinessHoursScalarFieldEnum = (typeof BusinessHoursScalarFieldEnum)[keyof typeof BusinessHoursScalarFieldEnum]
 
 
 export const SortOrder = {

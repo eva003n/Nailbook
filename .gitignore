@@ -10,6 +10,5 @@
 /**/**/logs
 /**/**/coverage
 /**/**/*.tsbuildinfo
-notes.txt
+**/*.txt
 **/test-results
-**/migrations

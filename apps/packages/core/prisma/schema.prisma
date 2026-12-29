@@ -1,5 +1,5 @@
 // Nailbook - Prisma Schema
-// Based on DATABASE_DESIGN.md
+// Based on DATABASE_DESIGN.md. Grouped by topic, each enum above the models that use it.
 
 generator client {
   provider = "prisma-client"
@@ -11,13 +11,246 @@ datasource db {
 }
 
 // ============================================
-// Enums
+// People and logins
 // ============================================
 
 enum UserRole {
   OWNER
-  STAFF
+  STAFF // a technician
+  RECEPTIONIST
 }
+
+model User {
+  id                 String    @id @default(uuid())
+  email              String    @unique
+  passwordHash       String?   @map("password_hash") // empty until they choose one
+  loginLinkHash      String?   @unique @map("login_link_hash") // SHA-256 of a one-time link
+  loginLinkExpiresAt DateTime? @map("login_link_expires_at")
+  name               String
+  role               UserRole  @default(STAFF)
+  isActive           Boolean   @default(true) @map("is_active")
+  metadata           Json?     @default("{}")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  approvedBookings  Booking[]          @relation("approvedBy")
+  auditLogs         AuditLog[]         @relation("Actor")
+  pushSubscriptions PushSubscription[]
+  technician        Technician?
+  timeOffAnswers    TimeOffRequest[]   @relation("timeOffAnsweredBy")
+  refundsPaid       Refund[]           @relation("refundPaidBy")
+
+  @@map("users")
+}
+
+// ============================================
+// Clients
+// ============================================
+
+model Customer {
+  id           String    @id @default(uuid())
+  phone        String    @unique
+  name         String
+  email        String?
+  consentGiven Boolean   @default(false) @map("consent_given")
+  consentAt    DateTime? @map("consent_at")
+  metadata     Json?     @default("{}")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  bookings Booking[]
+
+  @@map("customers")
+}
+
+// ============================================
+// Services
+// ============================================
+
+enum ServiceCategory {
+  MANICURE // Natural nail care
+  PEDICURE // Foot and toenail care
+  ENHANCEMENTS // Overlays,gel overlays, acrylic overlays, BIAB, hard gel,
+  NAIL_ART // Designs, rhinestones, chrome, hand painting, etc
+  EXTENSIONS // tips, sculpted acrylics, Gel-X, soft gel extensions
+  REMOVAL // Removing existing products.
+  REPAIR // Fixing broken or damaged nails
+  TREATMENT // Nail health treatments, paraffin wax, strengthening treatments, cuticle therapy
+}
+
+model NailService {
+  id              String          @id @default(uuid())
+  name            String
+  description     String?
+  durationMinutes Int             @map("duration_minutes")
+  priceKes        Int             @map("price_kes")
+  category        ServiceCategory
+  metadata        Json?           @default("{}")
+  isActive        Boolean         @default(true) @map("is_active")
+  sortOrder       Int             @default(0) @map("sort_order")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+  deletedAt       DateTime?       @map("deleted_at")
+
+  bookingServices  BookingService[]
+  technicianSkills TechnicianSkill[]
+
+  @@map("nail_services")
+}
+
+// ============================================
+// Technicians and opening hours
+// ============================================
+
+model Technician {
+  id        String   @id @default(uuid())
+  userId    String?  @unique @map("user_id") // set when the technician can log in
+  name      String
+  leaveDays Int?     @map("leave_days") // working days a year; empty means the salon's usual number
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user            User?                    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  skills          TechnicianSkill[]
+  workingHours    TechnicianWorkingHours[]
+  dayChanges      TechnicianDayChange[]
+  timeOffRequests TimeOffRequest[]
+  calendarEntries CalendarEntry[]
+  bookingServices BookingService[]
+
+  @@map("technicians")
+}
+
+/// Services a technician can do.
+model TechnicianSkill {
+  technicianId String @map("technician_id")
+  serviceId    String @map("service_id")
+
+  technician Technician  @relation(fields: [technicianId], references: [id], onDelete: Cascade)
+  service    NailService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([technicianId, serviceId])
+  @@index([serviceId])
+  @@map("technician_skills")
+}
+
+/// A technician's normal week. All times are Nairobi time, "HH:mm".
+model TechnicianWorkingHours {
+  id           String  @id @default(uuid())
+  technicianId String  @map("technician_id")
+  dayOfWeek    Int     @map("day_of_week") // 0=Sunday, 6=Saturday
+  startTime    String  @map("start_time")
+  endTime      String  @map("end_time")
+  breakStart   String? @map("break_start")
+  breakEnd     String? @map("break_end")
+  isWorking    Boolean @default(true) @map("is_working")
+
+  technician Technician @relation(fields: [technicianId], references: [id], onDelete: Cascade)
+
+  @@unique([technicianId, dayOfWeek])
+  @@map("technician_working_hours")
+}
+
+/// One date that differs from the normal week: other hours, an extra day, or not working.
+model TechnicianDayChange {
+  id           String   @id @default(uuid())
+  technicianId String   @map("technician_id")
+  date         String // "YYYY-MM-DD", Nairobi
+  startTime    String   @map("start_time")
+  endTime      String   @map("end_time")
+  breakStart   String?  @map("break_start")
+  breakEnd     String?  @map("break_end")
+  isWorking    Boolean  @map("is_working")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  technician Technician @relation(fields: [technicianId], references: [id], onDelete: Cascade)
+
+  @@unique([technicianId, date])
+  @@map("technician_day_changes")
+}
+
+enum TimeOffType {
+  LEAVE
+  SICK
+  OTHER
+}
+
+enum TimeOffStatus {
+  WAITING // doesn't block the calendar, because it may be refused
+  APPROVED
+  REFUSED
+  WITHDRAWN
+}
+
+/// The type and note are private: only the owner and the technician may see them.
+model TimeOffRequest {
+  id              String        @id @default(uuid())
+  technicianId    String        @map("technician_id")
+  type            TimeOffType   @default(OTHER)
+  status          TimeOffStatus @default(WAITING)
+  startsAt        DateTime      @map("starts_at")
+  endsAt          DateTime      @map("ends_at")
+  note            String?
+  answer          String? // why it was refused
+  answeredById    String?       @map("answered_by_id")
+  answeredAt      DateTime?     @map("answered_at")
+  calendarEntryId String?       @unique @map("calendar_entry_id") // set once approved
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  technician    Technician     @relation(fields: [technicianId], references: [id], onDelete: Cascade)
+  answeredBy    User?          @relation("timeOffAnsweredBy", fields: [answeredById], references: [id])
+  calendarEntry CalendarEntry? @relation(fields: [calendarEntryId], references: [id])
+
+  @@index([technicianId, startsAt])
+  @@index([status])
+  @@map("time_off_requests")
+}
+
+/// The salon's rules. One row. Bookings copy what they need, so a change never alters them.
+model SalonSettings {
+  id                   String   @id @default("salon")
+  depositsEnabled      Boolean  @default(false) @map("deposits_enabled")
+  depositPercent       Int      @default(50) @map("deposit_percent")
+  holdMinutes          Int      @default(15) @map("hold_minutes")
+  freeCancelHours      Int      @default(24) @map("free_cancel_hours")
+  minimumNoticeMinutes Int      @default(120) @map("minimum_notice_minutes") // website only
+  maxAdvanceDays       Int      @default(30) @map("max_advance_days") // website only
+  cleanUpMinutes       Int      @default(15) @map("clean_up_minutes")
+  pedicureChairs       Int?     @map("pedicure_chairs") // empty means not counted
+  autoApprove          Boolean  @default(false) @map("auto_approve")
+  leaveDaysPerYear     Int      @default(21) @map("leave_days_per_year")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  @@map("salon_settings")
+}
+
+model BusinessHours {
+  id        String  @id @default(uuid())
+  dayOfWeek Int     @map("day_of_week") // 0=Sunday, 6=Saturday
+  openTime  String  @map("open_time") // "07:00", Nairobi time
+  closeTime String  @map("close_time") // "19:00"
+  isActive  Boolean @default(true) @map("is_active")
+  metadata  Json?   @default("{}")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([dayOfWeek])
+  @@map("business_hours")
+}
+
+// ============================================
+// Bookings and the calendar
+// ============================================
 
 enum BookingStatus {
   PENDING
@@ -28,162 +261,24 @@ enum BookingStatus {
   NO_SHOW
 }
 
+enum BookingSource {
+  WEBSITE
+  STAFF
+}
+
 enum ServiceStatus {
   PENDING
   IN_PROGRESS
   COMPLETED
   CANCELLED
 }
-enum PaymentStatus {
-  PENDING
-  SUCCESS
-  FAILED
-  CANCELLED
-  EXPIRED
-  REFUNDED
-  RECONCILING   // transient: callback received, side effects not yet committed
 
-}
-
-enum NotificationType {
-  BOOKING_CREATED
-  BOOKING_PENDING_CONFIRMATION
-  BOOKING_CONFIRMED
-  BOOKING_REJECTED
-  BOOKING_CANCELLED
-  BOOKING_RESCHEDULED
-  BOOKING_COMPLETED
-  BOOKING_NO_SHOW
-
-  APPOINTMENT_REMINDER // 24h or 1h
-
-  PAYMENT_REQUEST
-  PAYMENT_RECEIVED
-  PAYMENT_REFUNDED
-  PAYMENT_SUCCESS
-  PAYMENT_FAILED
-  PAYMENT_EXPIRED
-  REVIEW_RECEIPT
-  
-  FEEDBACK_REQUEST
-  REVIEW_REQUEST
-}
-
-enum NotificationChannel {
-  WHATSAPP // client
-  EMAIL // client admin or staff
-  PUSH // admin or staff
-}
-
-enum NotificationStatus {
-  SCHEDULED // time based notification
-  PENDING
-  QUEUED
-  PROCESSING // worker processing it
-  SENT // provider accepted it
-  DELIVERED // whatsapp only
-  READ  // whatsapp only
-  FAILED // // exhausted retries
-  DEAD_LETTER // after all retries exhausted, moved to DLQ
-  CANCELLED // cancelled before sending
-}
-
-enum NotificationRecipient {
-  OWNER
-  STAFF
-  CLIENT
-}
-
-enum ServiceCategory {
-  MANICURE // Natural nail care
-  PEDICURE // Foot and toenail care
-  ENHANCEMENTS // Overlays,gel overlays, acrylic overlays, BIAB, hard gel,
-  NAIL_ART // Designs, rhinestones, chrome, hand painting, etc
-  EXTENSIONS // tips, sculpted acrylics, Gel-X, soft gel extensions
-  REMOVAL // Removing existing products.
-  REPAIR  // Fixing broken or damaged nails
-  TREATMENT // Nail health treatments, paraffin wax, strengthening treatments, cuticle therapy
-}
-
-enum MessageRole {
-  USER
-  BOT
-  SYSTEM
-}
-
-enum Channel {
-  WHATSAPP
-  WEB
-}
-
-enum ConversationStatus {
-  ACTIVE
-  IDLE
-  CLOSED
-}
-// ============================================
-// Models
-// ============================================
-
-model User {
-  id           String    @id @default(uuid())
-  email        String    @unique
-  passwordHash String    @map("password_hash")
-  name         String
-  role         UserRole  @default(STAFF)
-  isActive     Boolean   @default(true) @map("is_active")
-  metadata    Json?          @default("{}")    
-
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
-  deletedAt    DateTime? @map("deleted_at")
-
-  approvedBookings Booking[]  @relation("approvedBy")
-  auditLogs        AuditLog[] @relation("Actor")
-  notifications      Notification[] @relation("notificationRecipient")
-  notificationSubscriptions NotificationSubscription[] @relation("subscriber")
-  pushSubscriptions PushSubscription[]
-
-
-  @@map("users")
-}
-
-model Customer {
-  id           String    @id @default(uuid())
-  phone        String    @unique
-  name         String
-  email        String?
-  consentGiven Boolean   @default(false) @map("consent_given")
-  consentAt    DateTime? @map("consent_at")
-  metadata    Json?          @default("{}")    
-
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
-  deletedAt    DateTime? @map("deleted_at")
-
-  bookings     Booking[]
-  conversations Conversation[]
-
-  @@map("customers")
-}
-
-model NailService {
-  id              String    @id @default(uuid())
-  name            String
-  description     String?
-  durationMinutes Int       @map("duration_minutes")
-  priceKes        Int       @map("price_kes")
-  category        ServiceCategory
-  metadata        Json?     @default("{}")    
-  isActive        Boolean   @default(true) @map("is_active")
-  sortOrder       Int       @default(0) @map("sort_order")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
-  deletedAt       DateTime? @map("deleted_at")
-
-  bookingServices BookingService[]
-
-  @@map("nail_services")
+enum CalendarEntryKind {
+  BOOKING
+  WALK_IN
+  BREAK
+  TIME_OFF
+  CLOSURE
 }
 
 model Booking {
@@ -197,54 +292,68 @@ model Booking {
   status          BookingStatus @default(PENDING)
   paymentStatus   PaymentStatus @default(PENDING) @map("payment_status")
   notes           String?
-  metadata        Json?          @default("{}")    
-  createdAt       DateTime      @default(now()) @map("created_at")
-  updatedAt       DateTime      @updatedAt @map("updated_at")
-  deletedAt       DateTime?     @map("deleted_at")
+  source          BookingSource @default(STAFF)
+  metadata        Json?         @default("{}")
 
-  customer        Customer      @relation(fields: [customerId], references: [id])
-  approvedBy      User?         @relation("approvedBy", fields: [approvedById], references: [id])
-  
+  // Copied from the salon's rules when the client booked
+  depositKes        Int       @default(0) @map("deposit_kes") // 0 means no deposit was asked for
+  holdExpiresAt     DateTime? @map("hold_expires_at") // empty once the deposit is paid
+  freeCancelUntil   DateTime? @map("free_cancel_until")
+  depositKept       Boolean   @default(false) @map("deposit_kept")
+  approvalAlertedAt DateTime? @map("approval_alerted_at")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  customer   Customer @relation(fields: [customerId], references: [id])
+  approvedBy User?    @relation("approvedBy", fields: [approvedById], references: [id])
+
   statusHistory   BookingStatusHistory[]
-  payment         Payment?
+  payments        Payment[]
+  refunds         Refund[]
+  acceptedPolicy  AcceptedPolicy?
   services        BookingService[]
   notifications   Notification[]
-
+  calendarEntries CalendarEntry[]
 
   @@index([customerId])
   @@index([appointmentAt])
   @@index([status])
   @@index([paymentStatus])
+  @@index([holdExpiresAt])
   @@index([deletedAt])
   @@map("bookings")
 }
 
 model BookingService {
-  id          String   @id @default(uuid())
-  bookingId   String   @map("booking_id")
-  serviceId   String   @map("service_id")
-  stylist     String?
-  metadata    Json?    @default("{}")    
+  id           String  @id @default(uuid())
+  bookingId    String  @map("booking_id")
+  serviceId    String  @map("service_id")
+  stylist      String? // legacy free text; technicianId replaces it
+  technicianId String? @map("technician_id")
+  metadata     Json?   @default("{}")
 
   // Snapshotted fields — capture price/duration AT TIME OF BOOKING
-  serviceName String   @map("service_name") // in case service gets renamed/removed later
-  price       Decimal  @db.Decimal(10, 2)  // KES amount at booking time, not live-referenced
-  durationMin Int      @map("duration_min")// duration at booking time, for slot calculation
+  serviceName String  @map("service_name") // in case service gets renamed/removed later
+  price       Decimal @db.Decimal(10, 2) // KES amount at booking time, not live-referenced
+  durationMin Int     @map("duration_min") // duration at booking time, for slot calculation
 
   // Ordering, since a customer picks multiple services in sequence
-  position    Int      // 0, 1, 2... determines order services are performed
+  position Int // 0, 1, 2... determines order services are performed
   // Per-service status tracking (useful if staff mark each service done independently)
-  status      ServiceStatus @default(PENDING) // PENDING, IN_PROGRESS, COMPLETED, CANCELLED
+  status   ServiceStatus @default(PENDING) // PENDING, IN_PROGRESS, COMPLETED, CANCELLED
 
-  booking     Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  service     NailService  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  booking    Booking     @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  service    NailService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  technician Technician? @relation(fields: [technicianId], references: [id])
 
-
-  createdAt   DateTime     @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@index([bookingId])
   @@index([serviceId])
+  @@index([technicianId])
   @@map("booking_services")
 }
 
@@ -256,7 +365,7 @@ model BookingStatusHistory {
   actorType  String         @map("actor_type")
   actorId    String?        @map("actor_id")
   reason     String?
-  metadata    Json?          @default("{}")    
+  metadata   Json?          @default("{}")
   createdAt  DateTime       @default(now()) @map("created_at")
 
   booking Booking @relation(fields: [bookingId], references: [id])
@@ -265,43 +374,133 @@ model BookingStatusHistory {
   @@map("booking_status_history")
 }
 
+/// Every block of a technician's time. The no-overlap rule (an exclusion
+/// constraint) and its triggers live in the migration
+/// `no_double_bookings`, because Prisma cannot describe them.
+/// Never remove them: they are what prevents double bookings.
+model CalendarEntry {
+  id           String            @id @default(uuid())
+  technicianId String            @map("technician_id")
+  bookingId    String?           @map("booking_id")
+  kind         CalendarEntryKind @default(BOOKING)
+  startsAt     DateTime          @map("starts_at")
+  endsAt       DateTime          @map("ends_at")
+  busyUntil    DateTime          @map("busy_until") // endsAt plus clean-up time
+  isActive     Boolean           @default(true) @map("is_active")
+  note         String?
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+
+  technician Technician      @relation(fields: [technicianId], references: [id])
+  booking    Booking?        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  timeOff    TimeOffRequest?
+
+  @@index([technicianId, startsAt])
+  @@index([bookingId])
+  @@map("calendar_entries")
+}
+
+/// The rules a client agreed to, exactly as shown. Only added to, never edited.
+model AcceptedPolicy {
+  id         String   @id @default(uuid())
+  bookingId  String   @unique @map("booking_id")
+  text       String
+  values     Json // the numbers behind the text
+  acceptedAt DateTime @default(now()) @map("accepted_at")
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@map("accepted_policies")
+}
+
+// ============================================
+// Payments
+// ============================================
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  CANCELLED
+  EXPIRED
+  REFUNDED
+  IN_REVIEW // money received, but something doesn't match. A person must decide
+  RECONCILING // transient: callback received, side effects not yet committed
+}
+
+enum PaymentKind {
+  DEPOSIT
+  BALANCE
+  FULL // no deposit was asked for
+}
+
 model Payment {
-  id                 String        @id @default(uuid())
-  bookingId          String        @unique @map("booking_id")
-  checkoutRequestId  String?       @unique @map("checkout_request_id")
-  amountKes          Int           @map("amount_kes")
-  status             PaymentStatus @default(PENDING)
-  mpesaReceiptNumber String?       @unique @map("mpesa_receipt_number")
-  phoneNumber        String?       @map("phone_number")
-  completedAt        DateTime?     @map("completed_at")
-  failureReason      String?       @map("failure_reason")
-  reconciliationAttempts      Int      @map("reconciliation_attempts") @default(0)
+  id                     String        @id @default(uuid())
+  bookingId              String        @map("booking_id")
+  kind                   PaymentKind   @default(FULL)
+  checkoutRequestId      String?       @unique @map("checkout_request_id")
+  amountKes              Int           @map("amount_kes")
+  status                 PaymentStatus @default(PENDING)
+  mpesaReceiptNumber     String?       @unique @map("mpesa_receipt_number")
+  phoneNumber            String?       @map("phone_number")
+  completedAt            DateTime?     @map("completed_at")
+  failureReason          String?       @map("failure_reason")
+  reconciliationAttempts Int           @default(0) @map("reconciliation_attempts")
 
-  metadata           Json?          @default("{}")    
+  metadata Json? @default("{}")
 
-  createdAt          DateTime      @default(now()) @map("created_at")
-  updatedAt          DateTime      @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   booking      Booking              @relation(fields: [bookingId], references: [id])
   transactions PaymentTransaction[]
+  refunds      Refund[]
 
+  @@unique([bookingId, kind])
   @@index([status])
   @@map("payments")
 }
 
+enum RefundStatus {
+  DUE
+  PAID
+}
+
+/// Money to give back. It stays DUE until the owner has paid it.
+model Refund {
+  id        String       @id @default(uuid())
+  bookingId String       @map("booking_id")
+  paymentId String       @map("payment_id")
+  amountKes Int          @map("amount_kes")
+  reason    String
+  status    RefundStatus @default(DUE)
+  paidById  String?      @map("paid_by_id")
+  paidAt    DateTime?    @map("paid_at")
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+  payment Payment @relation(fields: [paymentId], references: [id])
+  paidBy  User?   @relation("refundPaidBy", fields: [paidById], references: [id])
+
+  @@index([status, createdAt])
+  @@index([bookingId])
+  @@map("refunds")
+}
+
 model PaymentTransaction {
-  id                 String   @id @default(uuid())
-  paymentId          String   @map("payment_id")
-  attemptNumber      Int      @map("attempt_number")
-  checkoutRequestId  String?  @map("checkout_request_id")
-  resultCode         Int?     @map("result_code")
-  resultDesc         String?  @map("result_desc")
-  mpesaReceiptNumber String?  @map("mpesa_receipt_number")
-  rawRequest         Json?    @map("raw_request")
-  rawCallback        Json?    @map("raw_callback")
-  metadata           Json?    @default("{}")    
-  
-  createdAt          DateTime @default(now()) @map("created_at")
+  id                 String  @id @default(uuid())
+  paymentId          String  @map("payment_id")
+  attemptNumber      Int     @map("attempt_number")
+  checkoutRequestId  String? @map("checkout_request_id")
+  resultCode         Int?    @map("result_code")
+  resultDesc         String? @map("result_desc")
+  mpesaReceiptNumber String? @map("mpesa_receipt_number")
+  rawRequest         Json?   @map("raw_request")
+  rawCallback        Json?   @map("raw_callback")
+  metadata           Json?   @default("{}")
+
+  createdAt DateTime @default(now()) @map("created_at")
 
   payment Payment @relation(fields: [paymentId], references: [id])
 
@@ -310,32 +509,87 @@ model PaymentTransaction {
   @@map("payment_transactions")
 }
 
+// ============================================
+// Notifications
+// ============================================
 
-// notifications
+enum NotificationType {
+  BOOKING_CREATED
+  BOOKING_PENDING_CONFIRMATION
+  BOOKING_CONFIRMED
+  BOOKING_REJECTED
+  BOOKING_CANCELLED
+  BOOKING_RESCHEDULED
+  BOOKING_COMPLETED
+  BOOKING_NO_SHOW
+  BOOKING_DELAYED // the salon is running late
+  APPROVAL_WAITING // a paid booking nobody has approved
+
+  APPOINTMENT_REMINDER // 24h or 1h
+
+  PAYMENT_REQUEST
+  PAYMENT_RECEIVED
+  PAYMENT_REFUNDED
+  PAYMENT_SUCCESS
+  PAYMENT_FAILED
+  PAYMENT_EXPIRED
+  DEPOSIT_RECEIVED
+  REFUND_DUE
+  PAYMENT_REVIEW // money received that a person must check
+  REVIEW_RECEIPT
+
+  FEEDBACK_REQUEST
+  REVIEW_REQUEST
+}
+
+enum NotificationChannel {
+  WHATSAPP // retired; kept so old rows stay readable
+  SMS // client reminders
+  EMAIL // client admin or staff
+  PUSH // admin or staff
+}
+
+enum NotificationStatus {
+  SCHEDULED // time based notification
+  PENDING
+  QUEUED
+  PROCESSING // worker processing it
+  SENT // provider accepted it
+  DELIVERED // provider confirmed it reached the phone
+  READ
+  FAILED // exhausted retries
+  DEAD_LETTER // after all retries exhausted, moved to DLQ
+  CANCELLED // cancelled before sending
+}
+
+enum NotificationRecipient {
+  OWNER
+  STAFF
+  CLIENT
+}
+
 model Notification {
-  id              String               @id @default(uuid())
-  bookingId       String               @map("booking_id")
-  recipientId     String               @map("recipient_id")
-  recipientType   NotificationRecipient @map("recipient_type")
-  type            NotificationType
-  channel         NotificationChannel  @default(EMAIL)
-  payload         Json
-  metadata        Json?                @default("{}")                 
-  status          NotificationStatus   @default(PENDING)
-  scheduledAt     DateTime?            @map("scheduled_at")
-  sentAt          DateTime?            @map("sent_at")
-  deliveredAt     DateTime?            @map("delivered_at")
-  readAt          DateTime?            @map("read_at")
-  failedAt        DateTime?            @map("failed_at")
-  lastError       String?              @map("last_error")
-  correlationId   String?              @map("correlation_id")
-  idempotencyKey  String               @unique @map("idempotency_key")
-  createdAt       DateTime             @default(now()) @map("created_at")
-  updatedAt       DateTime      @updatedAt @map("updated_at")
+  id             String                @id @default(uuid())
+  bookingId      String                @map("booking_id")
+  recipientId    String                @map("recipient_id") // user or customer id, see recipientType
+  recipientType  NotificationRecipient @map("recipient_type")
+  type           NotificationType
+  channel        NotificationChannel   @default(EMAIL)
+  payload        Json
+  metadata       Json?                 @default("{}")
+  status         NotificationStatus    @default(PENDING)
+  scheduledAt    DateTime?             @map("scheduled_at")
+  sentAt         DateTime?             @map("sent_at")
+  deliveredAt    DateTime?             @map("delivered_at")
+  readAt         DateTime?             @map("read_at")
+  failedAt       DateTime?             @map("failed_at")
+  lastError      String?               @map("last_error")
+  correlationId  String?               @map("correlation_id")
+  idempotencyKey String                @unique @map("idempotency_key")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
 
-
-  booking   Booking  @relation(fields: [bookingId], references: [id])
-  recipient User?    @relation("notificationRecipient", fields: [recipientId], references: [id])
+  booking Booking @relation(fields: [bookingId], references: [id])
 
   @@index([bookingId])
   @@index([scheduledAt, status])
@@ -346,24 +600,21 @@ model Notification {
 
 model NotificationSubscription {
   id            String                @id @default(uuid())
-  recipientId   String                @map("recipient_id") // Owner, staff customer 
+  recipientId   String                @map("recipient_id") // Owner, staff customer
   recipientType NotificationRecipient @map("recipient_type")
   channel       NotificationChannel
-  endpoint      String  // phone number (E.164 no plus sign) | push endpoint URL | email address  
-  metadata      Json?                 @default("{}")    
-  isActive      Boolean               @map("is_active") @default(false)
+  endpoint      String // phone number (E.164 no plus sign) | push endpoint URL | email address
+  metadata      Json?                 @default("{}")
+  isActive      Boolean               @default(false) @map("is_active")
 
-  createdAt  DateTime @default(now()) @map("created_at")
-  updatedAt  DateTime @updatedAt @map("updated_at")
-
-  recipient User? @relation("subscriber", fields: [recipientId], references: [id])
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@unique([recipientId, channel, endpoint])
   @@index([recipientType, recipientId, channel])
   @@map("notification_subscriptions")
 }
 
-// web push
 model PushSubscription {
   id        String   @id @default(uuid())
   userId    String
@@ -372,9 +623,9 @@ model PushSubscription {
   auth      String
   userAgent String?  @map("user_agent")
   isActive  Boolean  @default(true) @map("is_active")
-  metadata  Json?     @default("{}")
+  metadata  Json?    @default("{}")
   createdAt DateTime @default(now()) @map("created_at")
-  updatedAt          DateTime      @updatedAt @map("updated_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id])
 
@@ -382,61 +633,9 @@ model PushSubscription {
   @@map("push_subscriptions")
 }
 
-// Tracks whatsapp threads per phone number
-model Conversation {
-  id            String   @id @default(uuid())
-  phone         String   @unique // one conversation per phone
-  customerId    String?
-  customer      Customer? @relation(fields: [customerId], references: [id])
-  status        ConversationStatus @default(ACTIVE)
-  metadata      Json?       @default("{}")
-  startedAt     DateTime @default(now()) @map("started_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
-
-  messages      Message[]
-  conversationSessions  ConversationSession[] 
-  @@map("conversations")
-}
-
-model ConversationSession {
-  id         String   @id @default(uuid())
-  conversationId String   @unique
-  conversation   Conversation @relation(fields: [conversationId], references: [id])
-
-  currentState String  @map("current_state")
-  context    Json     @default("{}") // memory and slot filling
-  metadata   Json     @default("{}")
-  expiresAt  DateTime @map("expires_at")
-  createdAt  DateTime @default(now()) @map("created_at")
-  lastActivityAt  DateTime @updatedAt @map("last_activity_at")
-
-  bookingId      String?  // set if this session resulted in a booking
-  messages       Message[] // messages scoped to this specific attempt
-
-  @@index([conversationId])
-  @@map("conversation_sessions")
-}
-
-// Track both inbound and outbound messages
-model Message {
-  id             String   @id @default(uuid())
-  conversationId String
-  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  conversationSessionId String?
-  conversationSession   ConversationSession? @relation(fields: [conversationSessionId], references: [id])
-
-  role           MessageRole // USER, BOT, SYSTEM
-  content        String      @db.Text
-  contentType    String      @default("text") // text, image, location, interactive_reply
-  fsmState       String?  // snapshot at send-time — mirrors session.currentState but frozen
-  intent         String?
-  metadata       Json?       @default("{}")
-  createdAt      DateTime    @default(now())
-
-  @@index([conversationId, createdAt])
-  @@index([conversationSessionId])
-  @@map("messages")
-}
+// ============================================
+// History of changes
+// ============================================
 
 model AuditLog {
   id         String   @id @default(uuid())
@@ -456,19 +655,4 @@ model AuditLog {
   @@index([actorId])
   @@index([createdAt])
   @@map("audit_logs")
-}
-
-model BusinessHours {
-  id         String   @id @default(uuid())
-  dayOfWeek  Int      @map("day_of_week") // 0=Sunday, 6=Saturday
-  openTime   String   @map("open_time") // "07:00"
-  closeTime  String   @map("close_time") // "19:00"
-  isActive   Boolean  @default(true) @map("is_active")
-  metadata    Json?          @default("{}")    
-
-  createdAt  DateTime @default(now()) @map("created_at")
-  updatedAt  DateTime @updatedAt @map("updated_at")
-
-  @@unique([dayOfWeek])
-  @@map("business_hours")
 }

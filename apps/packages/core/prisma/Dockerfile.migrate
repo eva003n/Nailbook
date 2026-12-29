@@ -37,6 +37,8 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/apps/packages/core/node_modules ./apps/packages/core/node_modules
 COPY apps/packages/core/package.json ./apps/packages/core/package.json
 COPY apps/packages/core/prisma ./apps/packages/core/prisma
+# The seed uses these helpers
+COPY apps/packages/core/src/utils ./apps/packages/core/src/utils
 COPY apps/packages/core/entrypoint.sh ./apps/packages/core/entrypoint.sh
 
 # Generated client comes from the deps stage build, not the host filesystem —

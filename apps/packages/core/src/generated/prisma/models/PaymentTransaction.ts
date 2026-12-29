@@ -523,14 +523,6 @@ export type PaymentTransactionUncheckedUpdateManyWithoutPaymentNestedInput = {
   deleteMany?: Prisma.PaymentTransactionScalarWhereInput | Prisma.PaymentTransactionScalarWhereInput[]
 }
 
-export type NullableIntFieldUpdateOperationsInput = {
-  set?: number | null
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 export type PaymentTransactionCreateWithoutPaymentInput = {
   id?: string
   attemptNumber: number

@@ -11,10 +11,44 @@
 
 export const UserRole = {
   OWNER: 'OWNER',
-  STAFF: 'STAFF'
+  STAFF: 'STAFF',
+  RECEPTIONIST: 'RECEPTIONIST'
 } as const
 
 export type UserRole = (typeof UserRole)[keyof typeof UserRole]
+
+
+export const ServiceCategory = {
+  MANICURE: 'MANICURE',
+  PEDICURE: 'PEDICURE',
+  ENHANCEMENTS: 'ENHANCEMENTS',
+  NAIL_ART: 'NAIL_ART',
+  EXTENSIONS: 'EXTENSIONS',
+  REMOVAL: 'REMOVAL',
+  REPAIR: 'REPAIR',
+  TREATMENT: 'TREATMENT'
+} as const
+
+export type ServiceCategory = (typeof ServiceCategory)[keyof typeof ServiceCategory]
+
+
+export const TimeOffType = {
+  LEAVE: 'LEAVE',
+  SICK: 'SICK',
+  OTHER: 'OTHER'
+} as const
+
+export type TimeOffType = (typeof TimeOffType)[keyof typeof TimeOffType]
+
+
+export const TimeOffStatus = {
+  WAITING: 'WAITING',
+  APPROVED: 'APPROVED',
+  REFUSED: 'REFUSED',
+  WITHDRAWN: 'WITHDRAWN'
+} as const
+
+export type TimeOffStatus = (typeof TimeOffStatus)[keyof typeof TimeOffStatus]
 
 
 export const BookingStatus = {
@@ -29,6 +63,14 @@ export const BookingStatus = {
 export type BookingStatus = (typeof BookingStatus)[keyof typeof BookingStatus]
 
 
+export const BookingSource = {
+  WEBSITE: 'WEBSITE',
+  STAFF: 'STAFF'
+} as const
+
+export type BookingSource = (typeof BookingSource)[keyof typeof BookingSource]
+
+
 export const ServiceStatus = {
   PENDING: 'PENDING',
   IN_PROGRESS: 'IN_PROGRESS',
@@ -39,6 +81,17 @@ export const ServiceStatus = {
 export type ServiceStatus = (typeof ServiceStatus)[keyof typeof ServiceStatus]
 
 
+export const CalendarEntryKind = {
+  BOOKING: 'BOOKING',
+  WALK_IN: 'WALK_IN',
+  BREAK: 'BREAK',
+  TIME_OFF: 'TIME_OFF',
+  CLOSURE: 'CLOSURE'
+} as const
+
+export type CalendarEntryKind = (typeof CalendarEntryKind)[keyof typeof CalendarEntryKind]
+
+
 export const PaymentStatus = {
   PENDING: 'PENDING',
   SUCCESS: 'SUCCESS',
@@ -46,10 +99,28 @@ export const PaymentStatus = {
   CANCELLED: 'CANCELLED',
   EXPIRED: 'EXPIRED',
   REFUNDED: 'REFUNDED',
+  IN_REVIEW: 'IN_REVIEW',
   RECONCILING: 'RECONCILING'
 } as const
 
 export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus]
+
+
+export const PaymentKind = {
+  DEPOSIT: 'DEPOSIT',
+  BALANCE: 'BALANCE',
+  FULL: 'FULL'
+} as const
+
+export type PaymentKind = (typeof PaymentKind)[keyof typeof PaymentKind]
+
+
+export const RefundStatus = {
+  DUE: 'DUE',
+  PAID: 'PAID'
+} as const
+
+export type RefundStatus = (typeof RefundStatus)[keyof typeof RefundStatus]
 
 
 export const NotificationType = {
@@ -61,6 +132,8 @@ export const NotificationType = {
   BOOKING_RESCHEDULED: 'BOOKING_RESCHEDULED',
   BOOKING_COMPLETED: 'BOOKING_COMPLETED',
   BOOKING_NO_SHOW: 'BOOKING_NO_SHOW',
+  BOOKING_DELAYED: 'BOOKING_DELAYED',
+  APPROVAL_WAITING: 'APPROVAL_WAITING',
   APPOINTMENT_REMINDER: 'APPOINTMENT_REMINDER',
   PAYMENT_REQUEST: 'PAYMENT_REQUEST',
   PAYMENT_RECEIVED: 'PAYMENT_RECEIVED',
@@ -68,6 +141,9 @@ export const NotificationType = {
   PAYMENT_SUCCESS: 'PAYMENT_SUCCESS',
   PAYMENT_FAILED: 'PAYMENT_FAILED',
   PAYMENT_EXPIRED: 'PAYMENT_EXPIRED',
+  DEPOSIT_RECEIVED: 'DEPOSIT_RECEIVED',
+  REFUND_DUE: 'REFUND_DUE',
+  PAYMENT_REVIEW: 'PAYMENT_REVIEW',
   REVIEW_RECEIPT: 'REVIEW_RECEIPT',
   FEEDBACK_REQUEST: 'FEEDBACK_REQUEST',
   REVIEW_REQUEST: 'REVIEW_REQUEST'
@@ -78,6 +154,7 @@ export type NotificationType = (typeof NotificationType)[keyof typeof Notificati
 
 export const NotificationChannel = {
   WHATSAPP: 'WHATSAPP',
+  SMS: 'SMS',
   EMAIL: 'EMAIL',
   PUSH: 'PUSH'
 } as const
@@ -108,43 +185,3 @@ export const NotificationRecipient = {
 } as const
 
 export type NotificationRecipient = (typeof NotificationRecipient)[keyof typeof NotificationRecipient]
-
-
-export const ServiceCategory = {
-  MANICURE: 'MANICURE',
-  PEDICURE: 'PEDICURE',
-  ENHANCEMENTS: 'ENHANCEMENTS',
-  NAIL_ART: 'NAIL_ART',
-  EXTENSIONS: 'EXTENSIONS',
-  REMOVAL: 'REMOVAL',
-  REPAIR: 'REPAIR',
-  TREATMENT: 'TREATMENT'
-} as const
-
-export type ServiceCategory = (typeof ServiceCategory)[keyof typeof ServiceCategory]
-
-
-export const MessageRole = {
-  USER: 'USER',
-  BOT: 'BOT',
-  SYSTEM: 'SYSTEM'
-} as const
-
-export type MessageRole = (typeof MessageRole)[keyof typeof MessageRole]
-
-
-export const Channel = {
-  WHATSAPP: 'WHATSAPP',
-  WEB: 'WEB'
-} as const
-
-export type Channel = (typeof Channel)[keyof typeof Channel]
-
-
-export const ConversationStatus = {
-  ACTIVE: 'ACTIVE',
-  IDLE: 'IDLE',
-  CLOSED: 'CLOSED'
-} as const
-
-export type ConversationStatus = (typeof ConversationStatus)[keyof typeof ConversationStatus]
