@@ -1,231 +1,187 @@
-/**
- * Bookings — list grouped by day, with search and filters.
- * lg+: list on the left, selected booking (nested route) on the right.
- * < lg: list OR detail, depending on the URL.
- */
-import { useEffect, useMemo, useState } from "react";
-import { Outlet, useMatch, useNavigate, useSearchParams } from "react-router-dom";
-import { CalendarDays, MousePointerClick, Plus, Search } from "lucide-react";
-import { clsx } from "clsx";
-import { useBookings } from "./hooks/useBookings";
-import BookingCard from "@/components/ui/BookingCard";
+import { useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { CalendarDays, Plus } from "lucide-react";
+import PageHeader, { StaffPage } from "@/components/layout/PageHeader";
+import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import Pagination from "@/components/ui/Pagination";
-import SegmentedControl from "@/components/ui/SegmentedControl";
-import { BookingCardSkeleton } from "@/components/ui/Skeleton";
-import NotificationBell from "@/components/NotificationBell";
-import { formatDate, isToday } from "@/lib/format";
-import { bookingServiceLabel } from "@/lib/serviceCategory";
-import type { Booking } from "@/lib/schemas";
+import Skeleton from "@/components/ui/Skeleton";
+import { FilterChips } from "@/components/ui/FilterChips";
+import { SearchField } from "@/components/ui/SearchField";
+import { useDebounced } from "@/hooks/useDebounced";
+import { formatDayName, formatKes, formatTime } from "@/lib/format";
+import { bookingBadges } from "@/lib/status";
+import { nairobiDay, nairobiTime } from "@/lib/time";
+import { bookingServiceLabel, bookingTechnician } from "@/lib/serviceCategory";
+import type { Booking, BookingFilters } from "@/lib/schemas";
+import { seesAllClients } from "@/lib/roles";
+import { useAuthStore } from "@/store/auth.store";
+import { useBookings } from "@/hooks/useBookings";
 
-type Tab = "today" | "all";
+const VIEWS = [
+  { value: "today", label: "Today" },
+  { value: "upcoming", label: "Upcoming" },
+  { value: "waiting", label: "Waiting for approval" },
+  { value: "past", label: "Past" },
+  { value: "cancelled", label: "Cancelled" },
+] as const;
+type View = (typeof VIEWS)[number]["value"];
 
-const STATUS_FILTERS: { value: string; label: string }[] = [
-  { value: "", label: "Any status" },
-  { value: "PENDING", label: "Pending" },
-  { value: "APPROVED", label: "Confirmed" },
-  { value: "COMPLETED", label: "Completed" },
-  { value: "CANCELLED", label: "Cancelled" },
-  { value: "NO_SHOW", label: "No-show" },
-];
+const EMPTY: Record<View, string> = {
+  today: "Nothing is booked for today.",
+  upcoming: "Nothing is booked ahead.",
+  waiting: "Every booking has been answered.",
+  past: "Finished appointments will show here.",
+  cancelled: "No cancelled bookings or no-shows.",
+};
 
-function groupByDay(bookings: Booking[]) {
-  const groups = new Map<string, Booking[]>();
-  for (const b of bookings) {
-    const key = new Date(b.appointmentAt).toDateString();
-    const list = groups.get(key) ?? [];
-    list.push(b);
-    groups.set(key, list);
+function filtersFor(view: View): BookingFilters {
+  const startOfToday = nairobiTime(nairobiDay());
+  switch (view) {
+    case "today":
+      return { date: nairobiDay(), sort: "appointmentAt:asc" };
+    case "upcoming":
+      return { from: startOfToday, status: "PENDING,APPROVED,RESCHEDULED", sort: "appointmentAt:asc" };
+    case "waiting":
+      // Nothing to approve until the deposit is paid.
+      return { status: "PENDING", awaitingDeposit: false, sort: "appointmentAt:asc" };
+    case "past":
+      return { to: startOfToday, status: "PENDING,APPROVED,RESCHEDULED,COMPLETED", sort: "appointmentAt:desc" };
+    case "cancelled":
+      return { status: "CANCELLED,NO_SHOW", sort: "appointmentAt:desc" };
   }
-  return [...groups.values()];
 }
 
-function useDebounced<T>(value: T, ms = 300) {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return v;
+function When({ booking, showDay }: { booking: Booking; showDay: boolean }) {
+  return (
+    <>
+      {showDay && <span className="block text-sm font-normal text-ink-2">{formatDayName(booking.appointmentAt)}</span>}
+      {formatTime(booking.appointmentAt)}
+    </>
+  );
 }
 
-export default function BookingsPage() {
+export function BookingsPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const status = params.get("status") ?? "";
-  const [tab, setTab] = useState<Tab>(status ? "all" : "today");
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(20);
+  const view = VIEWS.find((v) => v.value === params.get("view"))?.value ?? "today";
+  const isFrontDesk = useAuthStore((s) => seesAllClients(s.user?.role));
   const [query, setQuery] = useState("");
-  const q = useDebounced(query.trim().toLowerCase());
+  const [page, setPage] = useState(1);
+  const search = useDebounced(query.trim());
 
-  const detailMatch = useMatch("/admin/bookings/:id/*");
-  const selectedId = detailMatch?.params.id && detailMatch.params.id !== "new" ? detailMatch.params.id : undefined;
-
-  const { data: result, isLoading, error, refetch } = useBookings(
-    tab === "today" ? { tab: "today" } : { status: status || undefined, page, limit },
-  );
-
-  const bookings = useMemo(() => {
-    const list = [...(result?.data ?? [])];
-    const filtered = tab === "today" && status ? list.filter((b) => b.status === status) : list;
-    const searched = q
-      ? filtered.filter((b) => b.customer.name.toLowerCase().includes(q) || bookingServiceLabel(b).toLowerCase().includes(q) || b.customer.phone.includes(q))
-      : filtered;
-    return searched.sort((a, b) => a.appointmentAt.localeCompare(b.appointmentAt));
-  }, [result, tab, status, q]);
-  const meta = tab === "all" ? result?.meta : undefined;
-
-  const setStatus = (value: string) => {
-    setPage(1);
-    const next = new URLSearchParams(params);
-    if (value) next.set("status", value);
-    else next.delete("status");
-    setParams(next, { replace: true });
-  };
+  // A search looks through every booking, whatever list is open.
+  const filters = search ? { search, sort: "appointmentAt:desc" } : filtersFor(view);
+  const { data, isLoading, error, refetch } = useBookings({ ...filters, page, limit: 20 });
+  const bookings = data?.data ?? [];
+  const showDay = Boolean(search) || view !== "today";
 
   return (
-    <div className="flex min-h-full flex-1">
-      {/* List column */}
-      <section
-        className={clsx(
-          "flex w-full flex-col gap-4 px-5 pt-6 pb-6 md:px-8 md:pt-8 lg:w-110 lg:shrink-0 lg:border-r lg:border-line lg:px-6 lg:pt-9",
-          selectedId && "hidden lg:flex",
-        )}
-        aria-label="Bookings list"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="font-display text-[1.875rem] leading-9 font-bold tracking-[-0.02em] md:text-[2rem] md:leading-9.5">Bookings</h1>
-          <div className="flex items-center gap-2.5">
-            <span className="lg:hidden">
-              <NotificationBell />
-            </span>
-            <Button fullWidth={false} onClick={() => navigate("/admin/bookings/new")}>
-              <Plus size={18} aria-hidden="true" />
-              New
-            </Button>
-          </div>
-        </div>
+    <StaffPage>
+      <PageHeader
+        title="Bookings"
+        subtitle={data?.meta ? `${data.meta.total} ${search ? "found" : view === "today" ? "today" : "in this list"}` : undefined}
+        action={
+          <Button fullWidth={false} className="hidden md:inline-flex" onClick={() => navigate("/admin/bookings/new")}>
+            <Plus size={18} aria-hidden="true" />
+            New booking
+          </Button>
+        }
+      />
+      <SearchField
+        label={isFrontDesk ? "Search by client, phone or reference" : "Search your clients, or any reference"}
+        value={query}
+        onChange={(value) => {
+          setQuery(value);
+          setPage(1);
+        }}
+      />
+      {search ? (
+        <p className="text-[0.9375rem] text-ink-2">{isFrontDesk ? "Results from all bookings, newest first." : "Names and phone numbers find only your own clients."}</p>
+      ) : (
+        <FilterChips
+          label="Which bookings"
+          options={[...VIEWS]}
+          value={view}
+          onChange={(value) => {
+            setPage(1);
+            setParams(value === "today" ? {} : { view: value }, { replace: true });
+          }}
+        />
+      )}
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <SegmentedControl
-            aria-label="Booking range"
-            options={[
-              { value: "today", label: "Today" },
-              { value: "all", label: "All" },
-            ]}
-            value={tab}
-            onChange={(v) => {
-              setTab(v);
-              setPage(1);
-            }}
-          />
-          <label className="sr-only" htmlFor="booking-status">
-            Status
-          </label>
-          <select
-            id="booking-status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="h-11 rounded-(--radius-md) border border-line bg-surface px-3 text-sm font-semibold text-ink focus:border-plum focus:outline-none"
-          >
-            {STATUS_FILTERS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
+      {error ? (
+        <ErrorState heading="Couldn't load bookings" message="Check your connection and try again." onRetry={() => void refetch()} />
+      ) : isLoading ? (
+        <Skeleton height={320} />
+      ) : bookings.length === 0 ? (
+        <EmptyState
+          icon={CalendarDays}
+          heading={search ? "No bookings match" : "No bookings here"}
+          description={search ? "Try part of a name, a phone number or a reference." : EMPTY[view]}
+        />
+      ) : (
+        <>
+          <ul className="flex flex-col gap-3 lg:hidden">
+            {bookings.map((b) => (
+              <li key={b.id}>
+                <Link to={`/admin/bookings/${b.id}`} className="flex flex-col gap-2.5 rounded-(--radius-lg) border border-line bg-surface p-4 hover:bg-paper">
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold">{b.customer.name}</span>
+                      <span className="block text-[0.9375rem] text-ink-2">
+                        {bookingServiceLabel(b)}
+                        {bookingTechnician(b) ? `, ${bookingTechnician(b)?.name}` : ""}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right font-semibold tabular-nums"><When booking={b} showDay={showDay} /></span>
+                  </span>
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <Badge kind="booking" status={bookingBadges(b).booking} />
+                    <Badge kind="payment" status={bookingBadges(b).payment} />
+                    <span className="ml-auto text-[0.9375rem] tabular-nums">{formatKes(b.priceKes)}</span>
+                  </span>
+                </Link>
+              </li>
             ))}
-          </select>
-        </div>
+          </ul>
 
-        <label className="flex h-11 items-center gap-2.5 rounded-(--radius-md) border border-line bg-surface px-3.5 focus-within:border-plum">
-          <Search size={18} className="text-ink-3" aria-hidden="true" />
-          <span className="sr-only">Search bookings</span>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search name, phone or service"
-            className="h-full flex-1 bg-transparent text-[0.9375rem] text-ink placeholder:text-ink-3 focus:outline-none"
-          />
-        </label>
-
-        {isLoading ? (
-          <div className="flex flex-col gap-1">
-            {[1, 2, 3, 4].map((i) => (
-              <BookingCardSkeleton key={i} />
-            ))}
-          </div>
-        ) : error ? (
-          <ErrorState heading="Couldn't load bookings" message={error.message ?? "Check your connection and try again."} onRetry={refetch} />
-        ) : bookings.length === 0 ? (
-          <EmptyState
-            icon={CalendarDays}
-            heading="No bookings found"
-            description={
-              q || status
-                ? "Try a different search or status."
-                : "Share the website booking link with clients to get started."
-            }
-            action={
-              <Button fullWidth={false} onClick={() => navigate("/admin/bookings/new")}>
-                <Plus size={18} aria-hidden="true" />
-                New booking
-              </Button>
-            }
-          />
-        ) : (
-          <div className="flex flex-col">
-            {groupByDay(bookings).map((group) => {
-              const iso = group[0].appointmentAt;
-              return (
-                <div key={iso} className="flex flex-col">
-                  <h2 className="px-3 pt-4 pb-1.5 text-sm font-semibold text-ink-2 first:pt-1">
-                    {isToday(iso) ? `Today, ${formatDate(iso)}` : formatDate(iso)}
-                  </h2>
-                  {group.map((b) => (
-                    <BookingCard
-                      key={b.id}
-                      booking={b}
-                      selected={b.id === selectedId}
-                      showPayment={b.status === "APPROVED" && b.paymentStatus !== "SUCCESS"}
-                    />
+          <div className="hidden rounded-(--radius-panel) border border-line bg-surface px-5.5 py-2 lg:block">
+            <table className="w-full text-left text-[0.9375rem]">
+              <thead className="text-sm text-ink-2">
+                <tr>
+                  {["Time", "Client", "Service", "Technician", "Booking", "Payment"].map((h) => (
+                    <th key={h} scope="col" className="py-3 pr-4 font-medium">{h}</th>
                   ))}
-                </div>
-              );
-            })}
-            {meta && meta.totalPages > 1 && (
-              <div className="pt-4">
-                <Pagination
-                  page={meta.page}
-                  totalPages={meta.totalPages}
-                  onPageChange={setPage}
-                  limit={meta.limit}
-                  onLimitChange={(l) => {
-                    setLimit(l);
-                    setPage(1);
-                  }}
-                />
-              </div>
-            )}
+                  <th scope="col" className="py-3 text-right font-medium">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bookings.map((b) => (
+                  <tr
+                    key={b.id}
+                    onClick={() => navigate(`/admin/bookings/${b.id}`)}
+                    className="cursor-pointer border-t border-line hover:bg-paper"
+                  >
+                    <td className="py-3.5 pr-4 font-semibold whitespace-nowrap tabular-nums"><When booking={b} showDay={showDay} /></td>
+                    <td className="py-3.5 pr-4 font-semibold">
+                      <Link to={`/admin/bookings/${b.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">{b.customer.name}</Link>
+                    </td>
+                    <td className="py-3.5 pr-4">{bookingServiceLabel(b)}</td>
+                    <td className="py-3.5 pr-4">{bookingTechnician(b)?.name ?? "Not set"}</td>
+                    <td className="py-3.5 pr-4"><Badge kind="booking" status={bookingBadges(b).booking} /></td>
+                    <td className="py-3.5 pr-4"><Badge kind="payment" status={bookingBadges(b).payment} /></td>
+                    <td className="py-3.5 text-right whitespace-nowrap tabular-nums">{formatKes(b.priceKes)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        )}
-      </section>
-
-      {/* Detail column (desktop) / full screen (mobile when selected) */}
-      <section className={clsx("min-w-0 flex-1 bg-surface", selectedId ? "flex flex-col" : "hidden lg:flex lg:flex-col")}>
-        {selectedId ? (
-          <Outlet />
-        ) : (
-          <div className="flex flex-1 items-center justify-center">
-            <EmptyState icon={MousePointerClick} heading="Pick a booking" description="Its details and actions show up here." />
-          </div>
-        )}
-      </section>
-
-      {/* /bookings/new renders as a sheet/modal over the list */}
-      {!selectedId && <Outlet />}
-    </div>
+          {data?.meta && <Pagination page={data.meta.page} totalPages={data.meta.totalPages} onPageChange={setPage} />}
+        </>
+      )}
+    </StaffPage>
   );
 }

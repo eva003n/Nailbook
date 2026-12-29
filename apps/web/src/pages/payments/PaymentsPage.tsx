@@ -1,203 +1,186 @@
-/**
- * Payments — M-Pesa and cash payments for a period.
- * Desktop: table. Mobile: rows. Totals use dashboard stats where available.
- */
-import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { CreditCard } from "lucide-react";
-import PageHeader from "@/components/layout/PageHeader";
-import Avatar from "@/components/ui/Avatar";
+import PageHeader, { StaffPage } from "@/components/layout/PageHeader";
 import Badge from "@/components/ui/Badge";
-import SegmentedControl from "@/components/ui/SegmentedControl";
-import StatStrip from "@/components/ui/StatStrip";
+import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
-import { ListRowSkeleton } from "@/components/ui/Skeleton";
 import Pagination from "@/components/ui/Pagination";
-import { usePayments } from "@/pages/payments/hooks/usePayments";
-import { useDashboardStats } from "@/pages/dashboard/hooks/useDashboard";
-import { formatDateShort, formatKes, formatTime, isToday } from "@/lib/format";
-import type { PaymentTransaction } from "@/lib/schemas";
+import Skeleton from "@/components/ui/Skeleton";
+import { FilterChips } from "@/components/ui/FilterChips";
+import { Panel } from "@/components/ui/Panel";
+import { SearchField } from "@/components/ui/SearchField";
+import { StatCards } from "@/components/ui/StatCards";
+import { useDebounced } from "@/hooks/useDebounced";
+import { useAuthStore } from "@/store/auth.store";
+import { formatDayName, formatKes, formatPhone, formatTime, isToday } from "@/lib/format";
+import type { PaymentRecord } from "@/lib/schemas";
+import { useDashboardStats } from "@/hooks/useDashboard";
+import { RefundsDue } from "./components/RefundsDue";
+import { RefundDialog } from "@/components/RefundDialog";
+import { usePayments } from "@/hooks/usePayments";
 
-type Period = "today" | "week" | "month" | "all";
+const VIEWS = [
+  { value: "all", label: "All" },
+  { value: "review", label: "To review", status: "IN_REVIEW" },
+  { value: "paid", label: "Paid", status: "SUCCESS" },
+  { value: "deposit", label: "Deposit paid", status: "SUCCESS", kind: "DEPOSIT" },
+  { value: "unpaid", label: "Unpaid", status: "PENDING,FAILED,CANCELLED,EXPIRED" },
+  { value: "refunded", label: "Refunded", status: "REFUNDED" },
+] as const;
 
-const PERIOD_COPY: Record<Period, string> = {
-  today: "Payments received today.",
-  week: "Payments for the last 7 days.",
-  month: "Payments for this month.",
-  all: "Every payment on record.",
-};
-
-function serviceName(p: PaymentTransaction) {
-  return p.booking.services?.[0]?.service?.name ?? p.booking.service?.name ?? "Nail service";
+function when(p: PaymentRecord): string {
+  const at = p.completedAt ?? p.createdAt;
+  return isToday(at) ? formatTime(at) : formatDayName(at);
 }
 
-function when(iso: string) {
-  return isToday(iso) ? `Today, ${formatTime(iso)}` : `${formatDateShort(iso)}, ${formatTime(iso)}`;
+const badge = (p: PaymentRecord) => (p.kind === "DEPOSIT" && p.status === "SUCCESS" ? "DEPOSIT_PAID" : p.status);
+
+function method(p: PaymentRecord): string {
+  if (p.metadata?.method === "CASH") return "Cash";
+  return p.mpesaReceiptNumber || p.phoneNumber ? "M-Pesa" : "Not yet";
 }
 
-export default function PaymentsListPage() {
+/** Owner only. The API refuses everyone else too. */
+export function PaymentsPage() {
+  const isOwner = useAuthStore((s) => s.user?.role === "OWNER");
+  return isOwner ? <Payments /> : <Navigate to="/admin/dashboard" replace />;
+}
+
+function Payments() {
   const navigate = useNavigate();
-  const [period, setPeriod] = useState<Period>("week");
+  const [params, setParams] = useSearchParams();
+  const view = VIEWS.find((v) => v.value === params.get("view")) ?? VIEWS[0];
+  const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(20);
-  const { data: result, isLoading, error, refetch } = usePayments({ period }, page, limit);
-  const { data: stats } = useDashboardStats();
+  const [refunding, setRefunding] = useState<PaymentRecord | null>(null);
+  const search = useDebounced(query.trim());
 
-  const payments = useMemo(() => result?.data ?? [], [result?.data]);
-  const meta = result?.meta;
-
-  const pageTotal = useMemo(
-    () => payments.filter((p) => p.status === "SUCCESS").reduce((sum, p) => sum + p.amountKes, 0),
-    [payments],
-  );
-  const collected =
-    period === "today" ? stats?.todayRevenueKes : period === "week" ? stats?.weekRevenueKes : period === "month" ? stats?.monthRevenueKes : undefined;
-  const failed = payments.filter((p) => p.status === "FAILED" || p.status === "EXPIRED").length;
+  const stats = useDashboardStats();
+  const review = usePayments({ status: "IN_REVIEW", limit: 5 });
+  const list = usePayments({ status: "status" in view ? view.status : undefined, kind: "kind" in view ? view.kind : undefined, search: search || undefined, page, limit: 20 });
+  const payments = list.data?.data ?? [];
+  const toReview = review.data?.data ?? [];
+  const received = stats.data?.todayRevenueKes ?? 0;
+  const cash = stats.data?.todayCashKes ?? 0;
 
   return (
-    <div className="flex flex-col pb-6 lg:pb-9">
-      <PageHeader
-        title="Payments"
-        subtitle={PERIOD_COPY[period]}
-        action={
-          <span className="hidden md:block">
-            <SegmentedControl
-              aria-label="Filter payments by period"
-              value={period}
-              onChange={(v) => {
-                setPeriod(v);
-                setPage(1);
-              }}
-              options={[
-                { value: "today", label: "Today" },
-                { value: "week", label: "Week" },
-                { value: "month", label: "Month" },
-                { value: "all", label: "All" },
-              ]}
-            />
-          </span>
-        }
+    <StaffPage>
+      <PageHeader title="Payments" />
+      <StatCards
+        loading={!stats.data}
+        items={[
+          { label: "Received today", value: formatKes(received) },
+          { label: "M-Pesa", value: formatKes(received - cash) },
+          { label: "Cash", value: formatKes(cash) },
+          { label: "To collect", value: formatKes(stats.data?.unpaidKes ?? 0) },
+        ]}
       />
 
-      <div className="flex flex-col gap-5 px-5 pt-4 md:gap-7 md:px-8 lg:px-12">
-        <div className="md:hidden">
-          <SegmentedControl
-            aria-label="Filter payments by period"
-            value={period}
-            onChange={(v) => {
-              setPeriod(v);
-              setPage(1);
-            }}
-            options={[
-              { value: "today", label: "Today" },
-              { value: "week", label: "Week" },
-              { value: "month", label: "Month" },
-              { value: "all", label: "All" },
-            ]}
-          />
-        </div>
-
-        <StatStrip
-          items={[
-            { label: "Collected", unit: "KES", value: (collected ?? pageTotal).toLocaleString("en-KE") },
-            { label: "Payments", value: String(meta?.total ?? payments.length) },
-            { label: "Unpaid bookings", unit: "KES", value: (stats?.unpaidKes ?? 0).toLocaleString("en-KE"), onClick: () => navigate("/admin/bookings") },
-            { label: failed === 1 ? "Failed or expired request" : "Failed or expired requests", value: String(failed), highlight: failed > 0 },
-          ]}
-        />
-
-        {error ? (
-          <ErrorState heading="Couldn't load payments" message="Check your connection and try again." onRetry={() => refetch()} />
-        ) : isLoading ? (
-          <div className="flex flex-col rounded-(--radius-panel) border border-line bg-surface p-2">
-            <ListRowSkeleton />
-            <ListRowSkeleton />
-            <ListRowSkeleton />
+      {toReview.length > 0 && (
+        <section aria-labelledby="to-review" className="rounded-(--radius-panel) border border-warning/30 bg-warning-bg p-5 md:p-5.5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="to-review" className="font-display text-xl font-semibold">Payment to review</h2>
+            <span className="text-sm font-semibold text-warning">{review.data?.meta?.total ?? toReview.length} waiting</span>
           </div>
-        ) : payments.length === 0 ? (
-          <EmptyState icon={CreditCard} heading="No transactions in this period" description="Pick a longer period to see older payments." />
-        ) : (
-          <>
-            {/* Desktop table */}
-            <section className="hidden rounded-(--radius-panel) border border-line bg-surface px-2 pt-5 pb-2 md:block">
-              <table className="w-full border-collapse text-left">
-                <thead>
-                  <tr className="text-[0.8125rem] font-semibold text-ink-2">
-                    <th className="border-b border-line px-4 pb-3 font-semibold">Customer</th>
-                    <th className="border-b border-line px-4 pb-3 font-semibold">Service</th>
-                    <th className="border-b border-line px-4 pb-3 font-semibold">Amount</th>
-                    <th className="hidden border-b border-line px-4 pb-3 font-semibold lg:table-cell">M-Pesa receipt</th>
-                    <th className="border-b border-line px-4 pb-3 font-semibold">Time</th>
-                    <th className="border-b border-line px-4 pb-3 font-semibold">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {payments.map((p) => (
-                    <tr
-                      key={p.id}
-                      onClick={() => navigate(`/admin/payments/${p.id}`)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") navigate(`/admin/payments/${p.id}`);
-                      }}
-                      tabIndex={0}
-                      className="cursor-pointer text-[0.9375rem] hover:bg-petal focus-visible:bg-petal"
-                    >
-                      <td className="border-b border-line px-4 py-3.5 last:border-b-0">
-                        <span className="flex items-center gap-3 font-semibold">
-                          <Avatar name={p.customer.name} size="sm" />
-                          {p.customer.name}
-                        </span>
-                      </td>
-                      <td className="border-b border-line px-4 py-3.5 text-ink-2">{serviceName(p)}</td>
-                      <td className="border-b border-line px-4 py-3.5 font-bold tabular-nums">{formatKes(p.amountKes)}</td>
-                      <td className="hidden border-b border-line px-4 py-3.5 text-sm tracking-[0.02em] text-ink-2 lg:table-cell">
-                        {p.mpesaReceiptNumber ?? (p.method === "CASH" ? "Cash" : "Not issued")}
-                      </td>
-                      <td className="border-b border-line px-4 py-3.5 text-ink-2">{when(p.createdAt)}</td>
-                      <td className="border-b border-line px-4 py-3.5">
-                        <Badge kind="payment" status={p.status} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
+          <ul>
+            {toReview.map((p) => (
+              <li key={p.id} className="border-t border-warning/20 py-3.5 first:border-t-0 last:pb-0">
+                <p>
+                  <strong>
+                    {formatKes(p.amountKes ?? 0)} expected from {p.booking.customer.name}
+                    {p.phoneNumber ? `, ${formatPhone(p.phoneNumber)}` : ""}.
+                  </strong>{" "}
+                  {p.failureReason ?? "It didn't match the booking."}
+                  {p.mpesaReceiptNumber ? ` M-Pesa receipt ${p.mpesaReceiptNumber}.` : ""}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2.5">
+                  <Button fullWidth={false} onClick={() => navigate(`/admin/bookings/${p.booking.id}`)}>Open booking</Button>
+                  <Button variant="secondary" onClick={() => setRefunding(p)}>Record a refund</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-            {/* Mobile rows */}
-            <section className="flex flex-col divide-y divide-line md:hidden">
-              {payments.map((p) => (
-                <button key={p.id} onClick={() => navigate(`/admin/payments/${p.id}`)} className="flex w-full items-center gap-3 py-3 text-left">
-                  <Avatar name={p.customer.name} size="sm" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[0.9375rem] font-semibold">{p.customer.name}</span>
-                    <span className="block truncate text-[0.8125rem] text-ink-2">
-                      {serviceName(p)}, {when(p.createdAt)}
+      <RefundsDue />
+
+      <div className="max-w-md">
+        <SearchField
+          label="Search by client, receipt or reference"
+          value={query}
+          onChange={(value) => {
+            setQuery(value);
+            setPage(1);
+          }}
+        />
+      </div>
+      <FilterChips
+        label="Which payments"
+        options={VIEWS.map(({ value, label }) => ({ value, label }))}
+        value={view.value}
+        onChange={(value) => {
+          setPage(1);
+          setParams(value === "all" ? {} : { view: value }, { replace: true });
+        }}
+      />
+
+      {list.error ? (
+        <ErrorState heading="Couldn't load payments" message="Check your connection and try again." onRetry={() => void list.refetch()} />
+      ) : list.isLoading ? (
+        <Skeleton height={320} />
+      ) : payments.length === 0 ? (
+        <EmptyState icon={CreditCard} heading="No payments here" description={search ? "Try another name, receipt or reference." : "Payments show here once a booking is made."} />
+      ) : (
+        <Panel title="Payments" flush>
+          <ul className="mt-1.5 lg:hidden">
+            {payments.map((p) => (
+              <li key={p.id} className="border-t border-line">
+                <Link to={`/admin/bookings/${p.booking.id}`} className="flex items-center justify-between gap-3 py-3.5">
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{p.booking.customer.name}</span>
+                    <span className="block text-[0.9375rem] text-ink-2">
+                      {when(p)}, {method(p)}
+                      {p.mpesaReceiptNumber ? ` ${p.mpesaReceiptNumber}` : ""}
                     </span>
                   </span>
-                  <span className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="text-[0.9375rem] font-bold tabular-nums">{formatKes(p.amountKes)}</span>
-                    <Badge kind="payment" status={p.status} />
+                  <span className="shrink-0 text-right">
+                    <span className="mb-1 block font-semibold tabular-nums">{formatKes(p.amountKes ?? 0)}</span>
+                    <Badge kind="payment" status={badge(p)} />
                   </span>
-                </button>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <table className="mt-1 hidden w-full text-left text-[0.9375rem] lg:table">
+            <thead className="text-sm text-ink-2">
+              <tr>
+                {["Client", "When", "Method", "Receipt", "Status"].map((h) => <th key={h} scope="col" className="py-3 pr-4 font-medium">{h}</th>)}
+                <th scope="col" className="py-3 text-right font-medium">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {payments.map((p) => (
+                <tr key={p.id} onClick={() => navigate(`/admin/bookings/${p.booking.id}`)} className="cursor-pointer border-t border-line hover:bg-paper">
+                  <td className="py-3.5 pr-4 font-semibold">
+                    <Link to={`/admin/bookings/${p.booking.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">{p.booking.customer.name}</Link>
+                  </td>
+                  <td className="py-3.5 pr-4 whitespace-nowrap">{when(p)}</td>
+                  <td className="py-3.5 pr-4">{method(p)}</td>
+                  <td className="py-3.5 pr-4">{p.mpesaReceiptNumber ?? ""}</td>
+                  <td className="py-3.5 pr-4"><Badge kind="payment" status={badge(p)} /></td>
+                  <td className="py-3.5 text-right whitespace-nowrap tabular-nums">{formatKes(p.amountKes ?? 0)}</td>
+                </tr>
               ))}
-            </section>
+            </tbody>
+          </table>
+          {list.data?.meta && <Pagination page={list.data.meta.page} totalPages={list.data.meta.totalPages} onPageChange={setPage} />}
+        </Panel>
+      )}
 
-            {meta && meta.totalPages > 1 && (
-              <Pagination
-                page={meta.page}
-                totalPages={meta.totalPages}
-                onPageChange={setPage}
-                limit={meta.limit}
-                onLimitChange={(l) => {
-                  setLimit(l);
-                  setPage(1);
-                }}
-              />
-            )}
-          </>
-        )}
-      </div>
-    </div>
+      <RefundDialog payment={refunding} clientName={refunding?.booking.customer.name ?? ""} onClose={() => setRefunding(null)} />
+    </StaffPage>
   );
 }

@@ -1,202 +1,131 @@
-/**
- * NotificationsPage — full notification list page.
- *
- * Shows all notifications for the current user, newest first.
- * Tapping a notification marks it as read and navigates to the related entity.
- */
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Bell, Calendar, CreditCard, MessageSquare } from "lucide-react";
-import { useNotifications, useMarkAsRead } from "@/pages/notifications/hooks/useNotifications";
-import { Skeleton } from "@/components/ui";
+import { Bell, CalendarDays, Wallet, type LucideIcon } from "lucide-react";
+import { cn } from "@/lib/cn";
+import PageHeader, { StaffPage } from "@/components/layout/PageHeader";
+import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
-import { timeAgo } from "@/lib/format";
-import type { Notification, NotificationType } from "@/lib/notification-schemas";
+import Skeleton from "@/components/ui/Skeleton";
+import { Panel } from "@/components/ui/Panel";
+import { TextButton, TextLink } from "@/components/ui/TextButton";
+import { seesAllClients } from "@/lib/roles";
+import { useAuthStore } from "@/store/auth.store";
+import { useUiStore } from "@/store/ui.store";
+import { apiErrorMessage } from "@/lib/apiError";
+import { formatDayName, formatPhone, formatTime, formatWhen, isToday, phoneHref } from "@/lib/format";
+import type { Notification } from "@/lib/notification-schemas";
+import { useMarkAllAsRead, useMarkAsRead, useNotifications, useSendAgain, useUnsentMessages } from "@/hooks/useNotifications";
 
-/* ── Type → icon + label mapping ── */
-
-function getTypeIcon(type: NotificationType) {
-  if (type.startsWith("BOOKING")) return Calendar;
-  if (type.startsWith("PAYMENT")) return CreditCard;
-  if (type.startsWith("FEEDBACK") || type === "REVIEW_REQUEST" || type === "REVIEW_RECEIPT" || type === "THANK_YOU") return MessageSquare;
-  return Bell;
+function look(type: string): { icon: LucideIcon; tone: string } {
+  if (type === "PAYMENT_REVIEW") return { icon: Wallet, tone: "bg-warning-bg text-warning" };
+  if (type.startsWith("PAYMENT")) return { icon: Wallet, tone: "bg-success-bg text-success" };
+  if (type === "BOOKING_CREATED") return { icon: CalendarDays, tone: "bg-warning-bg text-warning" };
+  if (type === "BOOKING_CANCELLED") return { icon: CalendarDays, tone: "bg-error-bg text-error" };
+  return { icon: CalendarDays, tone: "bg-info-bg text-info" };
 }
 
-function getTypeLabel(type: NotificationType): string {
-  switch (type) {
-    case "BOOKING_CREATED": return "New Booking";
-    case "BOOKING_PENDING_CONFIRMATION": return "Awaiting Confirmation";
-    case "BOOKING_CONFIRMED": return "Booking Confirmed";
-    case "BOOKING_REJECTED": return "Booking Rejected";
-    case "BOOKING_CANCELLED": return "Booking Cancelled";
-    case "BOOKING_RESCHEDULED": return "Booking Rescheduled";
-    case "BOOKING_COMPLETED": return "Booking Completed";
-    case "BOOKING_NO_SHOW": return "No Show";
-    case "APPOINTMENT_REMINDER": return "Appointment Reminder";
-    case "PAYMENT_REQUEST": return "Payment Request";
-    case "PAYMENT_RECEIVED": return "Payment Received";
-    case "PAYMENT_REFUNDED": return "Payment Refunded";
-    case "PAYMENT_SUCCESS": return "Payment Successful";
-    case "PAYMENT_FAILED": return "Payment Failed";
-    case "PAYMENT_EXPIRED": return "Payment Expired";
-    case "REVIEW_RECEIPT": return "Receipt";
-    case "THANK_YOU": return "Thank You";
-    case "FEEDBACK_REQUEST": return "We'd Love Your Feedback";
-    case "REVIEW_REQUEST": return "Review Request";
-    default: return "Notification";
-  }
-}
-
-function getBodyPreview(notification: Notification): string {
-  const p = notification.payload as Record<string, unknown> | undefined;
-  if (!p) return "";
-
-  // Try common payload shapes
-  if (p.body && typeof p.body === "string") return p.body;
-  if (p.message && typeof p.message === "string") return p.message;
-  if (p.title && typeof p.title === "string" && p.title !== getTypeLabel(notification.type)) return p.title as string;
-
-  // Fall back to showing the type
-  return "";
-}
-
-/* ── Notification row ── */
-
-function NotificationRow({
-  notification,
-  onTap,
-}: {
-  notification: Notification;
-  onTap: (n: Notification) => void;
-}) {
-  const Icon = getTypeIcon(notification.type);
-  const isUnread = !notification.readAt;
-  const body = getBodyPreview(notification);
-
+function Row({ notification: n, onOpen }: { notification: Notification; onOpen: () => void }) {
+  const { icon: Icon, tone } = look(n.type);
   return (
-    <button
-      onClick={() => onTap(notification)}
-      className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-raised active:bg-surface-raised"
-    >
-      {/* Icon */}
-      <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary-dark">
-        <Icon size={18} />
-      </div>
-
-      {/* Content */}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-2">
-          <span
-            className={`text-sm ${isUnread ? "font-bold text-text-primary" : "font-medium text-text-primary"}`}
-          >
-            {getTypeLabel(notification.type)}
-          </span>
-          <span className="shrink-0 text-xs text-text-disabled">
-            {timeAgo(notification.createdAt)}
-          </span>
-        </div>
-        {body && (
-          <p className="mt-0.5 line-clamp-2 text-xs text-text-secondary">
-            {body}
-          </p>
-        )}
-        <div className="mt-1 flex items-center gap-2">
-          <span className="text-2xs text-text-disabled">
-            {notification.channel === "WHATSAPP" ? "WhatsApp" :
-             notification.channel === "PUSH" ? "Push" : "Email"}
-          </span>
-          {notification.booking?.reference && (
-            <span className="text-2xs text-text-disabled">
-              #{notification.booking.reference}
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Unread dot */}
-      {isUnread && (
-        <div className="mt-2 h-2 w-2 shrink-0 rounded-full bg-primary" />
-      )}
-    </button>
+    <li className="border-t border-line">
+      <button type="button" onClick={onOpen} className="flex w-full items-start gap-3.5 py-3.5 text-left hover:bg-paper">
+        <span className={cn("flex h-11 w-10.5 shrink-0 rounded-t-full rounded-b items-center justify-center", tone)} aria-hidden="true">
+          <Icon size={20} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className={cn("block", !n.readAt && "font-semibold")}>{n.payload?.subject ?? "Update"}</span>
+          <span className="block text-[0.9375rem] text-ink-2">{n.payload?.text ?? (n.booking ? `Booking ${n.booking.reference}` : "")}</span>
+        </span>
+        <span className="shrink-0 text-sm text-ink-2">{isToday(n.createdAt) ? formatTime(n.createdAt) : formatDayName(n.createdAt)}</span>
+      </button>
+    </li>
   );
 }
 
-/* ── Skeleton ── */
-
-function NotificationsSkeleton() {
-  return (
-    <div className="flex flex-col gap-1 px-4">
-      {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="flex items-start gap-3 py-3">
-          <Skeleton className="h-9 w-9 rounded-full" />
-          <div className="flex-1 space-y-2">
-            <Skeleton className="h-4 w-2/3" />
-            <Skeleton className="h-3 w-1/2" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/* ── Page ── */
-
-export default function NotificationsPage() {
+export function NotificationsPage() {
   const navigate = useNavigate();
-  const { data, isLoading, error, refetch } = useNotifications();
-  const markAsRead = useMarkAsRead();
+  const isFrontDesk = useAuthStore((s) => seesAllClients(s.user?.role));
+  const showToast = useUiStore((s) => s.showToast);
+  const list = useNotifications();
+  const unsent = useUnsentMessages(isFrontDesk);
+  const markRead = useMarkAsRead();
+  const markAll = useMarkAllAsRead();
+  const sendAgain = useSendAgain();
 
-  const notifications = data?.data ?? [];
+  const unread = (list.data ?? []).filter((n) => !n.readAt);
+  const read = (list.data ?? []).filter((n) => n.readAt);
+  // A message about a visit that has passed no longer matters.
+  const failed = (unsent.data ?? []).filter((n) => n.booking?.appointmentAt && Date.parse(n.booking.appointmentAt) > Date.now());
 
-  const handleTap = (notification: Notification) => {
-    // Mark as read if unread
-    if (!notification.readAt) {
-      markAsRead.mutate(notification.id);
-    }
-
-    // Navigate to booking detail if we have a booking reference
-    if (notification.booking?.id) {
-      navigate(`/admin/bookings/${notification.booking.id}`);
-    }
+  const open = (n: Notification) => {
+    if (!n.readAt) markRead.mutate(n.id);
+    if (n.booking) navigate(`/admin/bookings/${n.booking.id}`);
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl md:pt-4">
-      {/* Header */}
-      <div className="sticky top-0 z-10 bg-paper px-4 py-3 md:px-8">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigate(-1)}
-            className="flex min-h-11 min-w-11 items-center justify-center"
-            aria-label="Go back"
-          >
-            <ArrowLeft size={22} strokeWidth={2} />
-          </button>
-          <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-ink">Notifications</h1>
-        </div>
-      </div>
-
-      {/* Content */}
-      {isLoading ? (
-        <NotificationsSkeleton />
-      ) : error ? (
-        <ErrorState
-          message={error instanceof Error ? error.message : "Failed to load notifications"}
-          onRetry={() => refetch()}
-        />
-      ) : notifications.length === 0 ? (
-        <EmptyState
-          icon={Bell}
-          heading="No notifications yet"
-          description="You'll see updates about bookings and payments here."
-        />
-      ) : (
-        <div className="divide-y divide-divider">
-          {notifications.map((n) => (
-            <NotificationRow key={n.id} notification={n} onTap={handleTap} />
-          ))}
-        </div>
+    <StaffPage>
+      <PageHeader
+        title="Notifications"
+        action={
+          unread.length > 0 && (
+            <Button variant="secondary" loading={markAll.isPending} onClick={() => markAll.mutate()}>Mark all as read</Button>
+          )
+        }
+      />
+      {failed.length > 0 && (
+        <Panel title="Messages that weren't sent" flush>
+          <ul className="mt-1.5">
+            {failed.map((n) => (
+              <li key={n.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line py-3">
+                <span className="min-w-0">
+                  <span className="block font-semibold">{n.channel === "SMS" ? "SMS" : "Email"} to {n.booking?.customer?.name ?? "a client"}</span>
+                  <span className="block text-[0.9375rem] text-ink-2">
+                    Call before {n.booking?.appointmentAt ? formatWhen(n.booking.appointmentAt) : "the visit"}
+                    {n.lastError ? `. ${n.lastError}` : ""}
+                  </span>
+                </span>
+                <span className="flex items-center gap-4">
+                  {n.booking?.customer && (
+                    <a href={phoneHref(n.booking.customer.phone)} className="text-[0.9375rem] font-semibold text-plum-deep hover:underline">
+                      Call {formatPhone(n.booking.customer.phone)}
+                    </a>
+                  )}
+                  <TextButton
+                    disabled={sendAgain.isPending}
+                    onClick={() =>
+                      sendAgain.mutate(n.id, {
+                        onSuccess: () => showToast({ type: "success", message: "Trying again." }),
+                        onError: (error) => showToast({ type: "error", message: apiErrorMessage(error, "Couldn't try again. Call the client instead.") }),
+                      })
+                    }
+                  >
+                    Try again
+                  </TextButton>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       )}
-    </div>
+
+      {list.error ? (
+        <ErrorState heading="Couldn't load notifications" message="Check your connection and try again." onRetry={() => void list.refetch()} />
+      ) : list.isLoading ? (
+        <Skeleton height={240} />
+      ) : list.data?.length === 0 ? (
+        <EmptyState icon={Bell} heading="Nothing yet" description="New bookings, changes and payments show here." action={<TextLink to="/admin/settings/device">Turn on alerts</TextLink>} />
+      ) : (
+        [
+          { title: "New", items: unread },
+          { title: "Earlier", items: read },
+        ]
+          .filter((group) => group.items.length > 0)
+          .map((group) => (
+            <Panel key={group.title} title={group.title} flush>
+              <ul className="mt-1.5">{group.items.map((n) => <Row key={n.id} notification={n} onOpen={() => open(n)} />)}</ul>
+            </Panel>
+          ))
+      )}
+    </StaffPage>
   );
 }

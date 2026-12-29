@@ -1,445 +1,388 @@
-/**
- * Booking detail — customer header, appointment details, payment, and the
- * actions allowed for the current status. Renders in the right-hand pane on
- * desktop (inside BookingsPage) and full-screen on mobile.
- */
 import { useState } from "react";
-import { Outlet, useNavigate, useParams } from "react-router-dom";
-import { CalendarClock, MessageCircle, Phone, RefreshCw, Send, Trash2, XCircle, Check, Banknote, UserX } from "lucide-react";
-import PageHeader from "@/components/layout/PageHeader";
+import { useNavigate, useParams } from "react-router-dom";
+import { Phone } from "lucide-react";
+import PageHeader, { StaffPage } from "@/components/layout/PageHeader";
 import Avatar from "@/components/ui/Avatar";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import ErrorState from "@/components/ui/ErrorState";
+import Input from "@/components/ui/Input";
 import Skeleton from "@/components/ui/Skeleton";
-import NailSwatch from "@/components/ui/NailSwatch";
-import {
-  useBookingDetail,
-  useApproveBooking,
-  useCancelBooking,
-  useMarkBookingAsMissed,
-  useMarkPaymentManually,
-  useSendPaymentRequest,
-  useMarkBookingComplete,
-  useDeleteBooking,
-} from "@/pages/bookings/hooks/useBookings";
-import { useServices } from "@/hooks/useServices";
+import { Panel, PanelRow } from "@/components/ui/Panel";
+import { TextButton, TextLink } from "@/components/ui/TextButton";
 import { useOnline } from "@/hooks/useOnline";
-import { useUiStore } from "@/store/ui.store";
+import { useNow } from "@/hooks/useNow";
+import { seesAllClients } from "@/lib/roles";
 import { useAuthStore } from "@/store/auth.store";
-import { formatDate, formatDateShort, formatKes, formatPhone, formatPhoneForWhatsApp, formatTime } from "@/lib/format";
-import { categoryLookup, categoryMetaFor } from "@/lib/serviceCategory";
+import { useUiStore } from "@/store/ui.store";
+import { apiErrorMessage } from "@/lib/apiError";
+import { endOf, firstName, formatDateShort, formatKes, formatPhone, formatTime, formatWhen, isToday, phoneHref } from "@/lib/format";
+import { bookingTechnician } from "@/lib/serviceCategory";
+import { bookingBadges, canBePaid, isConfirmed, isOpen } from "@/lib/status";
+import type { Booking } from "@/lib/schemas";
+import {
+  useApproveBooking,
+  useBooking,
+  useCancelBooking,
+  useCompleteBooking,
+  useDeleteBooking,
+  useMarkNoShow,
+  useMarkPaid,
+  useSendPaymentRequest,
+} from "@/hooks/useBookings";
+import { RefundDialog } from "@/components/RefundDialog";
+import { RunningLateSheet } from "@/components/RunningLateSheet";
+import { NotesPanel } from "./components/NotesPanel";
+import { bookingTimeline, messageName, messageState } from "./history";
+import { clientTold } from "@/lib/messages";
 
-type DialogKind = "approve" | "cancel" | "complete" | "mark-paid" | "no_show" | "delete" | null;
+type Question = "cancel" | "complete" | "no-show" | "paid" | "delete" | null;
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-4 border-t border-line px-4.5 py-3.5 first:border-t-0">
-      <dt className="text-[0.9375rem] text-ink-2">{label}</dt>
-      <dd className="text-right text-[0.9375rem] font-semibold text-ink">{children}</dd>
-    </div>
-  );
-}
-
-export default function BookingDetailPage() {
-  const { id } = useParams<{ id: string }>();
-  if (!id) throw new Error("Missing booking ID");
-
-  const navigate = useNavigate();
-  const showToast = useUiStore((s) => s.showToast);
-  const isOwner = useAuthStore((s) => s.user?.role === "OWNER");
-  const { isOnline } = useOnline();
-  const [activeDialog, setActiveDialog] = useState<DialogKind>(null);
-
-  const { data: booking, isLoading, error, refetch } = useBookingDetail(id);
-  const { data: services } = useServices();
-  const approveMutation = useApproveBooking();
-  const cancelMutation = useCancelBooking();
-  const missedMutation = useMarkBookingAsMissed();
-  const markPaidMutation = useMarkPaymentManually();
-  const completedMutation = useMarkBookingComplete();
-  const paymentRequestMutation = useSendPaymentRequest();
-  const deleteMutation = useDeleteBooking();
-
-  const header = (action?: React.ReactNode) => (
-    <PageHeader
-      title={booking ? `Booking ${booking.reference}` : "Booking"}
-      showBack
-      backTo="/bookings"
-      hideBackOnDesktop
-      action={action}
-      bell={false}
-    />
-  );
+export function BookingDetailPage() {
+  const { id = "" } = useParams<{ id: string }>();
+  const { data: booking, isLoading, error, refetch } = useBooking(id);
 
   if (isLoading) {
     return (
-      <div className="flex flex-col">
-        {header()}
-        <div className="space-y-4 px-5 py-4 md:px-8 lg:px-12">
-          <Skeleton shape="heading" width="100%" height="72px" />
-          <Skeleton shape="text" width="100%" height="280px" />
-        </div>
-      </div>
+      <StaffPage>
+        <PageHeader title="Booking" backTo="/admin/bookings" backLabel="Back to bookings" />
+        <Skeleton height={240} />
+        <Skeleton height={200} />
+      </StaffPage>
     );
   }
-
-  if (error) {
+  if (error || !booking) {
     return (
-      <div className="flex flex-col">
-        {header()}
-        <ErrorState heading="Couldn't load booking details" message="Check your connection and try again." onRetry={refetch} />
-      </div>
+      <StaffPage>
+        <PageHeader title="Booking" backTo="/admin/bookings" backLabel="Back to bookings" />
+        <ErrorState
+          heading="Couldn't open this booking"
+          message={apiErrorMessage(error, "Check your connection and try again.")}
+          onRetry={() => void refetch()}
+        />
+      </StaffPage>
     );
   }
+  return <BookingDetail booking={booking} />;
+}
 
-  if (!booking) {
-    return (
-      <div className="flex flex-col">
-        {header()}
-        <ErrorState heading="Booking not found" message="This booking may have been removed." />
-      </div>
-    );
-  }
+function BookingDetail({ booking }: { booking: Booking }) {
+  const navigate = useNavigate();
+  const now = useNow();
+  const { isOnline } = useOnline();
+  const isOwner = useAuthStore((s) => s.user?.role === "OWNER");
+  const isFrontDesk = useAuthStore((s) => seesAllClients(s.user?.role));
+  const showToast = useUiStore((s) => s.showToast);
+  const [question, setQuestion] = useState<Question>(null);
+  const [reason, setReason] = useState("");
+  const [refunding, setRefunding] = useState(false);
+  const [tellingLate, setTellingLate] = useState(false);
 
-  const closeDialog = () => setActiveDialog(null);
-  const fail = () => {
-    showToast({ type: "error", message: "Action failed — check your connection and try again" });
-    closeDialog();
-  };
-  const firstName = booking.customer.name.split(" ")[0];
+  const approve = useApproveBooking();
+  const cancel = useCancelBooking();
+  const complete = useCompleteBooking();
+  const noShow = useMarkNoShow();
+  const markPaid = useMarkPaid();
+  const prompt = useSendPaymentRequest();
+  const remove = useDeleteBooking();
 
-  const handleApprove = () =>
-    approveMutation.mutate(booking.id, {
-      onSuccess: () => {
-        showToast({ type: "success", message: `Booking approved. ${firstName} has been notified.` });
-        closeDialog();
-      },
-      onError: fail,
-    });
+  const { customer, payment } = booking;
+  const name = firstName(customer.name);
+  const technician = bookingTechnician(booking);
+  const badges = bookingBadges(booking);
+  const waitingForDeposit = booking.status === "PENDING" && booking.holdExpiresAt !== null;
+  const received = booking.payments.filter((p) => p.status === "SUCCESS");
+  const receivedKes = received.reduce((sum, p) => sum + (p.amountKes ?? 0), 0);
+  const refundDueKes = booking.refunds.filter((r) => r.status === "DUE").reduce((sum, r) => sum + r.amountKes, 0);
+  const deposit = received.find((p) => p.kind === "DEPOSIT");
+  const paid = booking.paymentStatus === "SUCCESS";
+  const { limited } = booking;
+  const open = isOpen(booking.status);
+  const confirmed = isConfirmed(booking.status) && !limited;
+  const started = Date.parse(booking.appointmentAt) <= now.getTime();
+  const payable = canBePaid(booking.status, booking.paymentStatus);
+  const { phone } = customer;
+  const services = booking.services ?? [];
+  const pageUrl = `/admin/bookings/${booking.id}`;
 
-  const handleCancel = () =>
-    cancelMutation.mutate(
-      { bookingId: booking.id },
-      {
-        onSuccess: () => {
-          showToast({ type: "success", message: `Booking cancelled. ${firstName} has been notified.` });
-          closeDialog();
-        },
-        onError: fail,
-      },
-    );
-
-  const handleBookingMissed = () =>
-    missedMutation.mutate(booking.id, {
-      onSuccess: () => {
-        showToast({ type: "success", message: "Marked as a no-show." });
-        closeDialog();
-      },
-      onError: fail,
-    });
-
-  const handleComplete = () =>
-    completedMutation.mutate(booking.id, {
-      onSuccess: () => {
-        showToast({ type: "success", message: "Booking marked complete." });
-        closeDialog();
-      },
-      onError: fail,
-    });
-
-  const handleMarkPaid = () =>
-    markPaidMutation.mutate(booking.id, {
-      onSuccess: () => {
-        showToast({ type: "success", message: "Payment recorded as paid in cash." });
-        closeDialog();
-      },
-      onError: fail,
-    });
-
-  const handleSendPaymentRequest = () =>
-    paymentRequestMutation.mutate(
-      { bookingId: booking.id, phoneNumber: booking.customer.phone },
-      {
-        onSuccess: () => showToast({ type: "success", message: `M-Pesa request sent to ${firstName}.` }),
-        onError: () => showToast({ type: "error", message: "Payment request failed. Retry from the booking detail." }),
-      },
-    );
-
-  const handleDelete = () =>
-    deleteMutation.mutate(booking.id, {
-      onSuccess: () => {
-        showToast({ type: "success", message: "Booking deleted." });
-        closeDialog();
-        navigate("/admin/bookings");
-      },
-      onError: () => {
-        showToast({ type: "error", message: "Couldn't delete this booking. It may have a paid or refunded payment." });
-        closeDialog();
-      },
-    });
-
-  const isPaid = booking.paymentStatus === "SUCCESS";
-  const isReadOnly = booking.status === "COMPLETED" || booking.status === "CANCELLED";
-  const canTakePayment = booking.status !== "PENDING" && !isPaid && booking.status !== "NO_SHOW";
-  const offlineTitle = !isOnline ? "No connection — action unavailable offline" : undefined;
-  const categories = categoryLookup(services);
-  const meta = categoryMetaFor(booking, categories);
-  const serviceNames =
-    booking.services && booking.services.length > 0
-      ? booking.services.map((bs) => bs.service.name)
-      : [booking.service?.name ?? "Nail service"];
-  const end = new Date(new Date(booking.appointmentAt).getTime() + booking.durationMinutes * 60_000).toISOString();
+  /** Shared ending for every action: say what happened, close the question. */
+  const result = (done: string) => ({
+    onSuccess: () => {
+      showToast({ type: "success", message: done });
+      setQuestion(null);
+    },
+    onError: (error: unknown) => {
+      showToast({ type: "error", message: apiErrorMessage(error, "That didn't work. Check your connection and try again.") });
+      setQuestion(null);
+    },
+  });
 
   return (
-    <div className="flex min-h-full flex-col">
-      {header(
-        isOwner ? (
-          <Button
-            variant="ghost"
-            fullWidth={false}
-            className="w-11 px-0 text-ink-2 hover:text-error"
-            onClick={() => setActiveDialog("delete")}
-            aria-label={`Delete booking for ${booking.customer.name}`}
-          >
-            <Trash2 size={18} aria-hidden="true" />
-          </Button>
-        ) : undefined,
-      )}
+    <StaffPage>
+      <PageHeader
+        title={`Booking ${booking.reference}`}
+        backTo="/admin/bookings"
+        backLabel="Back to bookings"
+        action={
+          <>
+            <Badge kind="booking" status={badges.booking} />
+            <Badge kind="payment" status={badges.payment} />
+          </>
+        }
+      />
 
-      <div className="flex flex-1 flex-col gap-5 px-5 pb-6 md:px-8 lg:gap-6 lg:px-12 lg:pb-9">
-        {booking.status === "CANCELLED" && (
-          <div role="status" className="flex items-center gap-2 rounded-(--radius-md) bg-error-bg px-4 py-3 text-sm font-semibold text-error">
-            <XCircle size={16} aria-hidden="true" />
-            This booking was cancelled.
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center gap-4 lg:gap-4.5">
-          <span className="lg:hidden">
-            <Avatar name={booking.customer.name} size="lg" />
-          </span>
-          <span className="hidden lg:block">
-            <Avatar name={booking.customer.name} size="xl" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-display text-2xl leading-7 font-bold tracking-[-0.02em] lg:text-[1.75rem] lg:leading-8.5">
-              {booking.customer.name}
-            </p>
-            <p className="mt-0.5 text-sm text-ink-2 lg:text-[0.9375rem]">{formatPhone(booking.customer.phone)}</p>
-          </div>
-          <div className="flex w-full gap-2.5 sm:w-auto">
-            <a
-              href={`https://wa.me/${formatPhoneForWhatsApp(booking.customer.phone)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-(--radius-md) bg-whatsapp-bg px-4.5 text-[0.9375rem] font-semibold text-whatsapp sm:flex-none"
-              aria-label={`Open WhatsApp chat with ${booking.customer.name}`}
-            >
-              <MessageCircle size={18} aria-hidden="true" />
-              <span className="sm:hidden lg:inline">Message on WhatsApp</span>
-              <span className="hidden sm:inline lg:hidden">WhatsApp</span>
-            </a>
-            <a
-              href={`tel:${booking.customer.phone}`}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-(--radius-md) border border-line bg-surface px-4.5 text-[0.9375rem] font-semibold text-plum-deep"
-              aria-label={`Call ${booking.customer.name}`}
-            >
-              <Phone size={18} aria-hidden="true" />
-              Call
-            </a>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-5 xl:flex-row xl:gap-6">
-          <dl className="rounded-(--radius-lg) border border-line bg-surface xl:flex-[1.2]">
-            <Row label={serviceNames.length > 1 ? "Services" : "Service"}>
-              <span className="inline-flex flex-col items-end gap-0.5">
-                {serviceNames.map((n, i) => (
-                  <span key={i} className="inline-flex items-center gap-2">
-                    {i === 0 && <NailSwatch color={meta.color} />}
-                    {n}
-                  </span>
-                ))}
-              </span>
-            </Row>
-            <Row label="Date">
-              <span className="lg:hidden">{formatDateShort(booking.appointmentAt)}</span>
-              <span className="hidden lg:inline">{formatDate(booking.appointmentAt)}</span>
-            </Row>
-            <Row label="Time">
-              {formatTime(booking.appointmentAt)} to {formatTime(end)}
-            </Row>
-            <Row label="Duration">{booking.durationMinutes} min</Row>
-            <Row label="Price">
-              <span className="tabular-nums">{formatKes(booking.priceKes)}</span>
-            </Row>
-            <Row label="Booking">
-              <Badge kind="booking" status={booking.status} />
-            </Row>
-            <Row label="Payment">
-              <Badge kind="payment" status={booking.paymentStatus} />
-            </Row>
-          </dl>
-
-          <section className="flex flex-col gap-4 rounded-(--radius-lg) border border-line bg-surface p-5 xl:flex-1">
-            <h2 className="font-display text-[1.0625rem] font-semibold">Details</h2>
-            <div className="flex items-start gap-3 text-[0.9375rem]">
-              <CalendarClock size={18} className="mt-0.5 shrink-0 text-plum" aria-hidden="true" />
-              <div>
-                <div className="font-semibold">Booked {formatDateShort(booking.createdAt)}</div>
-                <div className="text-[0.8125rem] text-ink-2">at {formatTime(booking.createdAt)}</div>
+      <div className="grid items-start gap-5 lg:grid-cols-[1.6fr_1fr]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <Panel>
+            <div className="flex items-center gap-4">
+              <Avatar name={customer.name} size="lg" />
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate font-display text-[1.375rem] font-bold tracking-[-0.02em]">{customer.name}</h2>
+                <p className="text-ink-2">{phone ? formatPhone(phone) : technician ? `${technician.name}'s client` : "A colleague's client"}</p>
               </div>
+              {phone && (
+                <a
+                  href={phoneHref(phone)}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-(--radius-md) border border-border-strong px-4 font-semibold hover:bg-petal"
+                >
+                  <Phone size={18} aria-hidden="true" />
+                  Call
+                </a>
+              )}
             </div>
-            {booking.payment?.mpesaReceiptNumber && (
-              <div className="flex items-start gap-3 text-[0.9375rem]">
-                <Banknote size={18} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
-                <div>
-                  <div className="font-semibold">M-Pesa receipt {booking.payment.mpesaReceiptNumber}</div>
-                  <div className="text-[0.8125rem] text-ink-2">{formatDateShort(booking.payment.createdAt)}</div>
-                </div>
+            <div className="mt-4 rounded-(--radius-lg) bg-petal px-4.5 py-4">
+              <p className="font-display text-xl font-bold tracking-[-0.01em]">
+                {formatDateShort(booking.appointmentAt)}, {formatTime(booking.appointmentAt)}
+              </p>
+              <p>
+                Until {formatTime(endOf(booking.appointmentAt, booking.durationMinutes))}
+                {technician ? ` with ${technician.name}` : ""}
+              </p>
+            </div>
+            {booking.approvalUrgent && isFrontDesk && <Badge variant="error" className="mt-4">Urgent: visit is today</Badge>}
+            {waitingForDeposit && booking.holdExpiresAt && (
+              <p className="mt-4 rounded-(--radius-md) bg-warning-bg px-4 py-3 text-[0.9375rem] text-warning">
+                {name} has until {formatTime(booking.holdExpiresAt)} to pay the {formatKes(booking.depositKes)} deposit. Then the time is free again. Approve it only if you don't need the deposit first.
+              </p>
+            )}
+            {booking.status === "PENDING" && isFrontDesk && (
+              <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                <Button
+                  loading={approve.isPending}
+                  disabled={!isOnline}
+                  onClick={() => approve.mutate(booking.id, result(`Booking approved. ${clientTold(customer)}`))}
+                >
+                  Approve booking
+                </Button>
+                <Button variant="secondary" fullWidth disabled={!isOnline} onClick={() => setQuestion("cancel")}>{deposit ? "Reject and refund" : "Reject"}</Button>
               </div>
             )}
-            {!isPaid && canTakePayment && !isReadOnly && (
-              <div className="flex items-start gap-3 text-[0.9375rem]">
-                <Send size={18} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
-                <div>
-                  <div className="font-semibold">Not paid yet</div>
-                  <div className="text-[0.8125rem] text-ink-2">Send an M-Pesa request before the visit.</div>
-                </div>
+            {booking.status === "PENDING" && !isFrontDesk && (
+              <p className="mt-4 text-[0.9375rem] text-ink-2">The owner or reception still has to approve this booking.</p>
+            )}
+            {confirmed && started && (
+              <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                <Button disabled={!isOnline} onClick={() => setQuestion("complete")}>Mark as completed</Button>
+                <Button variant="secondary" fullWidth disabled={!isOnline} onClick={() => setQuestion("no-show")}>Client didn't come</Button>
               </div>
             )}
-            {booking.notes && (
-              <div className="rounded-(--radius-md) bg-petal px-4 py-3 text-sm text-ink">
-                <span className="font-semibold text-plum-deep">Note: </span>
-                {booking.notes}
+          </Panel>
+
+          <Panel title="Services and payment">
+            {services.map(({ service }) => (
+              <PanelRow key={service.id} label={service.name}>
+                <span className="tabular-nums">{service.priceKes === undefined || services.length === 1 ? formatKes(booking.priceKes) : formatKes(service.priceKes)}</span>
+              </PanelRow>
+            ))}
+            {received.map((p) => (
+              <PanelRow
+                key={p.id}
+                label={`${p.kind === "DEPOSIT" ? "Deposit" : "Paid"}${p.mpesaReceiptNumber ? `, M-Pesa ${p.mpesaReceiptNumber}` : p.kind === "DEPOSIT" ? "" : " at the salon"}`}
+              >
+                <span className="tabular-nums">{formatKes(p.amountKes ?? 0)}</span>
+              </PanelRow>
+            ))}
+            <PanelRow label={open || payable ? "Left to pay" : "Total"} strong>
+              {formatKes(open || payable ? Math.max(0, booking.priceKes - receivedKes) : booking.priceKes)}
+            </PanelRow>
+            {booking.depositKept && <p className="mt-1 text-[0.9375rem] text-ink-2">The salon keeps the deposit, because the booking was cancelled late or missed.</p>}
+            {refundDueKes > 0 && (
+              <p className="mt-1 rounded-(--radius-md) bg-warning-bg px-4 py-3 text-[0.9375rem] text-warning">
+                {formatKes(refundDueKes)} has to go back to {name}. {isOwner ? "Send it, then record it under Payments." : "The owner sends it."}
+              </p>
+            )}
+            {booking.paymentStatus === "IN_REVIEW" && (
+              <p className="mt-1 rounded-(--radius-md) bg-warning-bg px-4 py-3 text-[0.9375rem] text-warning">
+                {payment?.failureReason ?? "This payment needs checking."}{" "}
+                {isOwner ? "Compare it with the M-Pesa statement, then record it or refund it." : "The owner is checking it."}
+              </p>
+            )}
+            {payable && payment?.failureReason && (
+              <p className="mt-1 text-[0.9375rem] text-ink-2">Last M-Pesa try: {payment.failureReason}</p>
+            )}
+            {(payable || (booking.paymentStatus === "IN_REVIEW" && isOwner)) && (
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                {payable && phone && (
+                  <Button
+                    loading={prompt.isPending}
+                    disabled={!isOnline}
+                    onClick={() => prompt.mutate({ bookingId: booking.id, phoneNumber: phone }, result(`M-Pesa prompt sent to ${formatPhone(phone)}.`))}
+                  >
+                    Send M-Pesa prompt
+                  </Button>
+                )}
+                {isFrontDesk && (
+                  <Button variant="secondary" fullWidth disabled={!isOnline} onClick={() => setQuestion("paid")}>
+                    {booking.paymentStatus === "IN_REVIEW" ? "Record as paid" : "Paid in cash"}
+                  </Button>
+                )}
               </div>
             )}
-            <p className="mt-auto text-[0.8125rem] text-ink-2 lg:hidden">
-              Reference <span className="font-semibold text-ink">{booking.reference}</span>
-            </p>
-          </section>
+            {isOwner && payment && (booking.paymentStatus === "SUCCESS" || booking.paymentStatus === "IN_REVIEW") && (
+              <TextButton className="mt-2" disabled={!isOnline} onClick={() => setRefunding(true)}>Record a refund</TextButton>
+            )}
+          </Panel>
+
+          <Panel title="History">
+            {bookingTimeline(booking).map((row) => (
+              <PanelRow
+                key={row.key}
+                label={
+                  <>
+                    {row.label}
+                    {row.detail && <span className="block text-sm text-ink-2">{row.detail}</span>}
+                  </>
+                }
+              >
+                <span className="whitespace-nowrap text-ink-2">{formatWhen(row.at)}</span>
+              </PanelRow>
+            ))}
+          </Panel>
         </div>
 
-        {!isReadOnly && (
-          <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+84px)] -mx-5 mt-auto flex flex-col gap-2.5 border-t border-line bg-paper/95 px-5 py-3 backdrop-blur md:-mx-8 md:bottom-0 md:px-8 lg:static lg:mx-0 lg:flex-row lg:flex-wrap lg:items-center lg:gap-3 lg:bg-transparent lg:px-0 lg:pt-5 lg:pb-0 lg:backdrop-blur-none">
-            {booking.status === "PENDING" && (
-              <Button size="lg" className="lg:w-auto" onClick={() => setActiveDialog("approve")} disabled={!isOnline} title={offlineTitle}>
-                <Check size={18} aria-hidden="true" />
-                Approve booking
-              </Button>
-            )}
-            {canTakePayment && (
-              <Button
-                size="lg"
-                className="lg:w-auto"
-                onClick={handleSendPaymentRequest}
-                loading={paymentRequestMutation.isPending}
-                disabled={!isOnline}
-                title={offlineTitle}
-              >
-                {!paymentRequestMutation.isPending && <Send size={18} aria-hidden="true" />}
-                Send M-Pesa request
-              </Button>
-            )}
-            {canTakePayment && (
-              <Button variant="secondary" size="lg" onClick={() => setActiveDialog("mark-paid")}>
-                <Banknote size={18} aria-hidden="true" />
-                Mark paid in cash
-              </Button>
-            )}
-            {booking.status === "APPROVED" && !isPaid && (
-              <Button variant="secondary" size="lg" onClick={() => setActiveDialog("complete")}>
-                <Check size={18} aria-hidden="true" />
-                Mark complete
-              </Button>
-            )}
-            {booking.status === "APPROVED" && (
-              <Button variant="secondary" size="lg" onClick={() => navigate(`/admin/bookings/${booking.id}/reschedule`)}>
-                <RefreshCw size={18} aria-hidden="true" />
-                Reschedule
-              </Button>
-            )}
-            <span className="hidden flex-1 lg:block" />
-            {booking.status === "APPROVED" && !isPaid && (
-              <Button variant="ghost" size="lg" fullWidth={false} className="text-ink-2" onClick={() => setActiveDialog("no_show")}>
-                <UserX size={18} aria-hidden="true" />
-                No-show
-              </Button>
-            )}
-            {booking.status === "APPROVED" && !isPaid && (
-              <Button variant="destructive" size="lg" className="lg:w-auto" onClick={() => setActiveDialog("cancel")}>
-                <XCircle size={18} aria-hidden="true" />
-                Cancel booking
-              </Button>
-            )}
-          </div>
-        )}
+        <div className="flex min-w-0 flex-col gap-5">
+          {!limited && <NotesPanel booking={booking} />}
+          {(booking.notifications?.length ?? 0) > 0 && (
+            <Panel title={`Messages to ${name}`}>
+              {booking.notifications
+                ?.filter((m) => m.status !== "CANCELLED")
+                .map((message) => {
+                  const state = messageState(message);
+                  const at = message.sentAt ?? message.scheduledAt;
+                  return (
+                    <PanelRow
+                      key={message.id}
+                      label={
+                        <>
+                          {messageName(message)}
+                          <span className="block text-sm text-ink-2">
+                            {state.tone === "error" ? (message.lastError ?? "It couldn't be sent") : at ? formatWhen(at) : "Shortly"}
+                          </span>
+                        </>
+                      }
+                    >
+                      <Badge variant={state.tone}>{state.label}</Badge>
+                    </PanelRow>
+                  );
+                })}
+            </Panel>
+          )}
+          {open && limited && (
+            <Panel title="Change this booking">
+              <p className="text-[0.9375rem] text-ink-2">This is a colleague's booking. Ask the owner to change it.</p>
+            </Panel>
+          )}
+          {open && !limited && (
+            <Panel title="Change this booking">
+              <div className="flex flex-col gap-2.5">
+                {confirmed && isToday(booking.appointmentAt) && (
+                  <Button variant="secondary" fullWidth disabled={!isOnline} onClick={() => setTellingLate(true)}>Running late</Button>
+                )}
+                <Button variant="secondary" fullWidth disabled={!isOnline} onClick={() => navigate(`${pageUrl}/reschedule`)}>Reschedule</Button>
+                <Button variant="secondary" fullWidth disabled={!isOnline} onClick={() => navigate(`${pageUrl}/reschedule?change=technician`)}>Change technician</Button>
+                <Button variant="destructive" fullWidth disabled={!isOnline} onClick={() => setQuestion("cancel")}>Cancel booking</Button>
+              </div>
+            </Panel>
+          )}
+          {!open && isOwner && !["SUCCESS", "REFUNDED", "IN_REVIEW"].includes(booking.paymentStatus) && (
+            <TextButton className="self-start text-error" disabled={!isOnline} onClick={() => setQuestion("delete")}>Delete this booking</TextButton>
+          )}
+          <TextLink to={`/admin/calendar?date=${booking.appointmentAt.slice(0, 10)}`} className="self-start">See this day in the calendar</TextLink>
+        </div>
       </div>
 
       <Dialog
-        open={activeDialog === "approve"}
-        title="Approve booking?"
-        description={`${firstName} gets a WhatsApp confirmation for ${formatDate(booking.appointmentAt)} at ${formatTime(booking.appointmentAt)}.`}
-        confirmLabel="Approve"
-        cancelLabel="Not now"
-        isConfirming={approveMutation.isPending}
-        onConfirm={handleApprove}
-        onCancel={closeDialog}
-      />
-      <Dialog
-        open={activeDialog === "cancel"}
-        title="Cancel this appointment?"
-        description={`${firstName} will be told on WhatsApp that the appointment is cancelled.`}
-        confirmLabel="Cancel appointment"
-        cancelLabel="Keep"
+        open={question === "cancel"}
+        title={booking.status === "PENDING" ? `Reject ${name}'s booking?` : `Cancel ${name}'s booking?`}
+        description={`${formatDateShort(booking.appointmentAt)}, ${formatTime(booking.appointmentAt)} becomes free for other clients. ${clientTold(customer)}${receivedKes > 0 ? ` ${name} has paid ${formatKes(receivedKes)}, so the owner still has to send it back.` : ""}`}
+        confirmLabel={booking.status === "PENDING" ? "Reject booking" : "Cancel booking"}
+        cancelLabel="Keep the booking"
         destructive
-        isConfirming={cancelMutation.isPending}
-        onConfirm={handleCancel}
-        onCancel={closeDialog}
+        isConfirming={cancel.isPending}
+        onConfirm={() => cancel.mutate({ id: booking.id, reason: reason.trim() || undefined }, result(`Booking cancelled. ${clientTold(customer)}`))}
+        onCancel={() => setQuestion(null)}
+      >
+        <div className="mt-4">
+          <Input label={`Reason, shown to ${name} (optional)`} maxLength={255} value={reason} onChange={(e) => setReason(e.target.value)} />
+        </div>
+      </Dialog>
+      <Dialog
+        open={question === "complete"}
+        title="Mark as completed?"
+        description={paid ? `${name} has paid.` : `${name} hasn't paid yet. You can still take payment afterwards.`}
+        confirmLabel="Mark as completed"
+        cancelLabel="Not yet"
+        isConfirming={complete.isPending}
+        onConfirm={() => complete.mutate(booking.id, result("Booking completed."))}
+        onCancel={() => setQuestion(null)}
       />
       <Dialog
-        open={activeDialog === "no_show"}
-        title="Mark as a no-show?"
-        description={`Use this if ${firstName} didn't come to the appointment.`}
-        confirmLabel="Mark no-show"
-        cancelLabel="Back"
-        isConfirming={missedMutation.isPending}
-        onConfirm={handleBookingMissed}
-        onCancel={closeDialog}
+        open={question === "no-show"}
+        title={`${name} didn't come?`}
+        description={`The booking is marked as a no-show and the rest of the time becomes free.${deposit ? ` The salon keeps the ${formatKes(deposit.amountKes ?? 0)} deposit.` : ""}`}
+        confirmLabel="Mark as a no-show"
+        cancelLabel="Go back"
+        isConfirming={noShow.isPending}
+        onConfirm={() => noShow.mutate(booking.id, result("Marked as a no-show."))}
+        onCancel={() => setQuestion(null)}
       />
       <Dialog
-        open={activeDialog === "complete"}
-        title="Mark booking complete?"
-        description="This moves the booking to completed."
-        confirmLabel="Mark complete"
-        isConfirming={completedMutation.isPending}
-        onConfirm={handleComplete}
-        onCancel={closeDialog}
+        open={question === "paid"}
+        title={booking.paymentStatus === "IN_REVIEW" ? "Record this payment?" : "Paid in cash?"}
+        description={
+          booking.paymentStatus === "IN_REVIEW"
+            ? `This records ${formatKes(payment?.amountKes ?? booking.priceKes)} as paid. Do it only after checking the M-Pesa statement.`
+            : `This records ${formatKes(booking.priceKes - receivedKes)} as received at the salon.`
+        }
+        confirmLabel="Record as paid"
+        cancelLabel="Go back"
+        isConfirming={markPaid.isPending}
+        onConfirm={() => markPaid.mutate(booking.id, result("Payment recorded."))}
+        onCancel={() => setQuestion(null)}
       />
+      {tellingLate && <RunningLateSheet booking={booking} onClose={() => setTellingLate(false)} />}
+      <RefundDialog payment={refunding && payment ? payment : null} clientName={name} onClose={() => setRefunding(false)} />
       <Dialog
-        open={activeDialog === "mark-paid"}
-        title="Mark as paid in cash?"
-        description="Use this only if the customer paid in person, not via M-Pesa."
-        confirmLabel="Mark paid"
-        isConfirming={markPaidMutation.isPending}
-        onConfirm={handleMarkPaid}
-        onCancel={closeDialog}
-      />
-      <Dialog
-        open={activeDialog === "delete"}
+        open={question === "delete"}
         title="Delete this booking?"
-        description={`Permanently delete the booking for ${booking.customer.name}. This can't be undone.`}
-        confirmLabel="Delete"
+        description={`${customer.name}'s booking disappears from every list. You can't undo this.`}
+        confirmLabel="Delete booking"
+        cancelLabel="Keep it"
         destructive
-        isConfirming={deleteMutation.isPending}
-        onConfirm={handleDelete}
-        onCancel={closeDialog}
+        isConfirming={remove.isPending}
+        onConfirm={() => {
+          const { onSuccess, onError } = result("Booking deleted.");
+          remove.mutate(booking.id, {
+            onError,
+            onSuccess: () => {
+              onSuccess();
+              navigate("/admin/bookings", { replace: true });
+            },
+          });
+        }}
+        onCancel={() => setQuestion(null)}
       />
-
-      {/* Reschedule renders as a sheet/modal over the detail */}
-      <Outlet />
-    </div>
+    </StaffPage>
   );
 }

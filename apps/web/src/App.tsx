@@ -16,56 +16,47 @@ import AppShell from "@/components/layout/AppShell";
 import ProtectedRoute from "@/components/layout/ProtectedRoute";
 import ErrorBoundary from "@/components/layout/ErrorBoundary";
 import ToastContainer from "@/components/ui/Toast";
-import { useRegisterSW } from "virtual:pwa-register/react";
-import {
-  ServiceWorkerProvider,
-  useServiceWorkerContext,
-} from "@/hooks/useServiceWorkerContext";
+import { ServiceWorkerProvider } from "@/hooks/useServiceWorkerContext";
+import { useAutoUpdate } from "@/hooks/useAutoUpdate";
 
 const ReactQueryDevTools = lazy(() =>
   import("@tanstack/react-query-devtools").then((module) => ({
     default: module.ReactQueryDevtools,
   })),
 );
-/*______________ Lazy loaded pages ________________ */
-const Login = lazy(() => import("./pages/Login"));
-const DashboardPage = lazy(() => import("./pages/dashboard/DashboardPage"));
-const BookingsPage = lazy(() => import("./pages/bookings/BookingsPage"));
-const BookingDetailPage = lazy(
-  () => import("./pages/bookings/BookingDetailPage"),
-);
-const CustomersPage = lazy(() => import("./pages/customers/CustomersPage"));
-const CustomerDetailPage = lazy(
-  () => import("./pages/customers/CustomerDetailPage"),
-);
-const PaymentsPage = lazy(() => import("./pages/payments/PaymentsPage"));
-const PaymentDetailPage = lazy(
-  () => import("./pages/payments/PaymentDetailPage"),
-);
-const SettingsPage = lazy(() => import("./pages/settings/SettingsPage"));
-const NotificationsPage = lazy(
-  () => import("./pages/notifications/NotificationsPage"),
-);
-const RescheduleBookingPage = lazy(() => import("@/pages/bookings/RescheduleBookingPage"));
-const CreateBookingPage = lazy(
-  () => import("@/pages/bookings/CreateBookingPage"),
-); ;
+// Each page loads when it is first opened.
+const Login = lazy(() => import("./pages/Login").then((m) => ({ default: m.Login })));
+const SetPassword = lazy(() => import("./pages/SetPassword").then((m) => ({ default: m.SetPassword })));
+const DashboardPage = lazy(() => import("./pages/dashboard/DashboardPage").then((m) => ({ default: m.DashboardPage })));
+const CalendarPage = lazy(() => import("./pages/calendar/CalendarPage").then((m) => ({ default: m.CalendarPage })));
+const BookingsPage = lazy(() => import("./pages/bookings/BookingsPage").then((m) => ({ default: m.BookingsPage })));
+const BookingDetailPage = lazy(() => import("./pages/bookings/BookingDetailPage").then((m) => ({ default: m.BookingDetailPage })));
+const CreateBookingPage = lazy(() => import("./pages/bookings/CreateBookingPage").then((m) => ({ default: m.CreateBookingPage })));
+const RescheduleBookingPage = lazy(() => import("./pages/bookings/RescheduleBookingPage").then((m) => ({ default: m.RescheduleBookingPage })));
+const CustomersPage = lazy(() => import("./pages/customers/CustomersPage").then((m) => ({ default: m.CustomersPage })));
+const CustomerDetailPage = lazy(() => import("./pages/customers/CustomerDetailPage").then((m) => ({ default: m.CustomerDetailPage })));
+const PaymentsPage = lazy(() => import("./pages/payments/PaymentsPage").then((m) => ({ default: m.PaymentsPage })));
+const NotificationsPage = lazy(() => import("./pages/notifications/NotificationsPage").then((m) => ({ default: m.NotificationsPage })));
+const MorePage = lazy(() => import("./pages/more/MorePage").then((m) => ({ default: m.MorePage })));
+const SettingsPage = lazy(() => import("./pages/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })));
+const DevicePage = lazy(() => import("./pages/settings/DevicePage").then((m) => ({ default: m.DevicePage })));
+const TechnicianPage = lazy(() => import("./pages/settings/TechnicianPage").then((m) => ({ default: m.TechnicianPage })));
+const BookingRulesPage = lazy(() => import("./pages/settings/BookingRulesPage").then((m) => ({ default: m.BookingRulesPage })));
+const DayChangePage = lazy(() => import("./pages/settings/DayChangePage").then((m) => ({ default: m.DayChangePage })));
+const CoverPage = lazy(() => import("./pages/technicians/CoverPage").then((m) => ({ default: m.CoverPage })));
+const AskTimeOffPage = lazy(() => import("./pages/technicians/AskTimeOffPage").then((m) => ({ default: m.AskTimeOffPage })));
+const ServicePage = lazy(() => import("./pages/settings/ServicePage").then((m) => ({ default: m.ServicePage })));
 
-
-/*______________ Public website (named exports) ________________ */
-const HomePage = lazy(() => import("@/pages/site/HomePage").then((m) => ({ default: m.HomePage })));
-const ServicesPage = lazy(() => import("@/pages/site/ServicesPage").then((m) => ({ default: m.ServicesPage })));
-const BookPage = lazy(() => import("@/pages/site/BookPage").then((m) => ({ default: m.BookPage })));
-const FaqPage = lazy(() => import("@/pages/site/FaqPage").then((m) => ({ default: m.FaqPage })));
-const MyBookingPage = lazy(() => import("@/pages/site/MyBookingPage").then((m) => ({ default: m.MyBookingPage })));
-const NotFoundPage = lazy(() => import("@/pages/site/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
+// Public website
+const HomePage = lazy(() => import("./pages/site/HomePage").then((m) => ({ default: m.HomePage })));
+const BookPage = lazy(() => import("./pages/site/BookPage").then((m) => ({ default: m.BookPage })));
+const FaqPage = lazy(() => import("./pages/site/FaqPage").then((m) => ({ default: m.FaqPage })));
+const MyBookingPage = lazy(() => import("./pages/site/MyBookingPage").then((m) => ({ default: m.MyBookingPage })));
+const NotFoundPage = lazy(() => import("./pages/site/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
 
 import { SiteLayout } from "@/components/site/SiteLayout";
 import PublicRoute from "@/components/layout/PublicRoute";
 import { InstallPromptProvider } from "./hooks/useInstallPrompt";
-import ServiceWorkerPrompt from "@/components/ui/ServiceWorkerPrompt";
-// import OfflineFallback from "@/components/OfflineFallback";
-// import { useOnline } from "./hooks/useOnline";
 
 
 /**
@@ -128,76 +119,35 @@ function AppSSEProvider({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-const isDevMode = import.meta.env.DEV;
-
 function AppInner() {
-  const { setRegistration, setRegistrationError } = useServiceWorkerContext();
-
-  const {
-    needRefresh: [needRefresh, setNeedRefresh],
-    offlineReady: [offlineReady, setOfflineReady],
-    updateServiceWorker,
-  } = useRegisterSW({
-    immediate: true,
-    onRegisteredSW(_swScriptUrl, registration) {
-      if (registration) {
-        setRegistration(registration);
-      }
-      if (isDevMode) {
-        console.log("Service worker registered", registration);
-      }
-    },
-    onRegisterError(error) {
-      setRegistrationError(
-        error instanceof Error ? error : new Error(String(error)),
-      );
-      if (isDevMode) {
-        console.error("Service worker registration failed", error);
-      }
-    },
-
-    onOfflineReady() {
-      setOfflineReady(true);
-         if (isDevMode)  console.log("Service worker went offline");
-    },
-
-    onNeedRefresh() {
-      setNeedRefresh(true);
-      if (isDevMode) {
-        console.log("Worker waiting to move to activation");
-      }
-    },
-  });
+  useAutoUpdate();
 
   return (
     <>
       <ToastContainer />
-
-      <ServiceWorkerPrompt
-        needRefresh={needRefresh}
-        offlineReady={offlineReady}
-        onReload={() => updateServiceWorker(true)}
-      />
       <Routes>
         {/* Public customer website */}
         <Route element={<SiteLayout />}>
           <Route index element={page(<HomePage />)} />
-          <Route path="services" element={page(<ServicesPage />)} />
-          <Route path="book" element={page(<BookPage />)} />
+          <Route path="services" element={<Navigate to="/#services" replace />} />
           <Route path="faq" element={page(<FaqPage />)} />
           <Route path="my-booking" element={page(<MyBookingPage />)} />
           <Route path="*" element={page(<NotFoundPage />)} />
         </Route>
+
+        {/* The booking flow has its own header */}
+        <Route path="/book" element={page(<BookPage />)} />
 
         {/* Staff app */}
         <Route
           path="/admin/login"
           element={
             <PublicRoute>
-              <Login />
+              {page(<Login />)}
             </PublicRoute>
           }
         />
+        <Route path="/admin/set-password" element={page(<SetPassword />)} />
         <Route
           path="/admin"
           element={
@@ -212,24 +162,29 @@ function AppInner() {
         >
           {[
             { path: "dashboard", element: <DashboardPage /> },
+            { path: "calendar", element: <CalendarPage /> },
+            { path: "bookings", element: <BookingsPage /> },
+            { path: "bookings/new", element: <CreateBookingPage /> },
+            { path: "bookings/:id", element: <BookingDetailPage /> },
+            { path: "bookings/:id/reschedule", element: <RescheduleBookingPage /> },
+            { path: "customers", element: <CustomersPage /> },
+            { path: "customers/:id", element: <CustomerDetailPage /> },
             { path: "payments", element: <PaymentsPage /> },
-            { path: "payments/:id", element: <PaymentDetailPage /> },
-            { path: "settings", element: <SettingsPage /> },
             { path: "notifications", element: <NotificationsPage /> },
+            { path: "more", element: <MorePage /> },
+            { path: "settings", element: <SettingsPage /> },
+            { path: "settings/device", element: <DevicePage /> },
+            { path: "time-off", element: <AskTimeOffPage /> },
+            { path: "technicians/:id/cover", element: <CoverPage /> },
+            { path: "settings/rules", element: <BookingRulesPage /> },
+            { path: "settings/technicians/:id/day", element: <DayChangePage /> },
+            { path: "settings/technicians/new", element: <TechnicianPage /> },
+            { path: "settings/technicians/:id", element: <TechnicianPage /> },
+            { path: "settings/services/new", element: <ServicePage /> },
+            { path: "settings/services/:id", element: <ServicePage /> },
           ].map(({ path, element }) => (
             <Route key={path} path={path} element={page(element)} />
           ))}
-
-          {/* List + detail: detail routes render inside the list page's <Outlet /> */}
-          <Route path="bookings" element={page(<BookingsPage />)}>
-            <Route path="new" element={page(<CreateBookingPage />, null)} />
-            <Route path=":id" element={page(<BookingDetailPage />)}>
-              <Route path="reschedule" element={page(<RescheduleBookingPage />, null)} />
-            </Route>
-          </Route>
-          <Route path="customers" element={page(<CustomersPage />)}>
-            <Route path=":id" element={page(<CustomerDetailPage />)} />
-          </Route>
           <Route index element={<Navigate to="/admin/dashboard" replace />} />
           <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
         </Route>
