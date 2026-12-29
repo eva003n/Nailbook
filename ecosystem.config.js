@@ -14,7 +14,7 @@
  *   pm2 save && pm2 startup (persist across server reboots)
  *
  * Notes:
- * - The `worker` app runs the conversation, payment and notification BullMQ
+ * - The `worker` app runs the payment and notification BullMQ
  *   workers in one process, in `fork` mode with instances: 1. Do NOT switch
  *   it to cluster mode unless every processor is verified idempotent —
  *   cluster mode means multiple processes pulling from the same queue
@@ -59,7 +59,7 @@ module.exports = {
       cwd: "./apps/worker",
       script: "dist/index.js",
       exec_mode: "fork",
-      instances: 1, // single process — consumes the conversations, payments and notifications queues
+      instances: 1, // single process — consumes the payments and notifications queues
       env_file: "./apps/worker/.env",
       watch: true,
       max_memory_restart: "600M",

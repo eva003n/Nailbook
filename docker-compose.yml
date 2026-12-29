@@ -25,6 +25,10 @@ services:
     container_name: nailbook-db-seed
     environment:
       DATABASE_URL: ${DATABASE_URL}
+      # Creates the first owner, once, and prints their one-time password link in this container's log.
+      WEB_URL: ${WEB_URL:-}
+      OWNER_EMAIL: ${OWNER_EMAIL:-}
+      OWNER_NAME: ${OWNER_NAME:-}
     depends_on:
       db-migrate:
         condition: service_completed_successfully
@@ -89,11 +93,9 @@ services:
       JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN}
       CORS_ORIGIN: ${CORS_ORIGIN}
       COOKIE_SECRET: ${COOKIE_SECRET}
-      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN}
-      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID}
-      WHATSAPP_BUSINESS_ACCOUNT_ID: ${WHATSAPP_BUSINESS_ACCOUNT_ID}
-      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN}
-      META_APP_SECRET: ${META_APP_SECRET}
+      PASSWORD_PEPPER: ${PASSWORD_PEPPER}
+      SALON_NAME: ${SALON_NAME:-Nailbook}
+      WEB_URL: ${WEB_URL}
       DARAJA_CONSUMER_KEY: ${DARAJA_CONSUMER_KEY}
       DARAJA_CONSUMER_SECRET: ${DARAJA_CONSUMER_SECRET}
       DARAJA_SHORTCODE: ${DARAJA_SHORTCODE}
@@ -101,7 +103,6 @@ services:
       DARAJA_STK_PUSH_URL: ${DARAJA_STK_PUSH_URL}
       DARAJA_CALLBACK_URL: ${DARAJA_CALLBACK_URL}
       RESEND_API_KEY: ${RESEND_API_KEY}
-      GEMINI_API_KEY: ${GEMINI_API_KEY}
       APP_NAME: ${APP_NAME}
       LOG_LEVEL: ${LOG_LEVEL}
       LOGTAIL_INGESTION_HOST: ${LOGTAIL_INGESTION_HOST}
@@ -119,7 +120,7 @@ services:
     networks:
       - nailbook-net
 
-  # ─── Worker (conversation + payment + notification queues) ─
+  # ─── Worker (payment + notification queues) ─
 
   worker:
     build:
@@ -134,10 +135,12 @@ services:
       APP_NAME: ${APP_NAME:-Nailbook}
       REDIS_URL: ${REDIS_URL}
       DATABASE_URL: ${DATABASE_URL}
-      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN}
-      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID}
-      WHATSAPP_API_VERSION: ${WHATSAPP_API_VERSION:-v25.0}
-      OWNER_WHATSAPP_PHONE: ${OWNER_WHATSAPP_PHONE:-}
+      SALON_NAME: ${SALON_NAME:-Nailbook}
+      WEB_URL: ${WEB_URL}
+      AT_USERNAME: ${AT_USERNAME:-}
+      AT_API_KEY: ${AT_API_KEY:-}
+      AT_SENDER_ID: ${AT_SENDER_ID:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
       DARAJA_BASE_URL: ${DARAJA_BASE_URL}
       DARAJA_CONSUMER_KEY: ${DARAJA_CONSUMER_KEY}
       DARAJA_CONSUMER_SECRET: ${DARAJA_CONSUMER_SECRET}

@@ -93,7 +93,7 @@ services:
     networks:
       - nailbook-net
 
-  # ─── Worker (conversation + payment + notification queues) ─
+  # ─── Worker (payment + notification queues) ─
 
   worker:
     build:
