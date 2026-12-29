@@ -6,7 +6,22 @@
 
 This document covers how the website and staff app look and behave, and why. It has no code. Exact colours, sizes and fonts live in the web app's main stylesheet, `apps/web/src/index.css`, which is the source of truth for them.
 
-Pictures of every screen are in `docs/screenshots`, in `mobile`, `tablet` and `desktop` folders. The design was **approved in December 2026**. Names, totals and commission rates in them are samples.
+Pictures of every screen are in `docs/screenshots`, in `mobile`, `tablet` and `desktop` folders. The design was **approved in December 2026**. Names, totals and commission rates in them are samples. The deposit, the time to pay and the cancellation rules are [first-draft values](./PRODUCT_REQUIREMENTS.md#7-salon-policies) that the owner can change.
+
+**Find what you need**
+
+| Question | Section |
+|---|---|
+| What do we aim for? | [1. Principles](#1-principles) |
+| Which colours and fonts? | [2. Look and feel](#2-look-and-feel) |
+| What pages are there? | [3. Finding your way around](#3-finding-your-way-around) |
+| How does a client book? | [4. Booking on the website](#4-booking-on-the-website) |
+| How do staff screens behave? | [5. Staff screens](#5-staff-screens) |
+| Which words do we use, and how do errors look? | [6. Common behaviour](#6-common-behaviour) |
+| What happens offline? | [7. Installing and working offline](#7-installing-and-working-offline) |
+| Can everyone use it? | [8. Accessibility](#8-accessibility) |
+| Is a design finished? | [9. Checking a design is ready](#9-checking-a-design-is-ready) |
+| What does one page do, and is it built? | [10. Page guide](#10-page-guide) |
 
 ---
 
@@ -25,7 +40,7 @@ Pictures of every screen are in `docs/screenshots`, in `mobile`, `tablet` and `d
 
 ## 2. Look and feel
 
-The visual style is called **Lacquer**. The design source is the Nailbook UI file in Figma.
+The visual style is called **Lacquer**. The design source is the "Nailbook app redesign" design artifact.
 
 | Element | Decision | Why |
 |---|---|---|
@@ -50,7 +65,7 @@ New screens use the existing colours, sizes and components. Nobody adds a one-of
 |---|---|
 | Home | What the salon offers and its prices, with a clear "Book now" |
 | Book | The booking steps |
-| My booking | View, pay, move or cancel |
+| My booking | View, pay, reschedule or cancel |
 | Questions | Common questions about booking, paying and changes |
 
 ### Staff app
@@ -59,10 +74,10 @@ New screens use the existing colours, sizes and components. Nobody adds a one-of
 |---|---|---|
 | Today, or My day for technicians | Today at a glance, and what needs attention | Built |
 | Calendar | Technicians side by side | Built |
-| Bookings | List, details and moving | Built |
+| Bookings | List, details and rescheduling | Built |
 | Clients | Details and history | Built. Preferences are new |
 | Payments | Money received and the review list | Built |
-| Settings | Hours, team, services, messages, alerts | Built. Salon rules are new |
+| Settings | Hours, booking rules, team, services, messages, alerts | Built |
 | Walk-ins, checkout | Front desk work | New |
 | Stock, commission, reports | Back office | New |
 
@@ -81,7 +96,7 @@ The most important journey. Target: under 3 minutes.
 
 | Step | The client | Design decisions |
 |---|---|---|
-| 1. Services | Picks services and add-ons | Total price and time stay visible |
+| 1. Services | Picks services and add-ons, and says what is on their nails now | Total price and time stay visible. Any removal is added here, before a time is chosen |
 | 2. Technician | Picks a person or "Anyone available" | "Anyone" comes first, because it offers the most times |
 | 3. Time | Picks a day, then a time | Only free times are shown. Full days are marked. Times are grouped into morning, afternoon and evening |
 | 4. Details | Gives name and phone, and email if they want a written copy | We say the phone number is used for SMS about the booking. Email is optional. Marketing consent is separate and unticked |
@@ -120,7 +135,7 @@ We never show a time as booked before the server confirms it.
 ### Dashboard
 
 - **Today first:** next appointments, then what needs action, then totals.
-- **Needs attention:** bookings to approve, payments to review and low stock. It is hidden when empty.
+- **Needs attention:** bookings to approve, payments to review, refunds due (owner only) and low stock. Paid bookings waiting too long come first. It is hidden when empty.
 - Technicians see their own day. The owner sees everyone. The full calendar is open to both; [the PRD explains why](./PRODUCT_REQUIREMENTS.md#why-technicians-see-each-others-schedules).
 - New bookings appear without refreshing.
 
@@ -133,7 +148,7 @@ We never show a time as booked before the server confirms it.
 | Clean-up time | Shown in a lighter shade after each booking |
 | Breaks and days off | Clearly different from bookings |
 | Unpaid holds | Dashed outline with the time left |
-| Moving a booking | Ask before saving. If the time is taken, it returns to where it was |
+| Rescheduling a booking | Ask before saving. If the time is taken, it returns to where it was |
 | No drag-only actions | Everything can also be done with buttons |
 
 ### Booking details
@@ -142,6 +157,8 @@ We never show a time as booked before the server confirms it.
 - Shows only the actions that make sense for the current status.
 - Calling the client takes one tap.
 - Preferences are visible. An allergy note shows as a clear label, with details one tap away.
+- Staff can confirm that the tools were cleaned, before starting. It shows who confirmed it and when, and is never filled in for them.
+- A paid booking nobody has approved is marked urgent on the day of the visit, with a button to call the client.
 
 ### Walk-ins
 
@@ -193,7 +210,8 @@ Payment has its own label: **Unpaid**, **Deposit paid**, **Paid**, **In review**
 
 ### SMS to clients
 
-- Sent when a booking is approved, moved or cancelled, and as reminders. Email is an extra copy.
+- Sent when a deposit is paid, when a booking is approved, rescheduled or cancelled, and as reminders. Email is an extra copy.
+- If only the technician changed, say who the new technician is. Don't say "rescheduled", because the time is the same and the client would be confused.
 - Leave out the cancellation reason. Staff type it freely, so it may be private.
 - Fit in one message of up to 160 plain characters, with no emoji. Longer ones cost more.
 - Start with the salon's name, so it doesn't look like spam.
@@ -258,14 +276,30 @@ Every page in the design, in four parts. **Built** pages work today. **Planned**
 
 Each picture is in `docs/screenshots` under `mobile`, `tablet` and `desktop`. The pictures show the finished design, so a built page may leave out parts that belong to a later release. The **State** line says which.
 
-| Part | Who it is for | Built | Planned |
-|---|---|---|---|
-| Website | Clients | Home, questions, booking, my booking | Paying a deposit |
-| Staff: every day | Everyone at the salon | Today, my day, calendar, bookings, moving, new booking | Walk-ins, checkout, closing the day, receipts |
-| Staff: back office | Mostly the owner | Clients, payments, settings, team, services, notifications | Stock, commission, reports, tax invoices |
-| Getting in | Staff | Log in, choose a password, set up a device, loading and offline | None |
+| Part | Who it is for |
+|---|---|
+| [Website](#website-1) | Clients |
+| [Staff: every day](#staff-every-day) | Everyone at the salon |
+| [Staff: back office](#staff-back-office) | Mostly the owner |
+| [Getting in](#getting-in) | Staff |
+
+Each part starts with a list of its pages.
 
 ### Website
+
+| Page | State |
+|---|---|
+| [Home](#home) | Built |
+| [Questions](#questions) | Built |
+| [Book: services](#book-services) | Built |
+| [Book: technician](#book-technician) | Built |
+| [Book: time](#book-time) | Built |
+| [Book: details](#book-details) | Built |
+| [Book: review](#book-review) | Built |
+| [Book: pay the deposit](#book-pay-the-deposit) | Built |
+| [Book: done](#book-done) | Built |
+| [Find your booking](#find-your-booking) | Built |
+| [Your booking](#your-booking) | Built |
 
 #### Home
 
@@ -299,7 +333,7 @@ The client picks up to five services. The total price and time stay visible.
 
 | | |
 |---|---|
-| **State** | Built |
+| **State** | Built. "What's on your nails now?", add-ons and how the salon cleans its tools are planned (release 3) and not drawn yet |
 | **Who can open it** | Everyone |
 | **Address** | `/book`, step 1 |
 | **Main actions** | Pick services, Choose technician |
@@ -325,7 +359,7 @@ Five days at a time, up to 30 days ahead, each marked Free, Full or Closed. Only
 
 | | |
 |---|---|
-| **State** | Built |
+| **State** | Built, with the suggested times first |
 | **Who can open it** | Everyone |
 | **Address** | `/book`, step 3 |
 | **Main actions** | Pick a day and a time, Earlier, Later |
@@ -347,14 +381,14 @@ Name and phone, plus email and a note if the client wants.
 
 #### Book: review
 
-Everything on one page before booking. Nothing is charged here yet.
+Everything on one page before booking. With deposits on, it shows the deposit and the rules in the salon's own numbers.
 
 | | |
 |---|---|
-| **State** | Built. Deposit lines and rules are planned (release 2) |
+| **State** | Built. The deposit lines and rules show only when deposits are on |
 | **Who can open it** | Everyone |
 | **Address** | `/book`, step 5 |
-| **Main actions** | Agree to details being kept and SMS about the booking, Book this time |
+| **Main actions** | Accept the rules, agree to details being kept and SMS about the booking, pay the deposit. Without deposits: Book this time |
 | **Other states** | Couldn't send, with nothing lost |
 | **Picture** | `07-website-book-review` |
 
@@ -364,11 +398,11 @@ Pays the deposit by M-Pesa while the time is held.
 
 | | |
 |---|---|
-| **State** | Planned (release 2) |
+| **State** | Built. Skipped while deposits are off |
 | **Who can open it** | Everyone |
 | **Address** | `/book`, step 6 |
 | **Main actions** | Pay, Try again |
-| **Other states** | Payment cancelled; hold ran out |
+| **Other states** | Payment cancelled; payment being checked; hold ran out; money arrived too late |
 | **Picture** | `08-website-book-pay`, `09-website-book-cancelled`, `10-website-book-expired` |
 
 #### Book: done
@@ -377,7 +411,7 @@ Gives the reference and says the salon must still approve.
 
 | | |
 |---|---|
-| **State** | Built. It says "Your time is kept"; "Deposit paid" is planned (release 2) |
+| **State** | Built. It says "Deposit paid", or "Your time is kept" when deposits are off |
 | **Who can open it** | Everyone |
 | **Address** | `/book`, after booking |
 | **Main actions** | Open my booking, Book another visit |
@@ -399,18 +433,35 @@ Opens a booking with its reference and the phone number used. No account needed.
 
 #### Your booking
 
-The client checks the status, pays the full price once approved, moves or cancels.
+The client checks the status, pays the deposit or what is left, reschedules or cancels.
 
 | | |
 |---|---|
-| **State** | Built. Part-payment and the free-change deadline are planned (release 2) |
+| **State** | Built. After the free-change deadline, "Reschedule it" gives way to "Call the salon" |
 | **Who can open it** | The client, with reference and phone |
 | **Address** | `/my-booking`, after finding it |
-| **Main actions** | Pay with M-Pesa, Move it, Cancel it |
+| **Main actions** | Pay with M-Pesa, Reschedule it, Cancel it |
 | **Other states** | Waiting for approval; check your phone; payment failed; payment being checked; paid; refunded; cancelled |
-| **Picture** | `13-website-my-booking`, `14-website-my-booking-cancel` |
+| **Picture** | `13-website-my-booking`, `14-website-my-booking-cancel`, `54-website-my-booking-late` |
 
 ### Staff: every day
+
+| Page | State |
+|---|---|
+| [Today](#today) | Built |
+| [My day](#my-day) | Built |
+| [Calendar](#calendar-1) | Built |
+| [Bookings](#bookings) | Built |
+| [Booking details](#booking-details-1) | Built |
+| [Reschedule a booking](#reschedule-a-booking) | Built |
+| [New booking](#new-booking) | Built |
+| [Walk-in](#walk-in) | Planned (release 3) |
+| [Checkout](#checkout-1) | Planned (release 3) |
+| [Closing the day](#closing-the-day-1) | Planned (release 3) |
+| [Receipt](#receipt) | Planned (release 3) |
+| [Sick-day cover](#sick-day-cover) | Built |
+| [Running late](#running-late) | Built |
+| [Ask for time off](#ask-for-time-off) | Built |
 
 #### Today
 
@@ -418,7 +469,7 @@ The first screen for the owner and receptionist: today's numbers, who is in the 
 
 | | |
 |---|---|
-| **State** | Built. Walk-ins and low stock are planned (releases 3 and 4) |
+| **State** | Built, with urgent approvals and refunds due. Walk-ins (release 3) and low stock (release 4) are planned |
 | **Who can open it** | Owner and receptionist. The receptionist doesn't see money received, money to collect or payments to review |
 | **Address** | `/admin/dashboard` |
 | **Main actions** | Approve, open a booking, New booking |
@@ -431,7 +482,7 @@ A technician's own appointments and breaks. It never shows the salon's income.
 
 | | |
 |---|---|
-| **State** | Built. Start and finish buttons and commission are planned (releases 3 and 4) |
+| **State** | Built. Start and finish buttons and commission are planned (releases 3 and 4). See also [Ask for time off](#ask-for-time-off) and [Running late](#running-late) |
 | **Who can open it** | Technicians |
 | **Address** | `/admin/dashboard` |
 | **Main actions** | Open a booking |
@@ -444,7 +495,7 @@ One day with a column for each technician, showing bookings, clean-up time, brea
 
 | | |
 |---|---|
-| **State** | Built. Drag to move is not planned |
+| **State** | Built. Drag to reschedule is not planned. See also [Sick-day cover](#sick-day-cover) |
 | **Who can open it** | Everyone on the staff |
 | **Address** | `/admin/calendar` |
 | **Main actions** | Change day, open a booking, New booking |
@@ -470,14 +521,14 @@ One visit: client, services, payment, messages and history.
 
 | | |
 |---|---|
-| **State** | Built. Part refunds are planned (release 2) |
+| **State** | Built. Part refunds (release 2) and the tools-cleaned check (release 3) are planned. The check is not drawn yet |
 | **Who can open it** | Everyone on the staff. The owner and receptionist approve and record cash. Only the owner settles a payment in review or refunds. On a colleague's booking, technicians see the client's first name and no actions |
 | **Address** | `/admin/bookings/…` |
-| **Main actions** | Approve or reject, take payment, complete, no-show, move, change technician, cancel, add a note, call |
+| **Main actions** | Approve or reject, take payment, complete, no-show, reschedule, change technician, cancel, add a note, call |
 | **Other states** | Paid by a payment that needs checking; cancelled |
 | **Picture** | `21-staff-booking`, `22-staff-booking-cancel` |
 
-#### Move a booking
+#### Reschedule a booking
 
 Picks a new time or technician. The old time is kept until the new one is saved.
 
@@ -485,14 +536,14 @@ Picks a new time or technician. The old time is kept until the new one is saved.
 |---|---|
 | **State** | Built |
 | **Who can open it** | Everyone on the staff |
-| **Address** | `/admin/bookings/…/move` |
-| **Main actions** | Pick a day, technician and time, Move booking |
+| **Address** | `/admin/bookings/…/reschedule` |
+| **Main actions** | Pick a day, technician and time, Reschedule booking |
 | **Other states** | Time just taken; no free times |
-| **Picture** | `27-staff-move` |
+| **Picture** | `27-staff-reschedule` |
 
 #### New booking
 
-Staff book for someone who called or came in. The owner searches clients by name or phone. Technicians type the full phone number.
+Staff book for someone who called or came in. The owner and receptionist search clients by name or phone. Technicians type the full phone number.
 
 | | |
 |---|---|
@@ -523,7 +574,7 @@ One bill for services, extras, products and tip.
 | | |
 |---|---|
 | **State** | Planned (release 3) |
-| **Who can open it** | Everyone on the staff |
+| **Who can open it** | Everyone on the staff. Technicians can send an M-Pesa prompt for their own bookings, but only the owner and receptionist take cash |
 | **Address** | Not decided |
 | **Main actions** | Add items, take cash or M-Pesa |
 | **Other states** | Prompt sent; part paid |
@@ -544,18 +595,74 @@ Checks the cash counted against the cash expected.
 
 #### Receipt
 
-What the client paid for, and how.
+What the client paid for, and how. It mentions tool cleaning only if staff confirmed it.
 
 | | |
 |---|---|
-| **State** | Planned (release 3) |
+| **State** | Planned (release 3). The cleaning line is not drawn yet |
 | **Who can open it** | Everyone on the staff |
 | **Address** | Not decided |
 | **Main actions** | Send, print |
 | **Other states** | None |
 | **Picture** | `28-staff-receipt` |
 
+#### Sick-day cover
+
+Someone is off at short notice. It lists their bookings and who is free to take each one at the same time, so no client is forgotten.
+
+| | |
+|---|---|
+| **State** | Built (release 2) |
+| **Who can open it** | Owner and receptionist. Only the owner can mark someone off sick or back at work |
+| **Address** | `/admin/technicians/…/cover` |
+| **Main actions** | Give to a colleague, reschedule, call the client |
+| **Other states** | Nobody is free; all covered; nothing to cover |
+| **Picture** | `52-staff-sick-cover` |
+
+#### Running late
+
+Texts one client that their visit starts late. The booking time doesn't change, so the calendar stays right.
+
+| | |
+|---|---|
+| **State** | Built (release 2). Opens over a booking or My day |
+| **Who can open it** | Everyone who can open the booking |
+| **Address** | `/admin/bookings/…` |
+| **Main actions** | Choose 10, 15, 20 or 30 minutes, send the SMS |
+| **Other states** | Couldn't send: call the client instead |
+| **Picture** | `53-staff-running-late` |
+
+#### Ask for time off
+
+A technician asks for leave, sick time or other time off, and sees the owner's answer and the leave days left.
+
+| | |
+|---|---|
+| **State** | Built (release 2) |
+| **Who can open it** | Technicians with a login linked to their name |
+| **Address** | `/admin/time-off` |
+| **Main actions** | Send to the owner, withdraw |
+| **Other states** | Waiting; approved; not approved, with the reason; login not linked |
+| **Picture** | `51-staff-ask-time-off` |
+
 ### Staff: back office
+
+| Page | State |
+|---|---|
+| [Clients](#clients) | Built |
+| [Client details](#client-details) | Built |
+| [Payments](#payments) | Built |
+| [Stock](#stock) | Planned (release 4) |
+| [Commission](#commission) | Planned (release 4) |
+| [Reports and tax invoices](#reports-and-tax-invoices) | Planned (release 5) |
+| [Settings](#settings) | Built |
+| [Booking rules](#booking-rules) | Built |
+| [Logins](#logins) | Built |
+| [Edit technician](#edit-technician) | Built |
+| [Change one day](#change-one-day) | Built |
+| [Edit service](#edit-service) | Built |
+| [Notifications](#notifications) | Built |
+| [More](#more) | Built |
 
 #### Clients
 
@@ -564,7 +671,7 @@ Everyone who has booked, with visits and last visit.
 | | |
 |---|---|
 | **State** | Built |
-| **Who can open it** | Owner and technicians. Technicians see "My clients": people with a booking with them. The owner and receptionist can add one here. Only the owner sees what clients spent |
+| **Who can open it** | Everyone on the staff. Technicians see "My clients": people with a booking with them. The owner and receptionist can add one here. Only the owner sees what clients spent |
 | **Address** | `/admin/customers` |
 | **Main actions** | Search, Add client |
 | **Other states** | Nothing found |
@@ -577,7 +684,7 @@ One client: contact details, visits and no-shows.
 | | |
 |---|---|
 | **State** | Built. Allergy notes, preferences and data export are planned (release 5) |
-| **Who can open it** | Owner, and technicians for their own clients. Only the owner sees spending and can edit or delete |
+| **Who can open it** | Owner and receptionist, and technicians for their own clients. The owner and receptionist can edit. Only the owner sees spending and can delete |
 | **Address** | `/admin/customers/…` |
 | **Main actions** | Call, Book again, Edit, Delete |
 | **Other states** | No visits yet; can't be deleted while they have bookings |
@@ -589,7 +696,7 @@ Money received and still to collect. Unpaid cancelled bookings are left out.
 
 | | |
 |---|---|
-| **State** | Built. Refunds by amount and M-Pesa statement checks are planned (release 2) |
+| **State** | Built. It includes the list of refunds due. Refunds by amount and M-Pesa statement checks are planned (release 2) |
 | **Who can open it** | Owner |
 | **Address** | `/admin/payments` |
 | **Main actions** | Search, filter, open the booking, check a payment in review |
@@ -641,12 +748,25 @@ Opening hours, team, logins, services, messages, alerts, password and colours.
 
 | | |
 |---|---|
-| **State** | Built. Salon rules, closed days and the SMS sender name are planned (release 2) |
+| **State** | Built. Closed days and the SMS sender name are planned (release 2) |
 | **Who can open it** | Owner. Everyone else sees only their own account and device |
 | **Address** | `/admin/settings` |
 | **Main actions** | Edit hours, add a person, a login or a service, change password, log out |
 | **Other states** | Alerts blocked on this device |
 | **Picture** | `35-staff-settings` |
+
+#### Booking rules
+
+The numbers behind online booking: deposit, free cancellation, notice, clean-up, pedicure chairs and leave days. They were assumptions, so the owner can change them without a developer.
+
+| | |
+|---|---|
+| **State** | Built (release 2) |
+| **Who can open it** | Owner |
+| **Address** | `/admin/settings/rules` |
+| **Main actions** | Save rules, turn deposits on or off |
+| **Other states** | A number outside its limits |
+| **Picture** | `49-staff-booking-rules` |
 
 #### Logins
 
@@ -669,12 +789,25 @@ Name shown to clients, login, services, working hours, lunch and time off.
 
 | | |
 |---|---|
-| **State** | Built. Phone number and commission rate are planned (release 4) |
+| **State** | Built. Phone number and commission rate are planned (release 4). It includes answering time-off requests and the leave days left. See [Technicians and their calendar](./PRODUCT_REQUIREMENTS.md#technicians) |
 | **Who can open it** | Owner |
 | **Address** | `/admin/settings/technicians/…` |
 | **Main actions** | Save, add or remove time off |
 | **Other states** | Lists bookings the change would affect; time off clashes with a booking |
 | **Picture** | `39-staff-edit-technician` |
+
+#### Change one day
+
+Different hours, an extra day, a day off or sick, for one date only. The normal week stays as it is.
+
+| | |
+|---|---|
+| **State** | Built (release 2) |
+| **Who can open it** | Owner |
+| **Address** | `/admin/settings/technicians/…/day` |
+| **Main actions** | Save this day, go back to usual hours |
+| **Other states** | Lists bookings that no longer fit, and saves only after a second press |
+| **Picture** | `50-staff-change-one-day` |
 
 #### Edit service
 
@@ -682,7 +815,7 @@ Name, price, length, who does it, and whether clients can book it.
 
 | | |
 |---|---|
-| **State** | Built. Clean-up time is 15 minutes for every service. Add-ons are planned (release 3) |
+| **State** | Built. Clean-up time is 15 minutes for every service. The service times shown are samples, see [Service times and slots](./PRODUCT_REQUIREMENTS.md#starting-time-for-each-service). Add-ons are planned (release 3) |
 | **Who can open it** | Owner |
 | **Address** | `/admin/settings/services/…` |
 | **Main actions** | Save, hide from the website, delete |
@@ -716,6 +849,13 @@ Everything that does not fit in the phone bar.
 | **Picture** | `37-staff-more`, phones only |
 
 ### Getting in
+
+| Page | State |
+|---|---|
+| [Choose a password](#choose-a-password) | Built |
+| [Log in](#log-in) | Built |
+| [Set up this device](#set-up-this-device) | Built |
+| [Loading, empty, error and offline](#loading-empty-error-and-offline) | Built |
 
 #### Choose a password
 
@@ -766,5 +906,5 @@ The same look everywhere when there is nothing to show yet. Offline, saved infor
 | **Who can open it** | Everyone on the staff |
 | **Address** | Any staff page |
 | **Main actions** | Try again |
-| **Other states** | See section 7 |
+| **Other states** | See [Installing and working offline](#7-installing-and-working-offline) |
 | **Picture** | `43-staff-states`, `17-staff-offline` |
