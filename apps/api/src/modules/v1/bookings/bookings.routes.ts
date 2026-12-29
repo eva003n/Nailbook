@@ -17,9 +17,12 @@ import {
   markPaidSchema,
   noShowSchema,
   completeSchema,
+  delaySchema,
 } from "./bookings.controller.js";
+import { requireOwnBooking } from "./bookings.access.js";
 
 const router: ReturnType<typeof Router> = Router();
+const ownBooking = requireOwnBooking((req) => (req.validated!.params as { id: string }).id);
 
 // GET /api/v1/bookings — paginated, filterable list
 router.get("/", authenticate, validate({ query: listBookingsQuerySchema }), bookingsController.listBookings);
@@ -39,15 +42,16 @@ router.patch(
   "/:id",
   authenticate,
   validate({ params: uuidParamSchema, body: patchNotesSchema }),
+  ownBooking,
   idempotencyMiddleware,
   bookingsController.patchBookingNotes,
 );
 
-// POST /api/v1/bookings/:id/approve (OWNER only)
+// POST /api/v1/bookings/:id/approve (owner and front desk)
 router.post(
   "/:id/approve",
   authenticate,
-  requireRole("OWNER"),
+  requireRole("OWNER", "RECEPTIONIST"),
   validate({ params: uuidParamSchema, body: approveSchema }),
   idempotencyMiddleware,
   bookingsController.approveBooking,
@@ -58,6 +62,7 @@ router.post(
   "/:id/cancel",
   authenticate,
   validate({ params: uuidParamSchema, body: cancelSchema }),
+  ownBooking,
   idempotencyMiddleware,
   bookingsController.cancelBooking,
 );
@@ -67,15 +72,16 @@ router.post(
   "/:id/reschedule",
   authenticate,
   validate({ params: uuidParamSchema, body: rescheduleSchema }),
+  ownBooking,
   idempotencyMiddleware,
   bookingsController.rescheduleBooking,
 );
 
-// POST /api/v1/bookings/:id/mark-paid (OWNER only)
+// POST /api/v1/bookings/:id/mark-paid (owner and front desk)
 router.post(
   "/:id/mark-paid",
   authenticate,
-  requireRole("OWNER"),
+  requireRole("OWNER", "RECEPTIONIST"),
   validate({ params: uuidParamSchema, body: markPaidSchema }),
   idempotencyMiddleware,
   bookingsController.markBookingPaid,
@@ -86,6 +92,7 @@ router.post(
   "/:id/no-show",
   authenticate,
   validate({ params: uuidParamSchema, body: noShowSchema }),
+  ownBooking,
   idempotencyMiddleware,
   bookingsController.markBookingAsMissed,
 );
@@ -95,8 +102,19 @@ router.post(
   "/:id/complete",
   authenticate,
   validate({ params: uuidParamSchema, body: completeSchema }),
+  ownBooking,
   idempotencyMiddleware,
   bookingsController.markBookingCompleted,
+);
+
+// POST /api/v1/bookings/:id/delay — text the client that their visit starts late
+router.post(
+  "/:id/delay",
+  authenticate,
+  validate({ params: uuidParamSchema, body: delaySchema }),
+  ownBooking,
+  idempotencyMiddleware,
+  bookingsController.tellDelay,
 );
 
 // DELETE /api/v1/bookings/:id — soft delete (OWNER only)

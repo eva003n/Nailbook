@@ -19,12 +19,12 @@ describe("bookings — schema validation (TESTING.md §4.2)", () => {
         serviceIds: [VALID_UUID, VALID_UUID],
         appointmentAt: "2026-08-01T09:00:00.000Z",
         notes: "Please bring inspo pics",
-        stylist: "Grace",
+        technicianId: "00000000-0000-4000-8000-0000000000a1",
       });
       expect(result.success).toBe(true);
     });
 
-    it("accepts a payload with no notes/stylist", () => {
+    it("accepts a payload with no notes/technician", () => {
       const result = createBookingSchema.safeParse({
         customerId: VALID_UUID,
         serviceIds: [VALID_UUID],

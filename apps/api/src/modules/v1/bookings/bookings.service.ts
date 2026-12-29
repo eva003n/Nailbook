@@ -1,680 +1,336 @@
-import { prisma } from "../../../shared/lib/index.js";
-
-import { logger } from "../../../shared/lib/index.js";
-
+import {
+  BookingApplicationService, currentPayment, nairobiDate, nairobiDayBounds, syncPaymentStatus, type ActorType,
+} from "@nailbook/core";
+import { prisma, type Prisma } from "../../../shared/lib/index.js";
+import { publishEvent } from "../../../shared/lib/events.js";
 import {
   BookingNotFoundError,
+  ConflictError,
+  ForbiddenError,
   InvalidStatusTransitionError,
   UnprocessableError,
-  BookingConflictError,
-  OutsideBusinessHoursError,
-  BusinessClosedError,
-  ServiceInactiveError,
-  CustomerNotFoundError,
 } from "../../../shared/types/errors.js";
-import {
-  onBookingCancelled,
-  onBookingRescheduled,
-  schedule,
-} from "../notifications/notifications.service.js";
-import type { NotificationContext } from "../notifications/notification-triggers.js";
-import {
-  BookingApplicationService,
-  PrismaBookingRepository,
-  PrismaServiceRepository,
-  PrismaCustomerRepository,
-  PrismaBusinessHoursRepository,
-  PrismaUnitOfWork,
-  PrismaClientKnownRequestError,
-  BookingConflictError as CoreBookingConflictError,
-  OutsideBusinessHoursError as CoreOutsideBusinessHoursError,
-  BusinessClosedError as CoreBusinessClosedError,
-  ServiceInactiveError as CoreServiceInactiveError,
-  CustomerNotFoundError as CoreCustomerNotFoundError,
-  type ActorType,
-} from "@nailbook/core";
+import { parseCsvFilter, parseSort } from "../../../shared/utils/pagination.js";
+import { notifications } from "../notifications/notifications.service.js";
+import { ownBookings, type Viewer } from "./bookings.access.js";
+import { translateBookingError } from "./bookings.errors.js";
 
-const log = logger.child({ module: "bookings.service" });
-
-/**
- * Core throws its own domain-error classes; translate the ones with an
- * api-layer AppError equivalent so errorMiddleware maps them to the right
- * HTTP status instead of falling through to a generic 500. Anything else
- * rethrows unchanged.
- */
-function translateBookingDomainError(error: unknown): never {
-  if (error instanceof CoreOutsideBusinessHoursError) {
-    throw new OutsideBusinessHoursError(error.appointmentAt);
-  }
-  if (error instanceof CoreBusinessClosedError) {
-    throw new BusinessClosedError();
-  }
-  if (error instanceof CoreServiceInactiveError) {
-    throw new ServiceInactiveError();
-  }
-  if (error instanceof CoreBookingConflictError) {
-    throw new BookingConflictError();
-  }
-  if (error instanceof CoreCustomerNotFoundError) {
-    throw new CustomerNotFoundError(error.customerId);
-  }
-  throw error;
+/** Who did something, for the history, the audit log and alerts. */
+export interface Actor {
+  type: ActorType;
+  id?: string | undefined;
 }
 
-interface CreateBookingInput {
-  customerId: string;
-  phoneNumber?: string;
-  serviceIds: string[];
-  appointmentAt: string;
-  notes?: string | undefined;
-  stylist: string | undefined;
-  /** Who created the booking: staff (default) or the customer via the public website. */
-  actorType?: ActorType;
-}
+/** Confirmed bookings. RESCHEDULED only exists on bookings rescheduled before this release. */
+const CONFIRMED = ["APPROVED", "RESCHEDULED"] as const;
 
-const BOOKING_INCLUDE = {
+export const BOOKING_INCLUDE = {
   customer: { select: { id: true, name: true, phone: true, email: true } },
   approvedBy: { select: { id: true, name: true } },
-  payment: { include: { transactions: true } },
-  statusHistory: {
-    orderBy: { createdAt: "asc" },
-  },
+  payments: true,
+  refunds: { orderBy: { createdAt: "asc" } },
+  acceptedPolicy: { select: { text: true, acceptedAt: true } },
+  statusHistory: { orderBy: { createdAt: "asc" } },
   notifications: {
-    orderBy: { scheduledAt: "asc" },
+    where: { recipientType: "CLIENT" },
+    select: { id: true, type: true, channel: true, status: true, scheduledAt: true, sentAt: true, lastError: true },
+    orderBy: { createdAt: "asc" },
   },
   services: {
     include: {
-      service: {
-        select: { id: true, name: true, durationMinutes: true, priceKes: true },
-      },
+      service: { select: { id: true, name: true, category: true, durationMinutes: true, priceKes: true } },
+      technician: { select: { id: true, name: true } },
     },
     orderBy: { position: "asc" },
   },
-} as const;
+} as const satisfies Prisma.BookingInclude;
+
+type Row = Prisma.BookingGetPayload<{ include: typeof BOOKING_INCLUDE }>;
+
+/** Adds the one payment that matters now, and whether someone must decide today. */
+export const withPayment = (booking: Row) => ({
+  ...booking,
+  payment: currentPayment(booking.payments, booking.status),
+  /** The client paid and is coming today, but nobody has approved it */
+  approvalUrgent: booking.status === "PENDING" && booking.depositKes > 0 && booking.holdExpiresAt === null
+    && nairobiDate(booking.appointmentAt) <= nairobiDate(),
+});
+
+const bookings = new BookingApplicationService(prisma);
+/** How long after the start a visit may be marked as missed. The client has 15 minutes' grace before that. */
+const NO_SHOW_AFTER_MS = 30 * 60_000;
+
+interface ListFilters {
+  viewer: Viewer;
+  page: number;
+  limit: number;
+  status: string | undefined;
+  paymentStatus: string | undefined;
+  /** Website bookings whose deposit isn't paid yet: only these, or everything else */
+  awaitingDeposit: boolean | undefined;
+  customerId: string | undefined;
+  serviceId: string | undefined;
+  technicianId: string | undefined;
+  search: string | undefined;
+  date: string | undefined;
+  from: string | undefined;
+  to: string | undefined;
+  sort: string | undefined;
+}
 
 export const bookingsService = {
-  async list(filters: {
-    page: number;
-    limit: number;
-    status: string | undefined;
-    paymentStatus: string | undefined;
-    customerId: string | undefined;
-    serviceId: string | undefined;
-    date: string | undefined;
-    from: string | undefined;
-    to: string | undefined;
-    sort: string | undefined;
-  }) {
-    const {
-      page,
-      limit,
-      status,
-      paymentStatus,
-      customerId,
-      serviceId,
-      date,
-      from,
-      to,
-      sort,
-    } = filters;
-    const skip = (page - 1) * limit;
+  async list(filters: ListFilters) {
+    const { page, limit, customerId, serviceId, technicianId, search, date, from, to } = filters;
+    const status = parseCsvFilter(filters.status);
+    const paymentStatus = parseCsvFilter(filters.paymentStatus);
 
-    const where: Record<string, unknown> = { deletedAt: null };
-
-    if (status) {
-      const statuses = status
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
-      where.status = { in: statuses };
-    }
-
-    if (paymentStatus) {
-      const pStatuses = paymentStatus
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
-      where.paymentStatus = { in: pStatuses };
-    }
-
-    if (customerId) {
-      where.customerId = customerId;
-    }
-
-    if (serviceId) {
-      // Filter by serviceId through the booking_services join table
-      where.services = {
-        some: { serviceId },
-      };
-    }
-
+    const appointmentAt: Prisma.DateTimeFilter = {};
     if (date) {
-      const dayStart = new Date(date + "T00:00:00.000Z");
-      const dayEnd = new Date(date + "T23:59:59.999Z");
-      where.appointmentAt = { gte: dayStart, lte: dayEnd };
+      const { start, end } = nairobiDayBounds(date);
+      appointmentAt.gte = start;
+      appointmentAt.lt = end;
     }
+    if (from) appointmentAt.gte = new Date(from);
+    if (to) appointmentAt.lte = new Date(to);
 
-    if (from || to) {
-      const appointmentFilter: Record<string, Date> = {};
-      if (from) appointmentFilter.gte = new Date(from);
-      if (to) appointmentFilter.lte = new Date(to);
-      where.appointmentAt = appointmentFilter;
-    }
+    const every: Prisma.BookingWhereInput[] = [
+      ...(serviceId ? [{ services: { some: { serviceId } } }] : []),
+      ...(technicianId ? [{ services: { some: { technicianId } } }] : []),
+      ...(customerId ? [{ customerId }, ownBookings(filters.viewer)] : []),
+    ];
+    const where: Prisma.BookingWhereInput = {
+      deletedAt: null,
+      ...(status ? { status: { in: status as Prisma.EnumBookingStatusFilter["in"] & string[] } } : {}),
+      ...(paymentStatus ? { paymentStatus: { in: paymentStatus as Prisma.EnumPaymentStatusFilter["in"] & string[] } } : {}),
+      ...(filters.awaitingDeposit === undefined ? {} : { holdExpiresAt: filters.awaitingDeposit ? { not: null } : null }),
+      ...(Object.keys(appointmentAt).length ? { appointmentAt } : {}),
+      ...(every.length ? { AND: every } : {}),
+      ...(search
+        ? {
+            OR: [
+              { reference: { contains: search, mode: "insensitive" } },
+              // A match would give away who the client is, so only among bookings the viewer may see in full.
+              { AND: [ownBookings(filters.viewer), { customer: { name: { contains: search, mode: "insensitive" } } }] },
+              { AND: [ownBookings(filters.viewer), { customer: { phone: { contains: search.replace(/^\+|^0/, "") } } }] },
+            ],
+          }
+        : {}),
+    };
+    const { orderBy } = parseSort(filters.sort, ["appointmentAt", "createdAt"], "appointmentAt:desc");
 
-    const sortParts = (sort || "appointmentAt:desc").split(":");
-    const sortField = (sortParts[0] || "appointmentAt") as string;
-    const sortDirection = (sortParts[1] || "asc") as string;
-    const orderBy: Record<string, "asc" | "desc"> = {};
-    orderBy[sortField] = sortDirection === "desc" ? "desc" : "asc";
-
-    const [bookings, total] = await Promise.all([
-      prisma.booking.findMany({
-        where,
-        include: BOOKING_INCLUDE,
-        orderBy,
-        skip,
-        take: limit,
-      }),
+    const [rows, total] = await Promise.all([
+      prisma.booking.findMany({ where, include: BOOKING_INCLUDE, orderBy, skip: (page - 1) * limit, take: limit }),
       prisma.booking.count({ where }),
     ]);
-
-    return { bookings, total, page, limit };
+    return { bookings: rows.map(withPayment), total, page, limit };
   },
 
   async getById(id: string) {
-    const booking = await prisma.booking.findUnique({
-      where: { id },
-      include: BOOKING_INCLUDE,
-    });
-    if (!booking || booking.deletedAt) {
-      throw new BookingNotFoundError();
-    }
-    return booking;
+    const booking = await prisma.booking.findUnique({ where: { id }, include: BOOKING_INCLUDE });
+    if (!booking || booking.deletedAt) throw new BookingNotFoundError();
+    return withPayment(booking);
   },
 
   async getByReference(reference: string) {
-    const booking = await prisma.booking.findUnique({
-      where: { reference },
+    const booking = await prisma.booking.findUnique({ where: { reference }, include: BOOKING_INCLUDE });
+    if (!booking || booking.deletedAt) throw new BookingNotFoundError(reference);
+    return withPayment(booking);
+  },
+
+  async getTodayBookings() {
+    const { start, end } = nairobiDayBounds();
+    const rows = await prisma.booking.findMany({
+      where: { deletedAt: null, appointmentAt: { gte: start, lt: end }, status: { notIn: ["CANCELLED", "NO_SHOW"] } },
       include: BOOKING_INCLUDE,
+      orderBy: { appointmentAt: "asc" },
     });
-    if (!booking) {
-      throw new BookingNotFoundError(reference);
-    }
+    return rows.map(withPayment);
+  },
+
+  async create(input: {
+    customerId: string;
+    serviceIds: string[];
+    appointmentAt: string;
+    technicianId?: string | undefined;
+    notes?: string | undefined;
+    acceptedRules?: string | undefined;
+    actor: Actor;
+  }) {
+    const id = await bookings
+      .create({ ...input, actorType: input.actor.type, actorId: input.actor.id })
+      .catch(translateBookingError);
+    const booking = await this.getById(id);
+    // Staff hear about a booking that needs a deposit once it is paid.
+    if (!booking.holdExpiresAt) await notifications.notify("BOOKING_CREATED", id, { exceptUserId: input.actor.id });
+    await publishEvent("booking.created", { bookingId: id });
     return booking;
   },
 
-  /*  async create(input: CreateBookingInput) {
-    // Validate all services exist and are active
-    const services = await prisma.nailService.findMany({
-      where: {
-        id: { in: input.serviceIds },
-        deletedAt: null,
-        isActive: true,
-      },
+  async approve(id: string, actor: Actor) {
+    await this.changeStatus({
+      id, action: "approve", from: ["PENDING"], to: "APPROVED", actor,
+      data: { holdExpiresAt: null, ...(actor.id ? { approvedById: actor.id } : {}) },
     });
-
-    if (services.length !== input.serviceIds.length) {
-      throw new ServiceInactiveError();
-    }
-
-    // Calculate total duration and price from all services
-    const totalDuration = services.reduce((sum, s) => sum + s.durationMinutes, 0);
-    const totalPrice = services.reduce((sum, s) => sum + s.priceKes, 0);
-
-    const customer = await prisma.customer.findUnique({
-      where: { id: input.customerId },
-    });
-    if (!customer) {
-      throw new BookingNotFoundError(`Customer ${input.customerId}`);
-    }
-
-    const start = new Date(input.appointmentAt);
-    const end = new Date(start.getTime() + totalDuration * 60 * 1000);
-
-    // Slot alignment check — align to the salon's fixed booking grid
-    const SLOT_GRANULARITY_MINUTES = 15;
-    const totalMinutes = start.getHours() * 60 + start.getMinutes();
-    if (totalMinutes % SLOT_GRANULARITY_MINUTES !== 0) {
-      throw new BookingConflictError();
-    }
-
-    // Check business hours
-    const dayOfWeek = start.getDay();
-    const businessHours = await prisma.businessHours.findUnique({
-      where: { dayOfWeek },
-    });
-    if (!businessHours || !businessHours.isActive) {
-      throw new OutsideBusinessHoursError(input.appointmentAt);
-    }
-
-    const [openHour, openMinute = 0] = businessHours.openTime
-      .split(":")
-      .map(Number);
-    const [closeHour, closeMinute = 0] = businessHours.closeTime
-      .split(":")
-      .map(Number);
-
-    const dayOpen = new Date(start);
-    dayOpen.setHours(openHour as number, openMinute, 0, 0);
-    const dayClose = new Date(start);
-    dayClose.setHours(closeHour as number, closeMinute, 0, 0);
-
-    if (start < dayOpen || end > dayClose) {
-      throw new OutsideBusinessHoursError(input.appointmentAt);
-    }
-
-    return prisma.$transaction(
-      async (tx) => {
-        const MAX_SERVICE_MINUTES = 240;
-        const lowerBound = new Date(
-          start.getTime() - MAX_SERVICE_MINUTES * 60 * 1000,
-        );
-
-        const candidates = await tx.booking.findMany({
-          where: {
-            status: { notIn: ["CANCELLED", "NO_SHOW"] },
-            appointmentAt: { lt: end, gte: lowerBound },
-          },
-          select: { appointmentAt: true, durationMinutes: true },
-        });
-
-        const hasConflict = candidates.some((b: { appointmentAt: Date; durationMinutes: number }) => {
-          const bStart = b.appointmentAt;
-          const bEnd = new Date(
-            bStart.getTime() + b.durationMinutes * 60 * 1000,
-          );
-          return bStart < end && bEnd > start;
-        });
-
-        if (hasConflict) {
-          throw new BookingConflictError();
-        }
-
-        return tx.booking.create({
-          data: {
-            reference: generateReference(),
-            customerId: input.customerId,
-            appointmentAt: start,
-            durationMinutes: totalDuration,
-            priceKes: totalPrice,
-            notes: input.notes ?? null,
-            services: {
-              create: services.map((svc, idx) => ({
-                serviceId: svc.id,
-                serviceName: svc.name,
-                price: svc.priceKes,
-                durationMin: svc.durationMinutes,
-                position: idx,
-                stylist: input.stylist,
-              })),
-            },
-            payment: {
-              create: {
-                amountKes: totalPrice,
-              },
-            },
-            statusHistory: {
-              create: {
-                toStatus: "PENDING",
-                actorType: "CUSTOMER",
-              },
-            },
-          },
-          include: BOOKING_INCLUDE,
-        });
-      },
-      { isolationLevel: "Serializable" },
-    );
-  }, */
-
-  async create(input: CreateBookingInput) {
-    const bookingServiceApplication = new BookingApplicationService({
-      unitOfWork: new PrismaUnitOfWork(prisma),
-      bookingRepository: new PrismaBookingRepository(prisma),
-      serviceRepository: new PrismaServiceRepository(prisma),
-      customerRepository: new PrismaCustomerRepository(prisma),
-      businessHoursRepository: new PrismaBusinessHoursRepository(prisma),
-    });
-
-    try {
-      return await bookingServiceApplication.create({
-        customerId: input.customerId,
-        serviceIds: input.serviceIds,
-        appointmentAt: input.appointmentAt,
-        actorType: input.actorType ?? "OWNER",
-        notes: input.notes ?? null,
-        stylist: input.stylist,
-      });
-    } catch (error) {
-      translateBookingDomainError(error);
-    }
+    await notifications.notify("BOOKING_CONFIRMED", id, { exceptUserId: actor.id });
+    await notifications.syncReminders(id);
+    await publishEvent("booking.approved", { bookingId: id });
+    return this.getById(id);
   },
 
-  async approve(id: string, approvedById: string) {
-    const booking = await this.getById(id);
-    if (booking.status !== "PENDING") {
-      throw new InvalidStatusTransitionError(booking.status, "approve");
-    }
-
-    let updated;
-    try {
-      updated = await prisma.booking.update({
-        where: { id, status: "PENDING" },
-        data: {
-          status: "APPROVED",
-          approvedById,
-          statusHistory: {
-            create: {
-              fromStatus: "PENDING",
-              toStatus: "APPROVED",
-              actorType: "USER",
-              actorId: approvedById,
-            },
-          },
-        },
-        include: {
-          customer: {
-            select: { id: true, name: true, phone: true, email: true },
-          },
-          services: {
-            include: {
-              service: {
-                select: {
-                  id: true,
-                  name: true,
-                  durationMinutes: true,
-                  priceKes: true,
-                },
-              },
-            },
-            orderBy: { position: "asc" },
-          },
-          approvedBy: { select: { id: true, name: true } },
-        },
-      });
-    } catch (error: unknown) {
-      if (
-        error instanceof PrismaClientKnownRequestError &&
-        error.code === "P2025"
-      ) {
-        const current = await this.getById(id);
-        throw new InvalidStatusTransitionError(current.status, "approve");
-      }
-      throw error;
-    }
-
-    // side effects (notifications)
-    const eventType = "APPOINTMENT_REMINDER";
-    const channel = "WHATSAPP";
-    const recipientType = "CLIENT";
-    const twentyFourHoursBefore = new Date(
-      updated.appointmentAt.getTime() - 24 * 60 * 60 * 1000,
-    );
-    const templateName = "reminder_24h";
-
-    const serviceName = updated.services[0]?.service?.name ?? "Nail Service";
-
-    if (!updated.customer.phone) {
-      log.error(
-        {
-          event: "reminder.schedule_skipped",
-          bookingId: id,
-          reason: "missing_phone",
-        },
-        "Skipped reminder scheduling — customer has no phone on file",
-      );
-    } else {
-      try {
-        const context: NotificationContext = {
-          bookingId: updated.id,
-          customerId: updated.customerId,
-          customerName: updated.customer.name,
-          customerPhone: updated.customer.phone,
-          customerEmail: updated.customer.email ?? "",
-          serviceName,
-          appointmentAt: twentyFourHoursBefore.toISOString(),
-          amountKes: updated.priceKes,
-        };
-
-        await schedule({
-          bookingId: updated.id,
-          eventType,
-          recipientType,
-          channel,
-          scheduledAt: twentyFourHoursBefore,
-          template: templateName,
-          context,
-        });
-      } catch (error: unknown) {
-        const err = error as { message?: string };
-        log.error(
-          {
-            event: "reminder.schedule_failed",
-            bookingId: id,
-            error: err.message,
-          },
-          "Failed to schedule reminders — booking was still approved",
-        );
-      }
-    }
-
-    return updated;
-  },
-
-  async cancel(id: string, actorType: ActorType = "OWNER", reason?: string) {
-    const bookingAppService = new BookingApplicationService({
-      unitOfWork: new PrismaUnitOfWork(prisma),
-      bookingRepository: new PrismaBookingRepository(prisma),
-      serviceRepository: new PrismaServiceRepository(prisma),
-      customerRepository: new PrismaCustomerRepository(prisma),
-      businessHoursRepository: new PrismaBusinessHoursRepository(prisma),
-    });
-
-    let result;
-    try {
-      result = await bookingAppService.cancel({
-        id,
-        actorType: actorType,
-        reason,
-      });
-    } catch (error) {
-      translateBookingDomainError(error);
-    }
-
-    // Notification side effects (stay at API layer)
-    try {
-      await onBookingCancelled(id);
-    } catch (error) {
-      log.error(
-        {
-          event: "booking.cancel.notify_failed",
-          bookingId: id,
-          error: String(error),
-        },
-        "Failed to dispatch cancellation notification",
-      );
-    }
-
-    return result;
+  async cancel(id: string, actor: Actor, reason?: string) {
+    await bookings.cancel({ id, actorType: actor.type, actorId: actor.id, reason }).catch(translateBookingError);
+    await notifications.syncReminders(id);
+    await notifications.notify("BOOKING_CANCELLED", id, { reason, exceptUserId: actor.id });
+    const due = await prisma.refund.aggregate({ where: { bookingId: id, status: "DUE" }, _sum: { amountKes: true } });
+    if (due._sum.amountKes) await notifications.notify("REFUND_DUE", id, { amountKes: due._sum.amountKes, exceptUserId: actor.id });
+    await publishEvent("booking.cancelled", { bookingId: id });
+    return this.getById(id);
   },
 
   async reschedule(
     id: string,
-    newAppointmentAt: string,
-    rescheduledById: string,
-    reason?: string,
+    input: { appointmentAt: string; technicianId?: string | undefined; reason?: string | undefined },
+    actor: Actor,
   ) {
-    const bookingAppService = new BookingApplicationService({
-      unitOfWork: new PrismaUnitOfWork(prisma),
-      bookingRepository: new PrismaBookingRepository(prisma),
-      serviceRepository: new PrismaServiceRepository(prisma),
-      customerRepository: new PrismaCustomerRepository(prisma),
-      businessHoursRepository: new PrismaBusinessHoursRepository(prisma),
+    const before = await this.getById(id);
+    await bookings
+      .reschedule({
+        id, newAppointmentAt: input.appointmentAt, technicianId: input.technicianId, reason: input.reason,
+        actorType: actor.type, actorId: actor.id,
+      })
+      .catch(translateBookingError);
+    await notifications.syncReminders(id);
+    await notifications.notify("BOOKING_RESCHEDULED", id, {
+      discriminator: String(Date.now()), exceptUserId: actor.id,
+      movedFrom: { technicianId: before.services[0]?.technician?.id ?? null, appointmentAt: before.appointmentAt },
     });
-
-    try {
-      await bookingAppService.reschedule({
-        id,
-        newAppointmentAt,
-        rescheduledById,
-        actorType: "OWNER",
-        ...(reason ? { reason } : {}),
-      });
-    } catch (error) {
-      translateBookingDomainError(error);
-    }
-
-    // Notification side effects (stay at API layer)
-    try {
-      await onBookingRescheduled(id, new Date(newAppointmentAt));
-    } catch (error: unknown) {
-      const err = error as { message?: string };
-      log.error(
-        {
-          event: "reschedule.notification_update_failed",
-          bookingId: id,
-          error: err.message,
-        },
-        "Booking rescheduled but failed to update reminder notifications",
-      );
-    }
-
+    await publishEvent("booking.rescheduled", { bookingId: id });
     return this.getById(id);
   },
 
-  async markPaid(id: string) {
+  async markCompleted(id: string, actor: Actor) {
+    await this.changeStatus({ id, action: "complete", from: CONFIRMED, to: "COMPLETED", actor });
+    await notifications.syncReminders(id);
+    await publishEvent("booking.updated", { bookingId: id });
+    return this.getById(id);
+  },
+
+  /** Tells a client their visit will start late. The same delay isn't sent twice. */
+  async tellDelay(id: string, minutes: number, actor: Actor) {
+    const { status, appointmentAt } = await this.getById(id);
+    if (!(CONFIRMED as readonly string[]).includes(status)) throw new InvalidStatusTransitionError(status, "send a delay for");
+    if (nairobiDate(appointmentAt) !== nairobiDate()) {
+      throw new UnprocessableError("NOT_TODAY", "You can only tell clients about a delay on the day of their visit");
+    }
+    await notifications.notify("BOOKING_DELAYED", id, { delayMinutes: minutes, discriminator: String(minutes), exceptUserId: actor.id });
+    return this.getById(id);
+  },
+
+  /** The payment keeps its own status: a no-show who already paid has still paid, and the salon keeps the deposit. */
+  async markMissed(id: string, actor: Actor, reason?: string) {
+    const { appointmentAt } = await this.getById(id);
+    if (appointmentAt.getTime() + NO_SHOW_AFTER_MS > Date.now()) {
+      throw new UnprocessableError("INVALID_TRANSITION", "Wait until 30 minutes after the start before marking a no-show");
+    }
+    await this.changeStatus({ id, action: "mark as no-show", from: CONFIRMED, to: "NO_SHOW", actor, reason });
+    await notifications.syncReminders(id);
+    await publishEvent("booking.updated", { bookingId: id });
+    return this.getById(id);
+  },
+
+  /** Cash received by the owner or front desk, or a payment in review, which only the owner may settle. */
+  async markPaid(id: string, { userId, role }: Viewer) {
     const booking = await this.getById(id);
-    if (booking.status !== "APPROVED") {
+    if (![...CONFIRMED, "COMPLETED"].includes(booking.status)) {
       throw new InvalidStatusTransitionError(booking.status, "mark as paid");
     }
+    const received = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "payments" WHERE "booking_id" = ${id} ORDER BY "id" FOR UPDATE`;
+      const payments = await tx.payment.findMany({ where: { bookingId: id } });
+      const inReview = payments.filter((p) => p.status === "IN_REVIEW");
+      if (inReview.length > 0 && role !== "OWNER") throw new ForbiddenError("Only the owner can settle a payment in review");
+      // A payment in review is settled by itself. Otherwise the client pays everything still open.
+      const open = inReview.length > 0 ? inReview : payments.filter((p) => p.status !== "SUCCESS" && p.status !== "REFUNDED");
+      if (payments.length > 0 && open.length === 0) throw new ConflictError("ALREADY_PAID", "This booking is already paid");
+      if (payments.length === 0) open.push(await tx.payment.create({ data: { bookingId: id, amountKes: booking.priceKes } }));
 
-    return await prisma.$transaction(async (tx) => {
-      await tx.payment.upsert({
-        where: { bookingId: id },
-        update: {
-          status: "SUCCESS",
-          amountKes: booking.priceKes,
-          metadata: {
-            method: "CASH",
+      for (const payment of open) {
+        const method = payment.mpesaReceiptNumber ? "MPESA" : "CASH";
+        await tx.payment.update({
+          where: { id: payment.id },
+          data: { status: "SUCCESS", failureReason: null, completedAt: payment.completedAt ?? new Date(), metadata: { method, recordedBy: userId } },
+        });
+        await tx.auditLog.create({
+          data: {
+            entityType: "Payment", entityId: payment.id, action: "payment.recorded", actorType: role === "OWNER" ? "OWNER" : "STAFF", actorId: userId,
+            before: { status: payment.status }, after: { status: "SUCCESS", method },
           },
-        },
-        create: {
-          bookingId: id,
-          amountKes: booking.priceKes,
-          status: "SUCCESS",
-        },
-      });
-
-      return tx.booking.update({
-        where: { id },
-        data: {
-          paymentStatus: "SUCCESS",
-        },
-        include: BOOKING_INCLUDE,
-      });
+        });
+      }
+      await syncPaymentStatus(tx, id);
+      return open.reduce((sum, p) => sum + p.amountKes, 0);
     });
-  },
-
-  async markMissed(missedData: {
-    id: string;
-    userId: string;
-    notes?: string | undefined;
-  }) {
-    const { id, userId, notes } = missedData;
-
-    const booking = await this.getById(id);
-    
-    if (booking.status !== "APPROVED") {
-      throw new InvalidStatusTransitionError(booking.status, "mark as NO_SHOW");
-    }
-    if(booking.appointmentAt > new Date()) {
-      throw new UnprocessableError("INVALID_TRANSITION", "Appointment date has not passed yet");
-    }
-
-    return await prisma.booking.update({
-      where: { id },
-      data: {
-        status: "NO_SHOW",
-        paymentStatus: "EXPIRED",
-        ...(notes ? { notes } : {}),
-        statusHistory: {
-          create: {
-            fromStatus: "APPROVED",
-            toStatus: "NO_SHOW",
-            actorType: "USER",
-            actorId: userId,
-          },
-        },
-      },
-      include: BOOKING_INCLUDE,
-    });
-  },
-
-  async markCompleted(id: string, userId: string) {
-    const booking = await this.getById(id);
-    if (booking.status !== "APPROVED") {
-      throw new InvalidStatusTransitionError(booking.status, "mark as COMPLETED");
-    }
-
-    return prisma.booking.update({
-      where: { id },
-      data: {
-        status: "COMPLETED",
-        statusHistory: {
-          create: {
-            fromStatus: "APPROVED",
-            toStatus: "COMPLETED",
-            actorType: "USER",
-            actorId: userId,
-          },
-        },
-      },
-    });
-  },
-
-  async getTodayBookings() {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-
-    return prisma.booking.findMany({
-      where: {
-        deletedAt: null,
-        appointmentAt: { gte: today, lt: tomorrow },
-        status: { notIn: ["CANCELLED", "NO_SHOW"] },
-      },
-      include: BOOKING_INCLUDE,
-      orderBy: { appointmentAt: "desc" },
-    });
+    await notifications.notify("PAYMENT_RECEIVED", id, { amountKes: received, exceptUserId: userId });
+    await publishEvent("payment.completed", { bookingId: id });
+    return this.getById(id);
   },
 
   async updateNotes(id: string, notes: string | null) {
     await this.getById(id);
-    return prisma.booking.update({
-      where: { id },
-      data: { notes },
-      include: BOOKING_INCLUDE,
-    });
+    return withPayment(await prisma.booking.update({ where: { id }, data: { notes }, include: BOOKING_INCLUDE }));
   },
 
-  async softDelete(id: string) {
-    const bookingFull = await prisma.booking.findUnique({
-      where: { id },
-      include: { payment: true },
-    });
-    if (!bookingFull) {
-      throw new BookingNotFoundError();
+  /** Hides a booking. The database frees its time. */
+  async softDelete(id: string, userId: string) {
+    const booking = await this.getById(id);
+    if (booking.payments.some((p) => ["SUCCESS", "REFUNDED", "IN_REVIEW"].includes(p.status))) {
+      throw new InvalidStatusTransitionError(booking.status, "delete");
     }
-    if (
-      bookingFull.payment?.status === "SUCCESS" ||
-      bookingFull.payment?.status === "REFUNDED"
-    ) {
-      throw new InvalidStatusTransitionError(bookingFull.status, "delete");
-    }
-    return prisma.booking.update({
-      where: { id },
-      data: { deletedAt: new Date() },
+    await prisma.$transaction([
+      prisma.booking.update({ where: { id }, data: { deletedAt: new Date() } }),
+      prisma.auditLog.create({
+        data: { entityType: "Booking", entityId: id, action: "booking.deleted", actorType: "OWNER", actorId: userId },
+      }),
+    ]);
+    await notifications.syncReminders(id);
+    await publishEvent("booking.updated", { bookingId: id });
+  },
+
+  /** Status, history and audit log together. Fails if someone else changed the booking first. */
+  async changeStatus(change: {
+    id: string;
+    action: string;
+    from: readonly string[];
+    to: "APPROVED" | "COMPLETED" | "NO_SHOW";
+    actor: Actor;
+    reason?: string | undefined;
+    data?: { approvedById?: string; holdExpiresAt: null };
+  }) {
+    const { id, action, from, to, actor, reason, data } = change;
+    const { status } = await this.getById(id);
+    if (!from.includes(status)) throw new InvalidStatusTransitionError(status, action);
+    await prisma.$transaction(async (tx) => {
+      const claimed = await tx.booking.updateMany({ where: { id, status, deletedAt: null }, data: { status: to, ...data } });
+      if (claimed.count === 0) {
+        const current = await tx.booking.findUnique({ where: { id }, select: { status: true } });
+        throw new InvalidStatusTransitionError(current?.status ?? status, action);
+      }
+      if (to === "NO_SHOW") {
+        await tx.booking.updateMany({
+          where: { id, payments: { some: { kind: "DEPOSIT", status: "SUCCESS" } } }, data: { depositKept: true },
+        });
+        await syncPaymentStatus(tx, id);
+      }
+      await tx.bookingStatusHistory.create({
+        data: { bookingId: id, fromStatus: status, toStatus: to, actorType: actor.type, actorId: actor.id ?? null, reason: reason ?? null },
+      });
+      await tx.auditLog.create({
+        data: {
+          entityType: "Booking", entityId: id, action: `booking.${to.toLowerCase()}`, actorType: actor.type, actorId: actor.id ?? null,
+          before: { status }, after: { status: to },
+        },
+      });
     });
   },
 };
+

@@ -10,17 +10,24 @@ import { redis } from "../../../shared/lib/redis.js";
 
 export const publicAvailabilitySchema = z.object({
   serviceIds: z.string().min(1),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD format"),
+  date: z.iso.date(),
+  /** Leave out for "anyone available" */
+  technicianId: z.uuid().optional(),
 });
 
 export const publicCreateBookingSchema = z.object({
   name: z.string().trim().min(2).max(100),
   phone: z.string().min(9).max(16),
+  /** Optional: for a written confirmation */
+  email: z.union([z.email().max(200), z.literal("")]).optional(),
   serviceIds: z.array(z.string().uuid()).min(1).max(5),
+  technicianId: z.uuid().optional(),
   appointmentAt: z.iso.datetime(),
   notes: z.string().max(500).optional(),
-  // KDPA: customer must agree to WhatsApp notifications before we store their details
+  // KDPA: client must agree to appointment messages before we store their details
   consent: z.literal(true),
+  /** The version of the salon's rules the client accepted. Needed when a deposit is due */
+  acceptedRules: z.string().max(40).optional(),
 });
 
 export const referenceParamSchema = z.object({
@@ -29,6 +36,21 @@ export const referenceParamSchema = z.object({
 
 export const phoneQuerySchema = z.object({
   phone: z.string().min(9).max(16),
+});
+
+export const rescheduleTimesQuerySchema = z.object({
+  phone: z.string().min(9).max(16),
+  date: z.iso.date(),
+});
+
+export const publicRescheduleSchema = z.object({
+  phone: z.string().min(9).max(16),
+  appointmentAt: z.iso.datetime(),
+});
+
+export const publicCancelSchema = z.object({
+  phone: z.string().min(9).max(16),
+  reason: z.string().trim().max(255).optional(),
 });
 
 export const publicPaySchema = z.object({
@@ -42,9 +64,17 @@ export const listServices = asyncHandler(async (_req: Request, res: Response) =>
   success(res, await publicService.listServices());
 });
 
+export const getBookingRules = asyncHandler(async (_req: Request, res: Response) => {
+  success(res, await publicService.getBookingRules());
+});
+
+export const listTechnicians = asyncHandler(async (_req: Request, res: Response) => {
+  success(res, await publicService.listTechnicians());
+});
+
 export const getAvailability = asyncHandler(async (req: Request, res: Response) => {
   const input = req.validated!.query as z.infer<typeof publicAvailabilitySchema>;
-  success(res, await publicService.getAvailability(input.date, input.serviceIds));
+  success(res, await publicService.getAvailability(input.date, input.serviceIds, input.technicianId));
 });
 
 export const createBooking = asyncHandler(async (req: Request, res: Response) => {
@@ -56,6 +86,24 @@ export const getBooking = asyncHandler(async (req: Request, res: Response) => {
   const params = req.validated!.params as z.infer<typeof referenceParamSchema>;
   const query = req.validated!.query as z.infer<typeof phoneQuerySchema>;
   success(res, await publicService.getBooking(params.reference, query.phone));
+});
+
+export const getRescheduleTimes = asyncHandler(async (req: Request, res: Response) => {
+  const { reference } = req.validated!.params as z.infer<typeof referenceParamSchema>;
+  const { phone, date } = req.validated!.query as z.infer<typeof rescheduleTimesQuerySchema>;
+  success(res, await publicService.getRescheduleTimes(reference, phone, date));
+});
+
+export const rescheduleBooking = asyncHandler(async (req: Request, res: Response) => {
+  const { reference } = req.validated!.params as z.infer<typeof referenceParamSchema>;
+  const { phone, appointmentAt } = req.validated!.body as z.infer<typeof publicRescheduleSchema>;
+  success(res, await publicService.rescheduleBooking(reference, phone, appointmentAt));
+});
+
+export const cancelBooking = asyncHandler(async (req: Request, res: Response) => {
+  const { reference } = req.validated!.params as z.infer<typeof referenceParamSchema>;
+  const { phone, reason } = req.validated!.body as z.infer<typeof publicCancelSchema>;
+  success(res, await publicService.cancelBooking(reference, phone, reason));
 });
 
 export const payBooking = asyncHandler(

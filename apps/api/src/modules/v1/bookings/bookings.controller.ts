@@ -1,9 +1,7 @@
-import type { Request, Response, NextFunction } from "express";
+import type { Request, Response } from "express";
 import { z } from "zod";
-import { bookingsService } from "./bookings.service.js";
-import { logger } from "../../../shared/lib/logger.js";
-import { dispatch } from "../notifications/notifications.service.js";
-import type { NotificationContext } from "../notifications/notification-triggers.js";
+import { bookingsService, type Actor } from "./bookings.service.js";
+import { forViewer } from "./bookings.access.js";
 import {
   success,
   created,
@@ -13,10 +11,6 @@ import {
 import { parsePagination } from "../../../shared/utils/pagination.js";
 import { asyncHandler } from "../../../shared/utils/asyncHandler.js";
 
-import { UnprocessableError } from "../../../shared/types/errors.js";
-
-const log = logger.child({ module: "bookings.controller" });
-
 // --- Validation schemas (exported for use in routes) ---
 
 export const createBookingSchema = z.object({
@@ -24,7 +18,8 @@ export const createBookingSchema = z.object({
   serviceIds: z.array(z.string().uuid()).min(1), // multi-service
   appointmentAt: z.iso.datetime(),
   notes: z.string().max(500).optional(),
-  stylist: z.string().optional(),
+  /** Leave out for "anyone available" */
+  technicianId: z.uuid().optional(),
 });
 
 
@@ -38,9 +33,12 @@ export const listBookingsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional(),
   status: z.string().optional(),
   paymentStatus: z.string().optional(),
+  awaitingDeposit: z.enum(["true", "false"]).optional(),
   customerId: z.string().uuid().optional(),
   serviceId: z.string().uuid().optional(),
-  date: z.string().optional(),
+  technicianId: z.string().uuid().optional(),
+  search: z.string().trim().max(100).optional(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD format").optional(),
   from: z.string().optional(),
   to: z.string().optional(),
   sort: z.string().optional(),
@@ -60,6 +58,8 @@ export const cancelSchema = z.object({
 
 export const rescheduleSchema = z.object({
   appointmentAt: z.string().datetime(),
+  /** Leave out to keep the same technician */
+  technicianId: z.uuid().optional(),
   reason: z.string().max(255).optional(),
 });
 
@@ -71,248 +71,92 @@ export const noShowSchema = z.object({
   notes: z.string().max(500).optional(),
 }).optional();
 
+export const delaySchema = z.object({
+  /** How late the visit will start */
+  minutes: z.number().int().min(5).max(180),
+});
+
 export const completeSchema = z.object({}).optional();
 
 
-// --- Helpers ---
-
-/**
- * Build a NotificationContext from a loaded booking with customer and services included.
- */
-function buildNotificationContext(booking: {
-  id: string;
-  customerId: string;
-  customer: { name: string; phone: string; email?: string | null };
-  services?: Array<{ service: { name: string } }>;
-  appointmentAt: Date;
-  priceKes?: number;
-  reference?: string;
-}): NotificationContext {
-  const serviceName = booking.services?.[0]?.service?.name ?? "Nail Service";
-  return {
-    bookingId: booking.id,
-    customerId: booking.customerId,
-    customerName: booking.customer.name,
-    customerPhone: booking.customer.phone,
-    ...(booking.customer.email
-      ? { customerEmail: booking.customer.email }
-      : {}),
-    serviceName,
-    appointmentAt: booking.appointmentAt.toISOString(),
-    ...(booking.priceKes != null ? { amountKes: booking.priceKes } : {}),
-    adminUserIds: [], // Resolved by the endpoint resolution in dispatch
-  } satisfies NotificationContext;
-}
-
 // --- Handlers ---
 
-export const listBookings = asyncHandler(
-  async (req: Request, res: Response, _next: NextFunction) => {
-    const query = req.validated?.query as
-      | z.infer<typeof listBookingsQuerySchema>
-      | undefined;
-    const { page, limit, sort } = parsePagination(
-      req.query as Record<string, unknown>,
-      { sort: "appointmentAt:asc" },
-    );
+type IdParams = z.infer<typeof uuidParamSchema>;
+const idOf = (req: Request) => (req.validated!.params as IdParams).id;
+const actorOf = (req: Request): Actor => ({ type: req.user.role === "OWNER" ? "OWNER" : "STAFF", id: req.user.userId });
+/** One booking, as this person may see it. */
+const shown = async (req: Request, booking: Parameters<typeof forViewer>[0][number]) => (await forViewer([booking], req.user))[0];
 
-    const result = await bookingsService.list({
-      page,
-      limit,
-      status: query?.status ?? (req.query.status as string | undefined),
-      paymentStatus:
-        query?.paymentStatus ?? (req.query.paymentStatus as string | undefined),
-      customerId:
-        query?.customerId ?? (req.query.customerId as string | undefined),
-      serviceId:
-        query?.serviceId ?? (req.query.serviceId as string | undefined),
-      date: query?.date ?? (req.query.date as string | undefined),
-      from: query?.from ?? (req.query.from as string | undefined),
-      to: query?.to ?? (req.query.to as string | undefined),
-      sort,
-    });
+export const listBookings = asyncHandler(async (req: Request, res: Response) => {
+  const query = req.validated!.query as z.infer<typeof listBookingsQuerySchema>;
+  const { page, limit, sort } = parsePagination(req.query as Record<string, unknown>, { sort: "appointmentAt:asc" });
+  const result = await bookingsService.list({
+    page, limit, sort, viewer: req.user,
+    status: query.status,
+    paymentStatus: query.paymentStatus,
+    awaitingDeposit: query.awaitingDeposit === undefined ? undefined : query.awaitingDeposit === "true",
+    customerId: query.customerId,
+    serviceId: query.serviceId,
+    technicianId: query.technicianId,
+    search: query.search,
+    date: query.date,
+    from: query.from,
+    to: query.to,
+  });
+  paginated(res, await forViewer(result.bookings, req.user), result.total, result.page, result.limit);
+});
 
-    paginated(res, result.bookings, result.total, result.page, result.limit);
-  },
-);
+export const getTodayBookings = asyncHandler(async (req: Request, res: Response) => {
+  success(res, await forViewer(await bookingsService.getTodayBookings(), req.user));
+});
 
-export const getBookingById = asyncHandler(
-  async (req: Request, res: Response, _next: NextFunction) => {
-    const params = req.validated?.params as z.infer<typeof uuidParamSchema>;
-    const booking = await bookingsService.getById(params.id);
-    success(res, booking);
-  },
-);
+export const getBookingById = asyncHandler(async (req: Request, res: Response) => {
+  success(res, await shown(req, await bookingsService.getById(idOf(req))));
+});
 
-export const createBooking = asyncHandler(
-  async (req: Request, res: Response, _next: NextFunction) => {
-    const input = req.validated!.body as z.infer<typeof createBookingSchema>;
+export const createBooking = asyncHandler(async (req: Request, res: Response) => {
+  const input = req.validated!.body as z.infer<typeof createBookingSchema>;
+  created(res, await shown(req, await bookingsService.create({ ...input, actor: actorOf(req) })));
+});
 
-    const timestamp = Date.parse(input.appointmentAt)
+export const patchBookingNotes = asyncHandler(async (req: Request, res: Response) => {
+  const body = req.validated!.body as z.infer<typeof patchNotesSchema>;
+  success(res, await shown(req, await bookingsService.updateNotes(idOf(req), body.notes)));
+});
 
-    if( timestamp < Date.now()) {
-      throw new UnprocessableError("INVALID_APPOINTMENT_AT", "appointmentAt value must be in the future")
-    }
-    // Support both single serviceId and serviceIds array
-    const serviceIds = input.serviceIds;
-    const createInput = {
-      customerId: input.customerId,
-      serviceIds,
-      appointmentAt: input.appointmentAt,
-      notes: input.notes,
-      stylist: input.stylist,
-    };
-    const booking = await bookingsService.create(createInput);
-    created(res, booking);
-  },
-);
+export const approveBooking = asyncHandler(async (req: Request, res: Response) => {
+  success(res, await shown(req, await bookingsService.approve(idOf(req), actorOf(req))));
+});
 
-export const patchBookingNotes = asyncHandler(
-  async (req: Request, res: Response, _next: NextFunction) => {
-    const params = req.validated?.params as z.infer<typeof uuidParamSchema>;
-    const body = req.validated?.body as z.infer<typeof patchNotesSchema>;
-    const booking = await bookingsService.updateNotes(params.id, body.notes);
-    success(res, booking);
-  },
-);
+export const cancelBooking = asyncHandler(async (req: Request, res: Response) => {
+  const body = req.validated!.body as z.infer<typeof cancelSchema>;
+  success(res, await shown(req, await bookingsService.cancel(idOf(req), actorOf(req), body.reason)));
+});
 
-export const approveBooking = asyncHandler(
-  async (req: Request, res: Response, _next: NextFunction) => {
-    const params = req.validated?.params as z.infer<typeof uuidParamSchema>;
-    const booking = await bookingsService.approve(params.id, req.user?.userId);
+export const rescheduleBooking = asyncHandler(async (req: Request, res: Response) => {
+  const body = req.validated!.body as z.infer<typeof rescheduleSchema>;
+  success(res, await shown(req, await bookingsService.reschedule(idOf(req), body, actorOf(req))));
+});
 
-    // Dispatch BOOKING_CONFIRMED notification
-    try {
-      const ctx = buildNotificationContext(booking);
-      ctx.adminUserIds = req.user?.userId ? [req.user.userId] : [];
-      await dispatch("BOOKING_CONFIRMED", ctx).catch((err) => {
-        log.error(
-          {
-            event: "booking.approve.dispatch_failed",
-            bookingId: booking.id,
-            error: err instanceof Error ? err.message : String(err),
-          },
-          "Failed to dispatch booking confirmed notification",
-        );
-      });
-    } catch (error: unknown) {
-      const err = error as { message?: string };
-      log.error(
-        {
-          event: "booking.approve.notify_failed",
-          bookingId: booking.id,
-          error: err.message,
-        },
-        "Failed to dispatch notification for approved booking",
-      );
-    }
+export const markBookingCompleted = asyncHandler(async (req: Request, res: Response) => {
+  success(res, await shown(req, await bookingsService.markCompleted(idOf(req), actorOf(req))));
+});
 
-    success(res, booking);
-  },
-);
+export const tellDelay = asyncHandler(async (req: Request, res: Response) => {
+  const { minutes } = req.validated!.body as z.infer<typeof delaySchema>;
+  success(res, await shown(req, await bookingsService.tellDelay(idOf(req), minutes, actorOf(req))));
+});
 
-export const cancelBooking = asyncHandler(
-  async (req: Request, res: Response, _next: NextFunction) => {
-    const params = req.validated?.params as z.infer<typeof uuidParamSchema>;
-    const body = req.validated?.body as z.infer<typeof cancelSchema>;
-    const booking = await bookingsService.cancel(params.id, "OWNER", body?.reason);
+export const markBookingAsMissed = asyncHandler(async (req: Request, res: Response) => {
+  const body = req.validated!.body as z.infer<typeof noShowSchema>;
+  success(res, await shown(req, await bookingsService.markMissed(idOf(req), actorOf(req), body?.notes)));
+});
 
-    // Dispatch BOOKING_CANCELLED notification
-    try {
-      const ctx = buildNotificationContext({
-        ...booking,
-        appointmentAt: new Date(booking.appointmentAt),
-      });
-      ctx.adminUserIds = req.user?.userId ? [req.user.userId] : [];
-      await dispatch("BOOKING_CANCELLED", ctx);
-    } catch (error) {
-      log.error(
-        {
-          event: "booking.cancel.notify_failed",
-          bookingId: booking.id,
-          error: String(error),
-        },
-        "Failed to dispatch cancellation notification",
-      );
-    }
+export const markBookingPaid = asyncHandler(async (req: Request, res: Response) => {
+  success(res, await shown(req, await bookingsService.markPaid(idOf(req), req.user)));
+});
 
-    success(res, booking);
-  },
-);
-
-export const rescheduleBooking = asyncHandler(
-  async (req: Request, res: Response, _next: NextFunction) => {
-    const params = req.validated?.params as z.infer<typeof uuidParamSchema>;
-    const body = req.validated?.body as z.infer<typeof rescheduleSchema>;
-    const booking = await bookingsService.reschedule(
-      params.id,
-      body.appointmentAt,
-      req.user.userId,
-      body.reason,
-    );
-    success(res, booking);
-  },
-);
-
-export const markBookingCompleted = asyncHandler(
-  async (req: Request, res: Response, _next: NextFunction) => {
-    const params = req.validated?.params as z.infer<typeof uuidParamSchema>;
-    const userId = req.user.userId;
-    const booking = await bookingsService.markCompleted(params.id, userId);
-    success(res, booking);
-  },
-);
-
-export const markBookingAsMissed = asyncHandler(
-  async (req: Request, res: Response, _next: NextFunction) => {
-    const params = req.validated?.params as z.infer<typeof uuidParamSchema>;
-    const body = req.validated?.body as z.infer<typeof noShowSchema>;
-    const userId = req.user.userId;
-    const booking = await bookingsService.markMissed({
-      id: params.id,
-      userId,
-      notes: body?.notes,
-    });
-    success(res, booking);
-  },
-);
-
-export const markBookingPaid = asyncHandler(
-  async (req: Request, res: Response, _next: NextFunction) => {
-    const params = req.validated?.params as z.infer<typeof uuidParamSchema>;
-    const booking = await bookingsService.markPaid(params.id);
-
-    // Dispatch PAYMENT_RECEIVED notification
-    try {
-      const ctx = buildNotificationContext(booking);
-      ctx.adminUserIds = req.user?.userId ? [req.user.userId] : [];
-      await dispatch("PAYMENT_RECEIVED", ctx);
-    } catch (error) {
-      log.error(
-        {
-          event: "booking.mark_paid.notify_failed",
-          bookingId: booking?.id,
-          error: String(error),
-        },
-        "Failed to dispatch payment received notification",
-      );
-    }
-
-    success(res, booking);
-  },
-);
-
-export const getTodayBookings = asyncHandler(
-  async (_req: Request, res: Response, _next: NextFunction) => {
-    const bookings = await bookingsService.getTodayBookings();
-    success(res, bookings);
-  },
-);
-
-export const softDeleteBooking = asyncHandler(
-  async (req: Request, res: Response, _next: NextFunction) => {
-    const params = req.validated?.params as z.infer<typeof uuidParamSchema>;
-    await bookingsService.softDelete(params.id);
-    noContent(res);
-  },
-);
+export const softDeleteBooking = asyncHandler(async (req: Request, res: Response) => {
+  await bookingsService.softDelete(idOf(req), req.user.userId);
+  noContent(res);
+});

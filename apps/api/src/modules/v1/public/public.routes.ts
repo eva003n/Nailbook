@@ -18,6 +18,12 @@ router.use(publicRateLimit);
 // GET /api/v1/public/services
 router.get("/services", publicController.listServices);
 
+// GET /api/v1/public/technicians
+router.get("/technicians", publicController.listTechnicians);
+
+// GET /api/v1/public/booking-rules
+router.get("/booking-rules", publicController.getBookingRules);
+
 // GET /api/v1/public/slots/availability?serviceIds=a,b&date=YYYY-MM-DD
 router.get(
   "/slots/availability",
@@ -41,6 +47,27 @@ router.get(
     query: publicController.phoneQuerySchema,
   }),
   publicController.getBooking,
+);
+
+// GET /api/v1/public/bookings/:reference/times?phone=&date= — free times for rescheduling it
+router.get(
+  "/bookings/:reference/times",
+  validate({ params: publicController.referenceParamSchema, query: publicController.rescheduleTimesQuerySchema }),
+  publicController.getRescheduleTimes,
+);
+
+// POST /api/v1/public/bookings/:reference/reschedule
+router.post(
+  "/bookings/:reference/reschedule",
+  validate({ params: publicController.referenceParamSchema, body: publicController.publicRescheduleSchema }),
+  publicController.rescheduleBooking,
+);
+
+// POST /api/v1/public/bookings/:reference/cancel
+router.post(
+  "/bookings/:reference/cancel",
+  validate({ params: publicController.referenceParamSchema, body: publicController.publicCancelSchema }),
+  publicController.cancelBooking,
 );
 
 // POST /api/v1/public/bookings/:reference/pay
