@@ -1,98 +1,147 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { api } from "@/lib/api";
+import { apiErrorCode } from "@/lib/apiError";
 import { validateOrThrow } from "@/lib/guards";
 import {
   AvailableSlotsResponseSchema,
-  PublicBookingCreatedSchema,
+  PublicBookingRulesSchema,
   PublicBookingSchema,
   PublicServiceSchema,
-  type PublicBooking,
+  PublicTechnicianSchema,
+  type AvailableSlotsResponse,
 } from "@/lib/schemas";
 
-export const publicKeys = {
-  services: ["public", "services"] as const,
-  slots: (date: string, serviceIds: string) => ["public", "slots", date, serviceIds] as const,
-  booking: (reference: string, phone: string) => ["public", "booking", reference, phone] as const,
-};
-
-/** Active services with prices, for the Home, Services and Book pages. */
+/** Services with prices, for the home page and the booking flow. */
 export function usePublicServices() {
   return useQuery({
-    queryKey: publicKeys.services,
+    queryKey: ["public", "services"],
     queryFn: async () => {
-      const res = await api.get("/public/services");
-      return validateOrThrow(z.array(PublicServiceSchema), res.data.data, "public services");
+      const { data } = await api.get("/public/services");
+      return validateOrThrow(z.array(PublicServiceSchema), data.data, "public services");
     },
-    staleTime: 10 * 60 * 1000,
+    staleTime: 10 * 60_000,
   });
 }
 
-/** Open start times for the chosen services on one day. */
-export function usePublicSlots(date: string, serviceIds: string[]) {
-  const ids = serviceIds.join(",");
+/** Deposit, cancelling and how far ahead clients can book. */
+export function usePublicBookingRules() {
   return useQuery({
-    queryKey: publicKeys.slots(date, ids),
+    queryKey: ["public", "booking-rules"],
     queryFn: async () => {
-      const res = await api.get("/public/slots/availability", { params: { date, serviceIds: ids } });
-      return validateOrThrow(AvailableSlotsResponseSchema, res.data.data, "public slots");
+      const { data } = await api.get("/public/booking-rules");
+      return validateOrThrow(PublicBookingRulesSchema, data.data, "public booking rules");
     },
-    enabled: Boolean(date) && serviceIds.length > 0,
-    staleTime: 30 * 1000,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function usePublicTechnicians() {
+  return useQuery({
+    queryKey: ["public", "technicians"],
+    queryFn: async () => {
+      const { data } = await api.get("/public/technicians");
+      return validateOrThrow(z.array(PublicTechnicianSchema), data.data, "public technicians");
+    },
+    staleTime: 10 * 60_000,
+  });
+}
+
+/** Where free times come from: a new booking, or one being rescheduled. */
+export type TimesSource =
+  | { kind: "new"; serviceIds: string[]; technicianId?: string }
+  | { kind: "reschedule"; reference: string; phone: string };
+
+function timesRequest(source: TimesSource, date: string) {
+  return source.kind === "new"
+    ? api.get("/public/slots/availability", { params: { date, serviceIds: source.serviceIds.join(","), technicianId: source.technicianId } })
+    : api.get(`/public/bookings/${encodeURIComponent(source.reference)}/times`, { params: { date, phone: source.phone } });
+}
+
+const CLOSED_DAY: Pick<AvailableSlotsResponse, "slots" | "totalSlots" | "availableSlots"> = { slots: [], totalSlots: 0, availableSlots: 0 };
+
+/** Free times for a few days at once, so each day can say Free, Full or Closed. */
+export function useFreeTimes(source: TimesSource, days: string[]) {
+  return useQueries({
+    queries: days.map((date) => ({
+      queryKey: ["public", "times", source, date],
+      queryFn: async (): Promise<typeof CLOSED_DAY> => {
+        try {
+          const { data } = await timesRequest(source, date);
+          return validateOrThrow(AvailableSlotsResponseSchema, data.data, "public times");
+        } catch (error) {
+          if (apiErrorCode(error) === "BUSINESS_CLOSED") return CLOSED_DAY;
+          throw error;
+        }
+      },
+      staleTime: 30_000,
+      retry: 1,
+    })),
   });
 }
 
 export interface PublicBookingInput {
   name: string;
   phone: string;
+  email?: string;
   serviceIds: string[];
+  technicianId?: string;
   appointmentAt: string;
   notes?: string;
   consent: true;
+  /** The version of the deposit rules the client ticked */
+  acceptedRules?: string;
 }
 
 export function useCreatePublicBooking() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: PublicBookingInput) => {
-      const res = await api.post("/public/bookings", input);
-      return validateOrThrow(PublicBookingCreatedSchema, res.data.data, "public booking");
+      const { data } = await api.post("/public/bookings", input);
+      return validateOrThrow(PublicBookingSchema, data.data, "public booking");
     },
+    onSuccess: (booking, { phone }) => queryClient.setQueryData(bookingKey({ reference: booking.reference, phone }), booking),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["public", "times"] }),
   });
 }
 
-/**
- * Booking status by reference + phone. While a payment is in flight it polls
- * every 5 s so the page flips to "Paid" once the M-Pesa callback lands.
- */
-export function usePublicBooking(reference: string, phone: string, polling: boolean) {
+export interface Lookup {
+  reference: string;
+  phone: string;
+}
+
+const bookingKey = ({ reference, phone }: Lookup) => ["public", "booking", reference, phone];
+
+/** Checks again every few seconds while the client is paying, or their time is held for a deposit. */
+export function usePublicBooking(lookup: Lookup | null) {
   return useQuery({
-    queryKey: publicKeys.booking(reference, phone),
-    queryFn: async (): Promise<PublicBooking> => {
-      const res = await api.get(`/public/bookings/${encodeURIComponent(reference)}`, { params: { phone } });
-      return validateOrThrow(PublicBookingSchema, res.data.data, "public booking status");
+    queryKey: bookingKey(lookup ?? { reference: "", phone: "" }),
+    queryFn: async () => {
+      const { data } = await api.get(`/public/bookings/${encodeURIComponent(lookup?.reference ?? "")}`, { params: { phone: lookup?.phone } });
+      return validateOrThrow(PublicBookingSchema, data.data, "public booking status");
     },
-    enabled: Boolean(reference && phone),
+    enabled: lookup !== null,
     retry: false,
-    refetchInterval: polling ? 5000 : false,
+    refetchInterval: (query) => (query.state.data?.promptOpen || query.state.data?.deposit?.payBy ? 5000 : false),
   });
 }
 
-export function usePayPublicBooking() {
+function useOwnBookingChange<Input>(lookup: Lookup, path: string, headers?: () => Record<string, string>) {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { reference: string; phone: string; phoneNumber: string }) => {
-      const res = await api.post(
-        `/public/bookings/${encodeURIComponent(input.reference)}/pay`,
-        { phone: input.phone, phoneNumber: input.phoneNumber },
-        // a fresh key per attempt: a resend is a new STK push, a network retry of one attempt is not
-        { headers: { "Idempotency-Key": crypto.randomUUID() } },
-      );
-      return res.data.data as { status: "PENDING"; amountKes: number };
+    mutationFn: async (input: Input) => {
+      await api.post(`/public/bookings/${encodeURIComponent(lookup.reference)}/${path}`, { phone: lookup.phone, ...input }, { headers: headers?.() });
     },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: bookingKey(lookup) }),
+        queryClient.invalidateQueries({ queryKey: ["public", "times"] }),
+      ]),
   });
 }
 
-/** Pull the API's human message out of an axios error, if there is one. */
-export function apiErrorMessage(error: unknown, fallback: string): string {
-  const message = (error as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message;
-  return typeof message === "string" && message ? message : fallback;
-}
+export const useRescheduleOwnBooking = (lookup: Lookup) => useOwnBookingChange<{ appointmentAt: string }>(lookup, "reschedule");
+export const useCancelOwnBooking = (lookup: Lookup) => useOwnBookingChange<{ reason?: string }>(lookup, "cancel");
+/** A fresh key per press: a second press is a new prompt, a network retry is not. */
+export const usePayOwnBooking = (lookup: Lookup) =>
+  useOwnBookingChange<{ phoneNumber: string }>(lookup, "pay", () => ({ "Idempotency-Key": crypto.randomUUID() }));

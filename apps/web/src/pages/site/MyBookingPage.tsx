@@ -1,311 +1,304 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { useSearchParams } from "react-router-dom";
-import { clsx } from "clsx";
-import { Check, Clock, Smartphone, X } from "lucide-react";
+import { Smartphone } from "lucide-react";
+import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
+import Dialog from "@/components/ui/Dialog";
 import Input from "@/components/ui/Input";
-import { formatDate, formatKes, formatTime } from "@/lib/format";
-import type { PublicBooking } from "@/lib/schemas";
+import { DayAndTime } from "./components/DayAndTime";
+import { Panel, PanelRow } from "@/components/ui/Panel";
 import { SiteButtonLink, SiteContainer } from "@/components/site/SiteLayout";
-import { apiErrorMessage, usePayPublicBooking, usePublicBooking } from "./hooks/usePublic";
+import { apiErrorMessage } from "@/lib/apiError";
+import { formatDateShort, formatDuration, formatKes, formatPhone, formatTime, phoneHref } from "@/lib/format";
+import { phoneField, toKenyanPhone } from "@/lib/phone";
+import type { PublicBooking } from "@/lib/schemas";
+import {
+  useCancelOwnBooking, usePayOwnBooking, usePublicBooking, usePublicBookingRules, useRescheduleOwnBooking, type Lookup,
+} from "./hooks/usePublic";
 import { SALON } from "./siteContent";
 
-const STATUS_LABEL: Record<string, { label: string; tone: "warning" | "info" | "success" | "error" }> = {
-  PENDING: { label: "Awaiting approval", tone: "warning" },
-  APPROVED: { label: "Approved", tone: "info" },
-  RESCHEDULED: { label: "Rescheduled", tone: "info" },
-  COMPLETED: { label: "Completed", tone: "success" },
-  CANCELLED: { label: "Cancelled", tone: "error" },
-  NO_SHOW: { label: "Missed", tone: "error" },
-};
-
-const TONE_CLASSES = {
-  warning: "bg-warning-bg text-warning",
-  info: "bg-info-bg text-info",
-  success: "bg-success-bg text-success",
-  error: "bg-error-bg text-error",
-};
-
-const FAILED_PAYMENT = new Set(["FAILED", "CANCELLED", "EXPIRED"]);
-/** Stop polling if M-Pesa hasn't answered after two minutes. */
-const PAYMENT_TIMEOUT_MS = 120_000;
-
-/** 9 national digits from whatever the customer typed. */
-function nationalDigits(value: string): string {
-  let v = value.replace(/\D/g, "");
-  if (v.startsWith("254") && v.length > 9) v = v.slice(3);
-  if (v.startsWith("0")) v = v.slice(1);
-  return v.slice(0, 9);
-}
-
-function PhoneField({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold">{label}</label>
-      <div className="flex overflow-hidden rounded-(--radius-md) border border-border-strong bg-surface focus-within:border-plum">
-        <span className="flex items-center border-r border-border-strong bg-surface-raised px-3.5 font-semibold text-ink-2">+254</span>
-        <input
-          id={id}
-          type="tel"
-          inputMode="numeric"
-          autoComplete="tel-national"
-          placeholder="712 345 678"
-          value={value}
-          onChange={(e) => onChange(nationalDigits(e.target.value))}
-          className="min-h-12 min-w-0 flex-1 bg-transparent px-4 text-base outline-none"
-        />
-      </div>
-    </div>
-  );
-}
-
-function PaymentPanel({
-  booking,
-  phone,
-  onStarted,
-}: {
-  booking: PublicBooking;
-  phone: string;
-  onStarted: () => void;
-}) {
-  const pay = usePayPublicBooking();
-  const [payer, setPayer] = useState(phone);
-
-  return (
-    <div className="flex flex-col gap-4 rounded-[20px] border border-line bg-paper p-5">
-      <h2 className="text-lg font-bold">Pay with M‑Pesa</h2>
-      <p className="text-[0.9375rem] leading-normal text-ink-2">
-        We'll send a payment prompt for <strong className="text-ink">{formatKes(booking.priceKes)}</strong> to this number.
-      </p>
-      <PhoneField id="pay-phone" label="M‑Pesa number" value={payer} onChange={setPayer} />
-      {pay.isError && (
-        <p role="alert" className="rounded-xl bg-error-bg px-4 py-3 text-[0.9375rem] font-semibold text-error">
-          {apiErrorMessage(pay.error, "We couldn't send the prompt. Please try again.")}
-        </p>
-      )}
-      <Button
-        size="lg"
-        className="rounded-full"
-        disabled={payer.length !== 9}
-        loading={pay.isPending}
-        onClick={() =>
-          pay.mutate(
-            { reference: booking.reference, phone: `254${phone}`, phoneNumber: `254${payer}` },
-            { onSuccess: onStarted },
-          )
-        }
-      >
-        Pay {formatKes(booking.priceKes)}
-      </Button>
-    </div>
-  );
-}
-
-function WaitingForPayment({ phone, timedOut, onResend }: { phone: string; timedOut: boolean; onResend: () => void }) {
-  return (
-    <div aria-live="polite" className="flex flex-col items-center gap-4 rounded-[20px] border border-line bg-paper p-6 text-center">
-      <span aria-hidden="true" className="flex h-18 w-18 items-center justify-center rounded-full bg-success-bg text-success">
-        <Smartphone size={34} />
-      </span>
-      <h2 className="font-display text-2xl font-bold">Check your phone</h2>
-      <p className="leading-relaxed text-ink-2">
-        We've sent an M‑Pesa prompt to <strong className="text-ink">+254 {phone}</strong>. Enter your M‑Pesa PIN to finish.
-      </p>
-      <p className="flex items-center gap-2.5 rounded-full bg-surface-raised px-4 py-2.5 text-[0.9375rem] font-semibold text-ink-2">
-        {timedOut ? "Still nothing? It may have expired." : "Waiting for M‑Pesa confirmation…"}
-      </p>
-      <button type="button" onClick={onResend} className="min-h-11 px-3 font-semibold text-plum-deep underline">
-        Didn't get it? Send the prompt again
-      </button>
-    </div>
-  );
-}
-
-function BookingDetails({ lookup, onReset }: { lookup: { reference: string; phone: string }; onReset: () => void }) {
-  const [paying, setPaying] = useState(false);
-  const [timedOut, setTimedOut] = useState(false);
-  const query = usePublicBooking(lookup.reference, `254${lookup.phone}`, paying);
-  const booking = query.data;
-
-  const startPolling = () => {
-    setPaying(true);
-    setTimedOut(false);
-  };
-
-  // stop polling once M-Pesa answers, or give up after the timeout
-  useEffect(() => {
-    if (!paying || !booking) return;
-    if (booking.paymentStatus === "SUCCESS" || FAILED_PAYMENT.has(booking.paymentStatus)) setPaying(false);
-  }, [paying, booking]);
-  useEffect(() => {
-    if (!paying) return;
-    const t = window.setTimeout(() => {
-      setPaying(false);
-      setTimedOut(true);
-    }, PAYMENT_TIMEOUT_MS);
-    return () => window.clearTimeout(t);
-  }, [paying]);
-
-  if (query.isLoading) {
-    return <div className="h-80 animate-pulse rounded-[28px] bg-petal" aria-label="Loading your booking" role="status" />;
-  }
-
-  if (query.isError || !booking) {
-    return (
-      <div role="alert" className="flex flex-col gap-4 rounded-[28px] border border-line bg-surface p-8">
-        <h2 className="text-xl font-bold">We couldn't find that booking</h2>
-        <p className="text-ink-2">Check the reference from your WhatsApp message and use the phone number you booked with.</p>
-        <Button variant="secondary" fullWidth={false} className="self-start rounded-full" onClick={onReset}>
-          Try again
-        </Button>
-      </div>
-    );
-  }
-
-  const status = STATUS_LABEL[booking.status] ?? { label: booking.status, tone: "info" as const };
-  const paid = booking.paymentStatus === "SUCCESS";
-  const paymentFailed = FAILED_PAYMENT.has(booking.paymentStatus);
-
-  return (
-    <section aria-labelledby="booking-h" className="flex flex-col gap-6 rounded-[28px] border border-line bg-surface p-6 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="booking-h" className="text-sm text-ink-2">
-          Reference <strong className="text-lg tracking-[0.06em] text-ink">{booking.reference}</strong>
-        </h2>
-        <div className="flex flex-wrap gap-2">
-          <span className={clsx("rounded-full px-2.5 py-1 text-[0.8125rem] font-bold", TONE_CLASSES[status.tone])}>
-            {status.label}
-          </span>
-          <span
-            className={clsx(
-              "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.8125rem] font-bold",
-              paid ? TONE_CLASSES.success : "bg-surface-raised text-ink-2",
-            )}
-          >
-            {paid ? <Check size={14} aria-hidden="true" /> : null}
-            {paid ? "Paid" : "Not paid yet"}
-          </span>
-        </div>
-      </div>
-
-      <dl className="flex flex-col gap-3 text-[0.9375rem]">
-        <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
-          <dt className="text-ink-2">Services</dt>
-          <dd className="text-right font-semibold">{booking.services.map((s) => s.name).join(", ")}</dd>
-        </div>
-        <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
-          <dt className="text-ink-2">When</dt>
-          <dd className="text-right font-semibold">
-            {formatDate(booking.appointmentAt)} · {formatTime(booking.appointmentAt)}
-          </dd>
-        </div>
-        <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
-          <dt className="text-ink-2">Total</dt>
-          <dd className="font-semibold">{formatKes(booking.priceKes)}</dd>
-        </div>
-      </dl>
-
-      {booking.status === "PENDING" && (
-        <p className="flex gap-3 rounded-2xl bg-info-bg px-5 py-4 text-[0.9375rem] leading-normal text-info">
-          <Clock size={20} className="shrink-0" aria-hidden="true" />
-          The studio is reviewing your request. We'll message you on WhatsApp when it's approved, and you can pay here then.
-        </p>
-      )}
-
-      {paid && (
-        <p className="flex gap-3 rounded-2xl bg-success-bg px-5 py-4 font-semibold text-success">
-          <Check size={20} className="shrink-0" aria-hidden="true" />
-          Payment received — see you soon!
-        </p>
-      )}
-
-      {paymentFailed && !paying && (
-        <p role="alert" className="flex gap-3 rounded-2xl bg-error-bg px-5 py-4 font-semibold text-error">
-          <X size={20} className="shrink-0" aria-hidden="true" />
-          The last payment didn't go through. You can try again below.
-        </p>
-      )}
-
-      {paying || timedOut ? (
-        <WaitingForPayment
-          phone={lookup.phone}
-          timedOut={timedOut}
-          onResend={() => {
-            setPaying(false);
-            setTimedOut(false);
-          }}
-        />
-      ) : (
-        booking.canPay && <PaymentPanel booking={booking} phone={lookup.phone} onStarted={startPolling} />
-      )}
-
-      <p className="text-sm text-ink-2">
-        Need to reschedule or cancel?{" "}
-        <a href={SALON.whatsappUrl} className="font-semibold text-plum-deep underline">
-          Message us on WhatsApp
-        </a>{" "}
-        with your reference.
-      </p>
-    </section>
-  );
-}
+const title = "font-display text-[2.25rem] leading-tight font-bold tracking-[-0.03em] md:text-[2.625rem]";
+const when = (iso: string) => `${formatDateShort(iso)}, ${formatTime(iso)}`;
 
 export function MyBookingPage() {
   const [params] = useSearchParams();
-  const [reference, setReference] = useState(params.get("ref") ?? "");
-  const [phone, setPhone] = useState("");
-  const [lookup, setLookup] = useState<{ reference: string; phone: string } | null>(null);
+  const [lookup, setLookup] = useState<Lookup | null>(null);
+  const query = usePublicBooking(lookup);
+
+  if (lookup && query.data) return <YourBooking booking={query.data} lookup={lookup} onReset={() => setLookup(null)} />;
+  return (
+    <FindBooking
+      reference={params.get("ref") ?? ""}
+      isLoading={query.isLoading}
+      problem={query.error ? apiErrorMessage(query.error, "We couldn't check. Try again when you're online.") : null}
+      onFind={(next) => {
+        if (lookup && lookup.reference === next.reference && lookup.phone === next.phone) void query.refetch();
+        setLookup(next);
+      }}
+    />
+  );
+}
+
+interface FindBookingProps {
+  reference: string;
+  isLoading: boolean;
+  problem: string | null;
+  onFind: (lookup: Lookup) => void;
+}
+
+const FindSchema = z.object({
+  reference: z.string().trim().min(3, "Enter your booking reference"),
+  phone: phoneField,
+});
+type FindFields = z.infer<typeof FindSchema>;
+
+function FindBooking({ reference: known, isLoading, problem, onFind }: FindBookingProps) {
+  const { register, handleSubmit, formState: { errors } } = useForm<FindFields>({
+    resolver: zodResolver(FindSchema),
+    defaultValues: { reference: known, phone: "" },
+  });
+  const onSubmit = ({ reference, phone }: FindFields) => onFind({ reference: reference.toUpperCase(), phone: toKenyanPhone(phone) ?? phone });
 
   return (
-    <SiteContainer className="flex flex-wrap items-start gap-12 pt-18 pb-24">
-      <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-6">
-        <div className="flex flex-col gap-4">
-          <h1 className="font-display text-[clamp(2.5rem,4.6vw,4rem)] leading-[1.04] font-bold tracking-[-0.035em]">
-            My booking
-          </h1>
-          <p className="text-lg leading-relaxed text-ink-2">
-            Check whether your booking is approved, and pay with M‑Pesa once it is.
-          </p>
+    <SiteContainer className="pt-12 pb-20">
+      <form
+        noValidate
+        className="mx-auto flex max-w-110 flex-col gap-5"
+        onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+      >
+        <div>
+          <h1 className={title}>Find your booking</h1>
+          <p className="mt-1.5 text-[1.0625rem] text-ink-2">Use the reference from your SMS or email.</p>
         </div>
-        <form
-          className="flex flex-col gap-5 rounded-3xl border border-line bg-surface p-6"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setLookup({ reference: reference.trim().toUpperCase(), phone });
-          }}
-        >
-          <Input
-            label="Booking reference"
-            id="lookup-ref"
-            value={reference}
-            onChange={(e) => setReference(e.target.value)}
-            placeholder="From your WhatsApp message"
-            autoCapitalize="characters"
-          />
-          <PhoneField id="lookup-phone" label="Phone number you booked with" value={phone} onChange={setPhone} />
-          <Button type="submit" size="lg" className="rounded-full" disabled={reference.trim().length < 3 || phone.length !== 9}>
-            Find my booking
-          </Button>
-        </form>
-        <p className="text-sm text-ink-2">
-          Haven't booked yet? <SiteButtonLink to="/book" variant="secondary" className="ml-1">Book now</SiteButtonLink>
-        </p>
+        <Input label="Booking reference" autoComplete="off" autoCapitalize="characters" error={errors.reference?.message} {...register("reference")} />
+        <Input label="Phone number you booked with" type="tel" autoComplete="tel" error={errors.phone?.message} {...register("phone")} />
+        {problem && <p role="alert" className="rounded-(--radius-md) bg-error-bg px-4 py-3 text-error">{problem}</p>}
+        <Button type="submit" size="lg" loading={isLoading}>Open my booking</Button>
+      </form>
+    </SiteContainer>
+  );
+}
+
+function YourBooking({ booking, lookup, onReset }: { booking: PublicBooking; lookup: Lookup; onReset: () => void }) {
+  const [rescheduling, setRescheduling] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [reason, setReason] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const cancel = useCancelOwnBooking(lookup);
+  const paid = booking.paymentStatus === "SUCCESS";
+  const { deposit } = booking;
+  const waitingForDeposit = booking.status === "PENDING" && Boolean(deposit?.payBy);
+  const refundNote = !deposit
+    ? paid ? " You've paid, so the salon will contact you about your refund." : ""
+    : deposit.lostIfCancelled
+      ? ` It is too late to cancel for free, so the salon keeps your ${formatKes(deposit.amountKes)} deposit.`
+      : deposit.isPaid ? ` You get your ${formatKes(deposit.amountKes)} deposit back.` : "";
+
+  return (
+    <SiteContainer className="pt-10 pb-20 md:pt-12">
+      <h1 className={title}>Your booking</h1>
+      <p className="mt-1.5 mb-6 text-[1.0625rem] text-ink-2">
+        Reference {booking.reference}.{" "}
+        <button type="button" onClick={onReset} className="min-h-11 font-semibold text-plum-deep underline">Find another</button>
+      </p>
+      <div className="grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <section className="rounded-(--radius-xl) bg-ground p-6 text-on-ground">
+            <Badge kind="booking" status={waitingForDeposit ? "AWAITING_DEPOSIT" : booking.status} />
+            <p className="mt-2.5 font-display text-[1.75rem] font-bold tracking-[-0.02em] md:text-[2rem]">{when(booking.appointmentAt)}</p>
+            <p className="mt-1 text-on-ground-2">
+              {booking.services.map((s) => s.name).join(", ")}
+              {booking.technicianName ? ` with ${booking.technicianName}` : ""}, about {formatDuration(booking.durationMinutes)}
+            </p>
+          </section>
+          {booking.status === "PENDING" && (
+            <p className="rounded-(--radius-lg) bg-warning-bg px-5 py-4 text-warning">
+              {waitingForDeposit && deposit?.payBy
+                ? `Pay the ${formatKes(deposit.amountKes)} deposit by ${formatTime(deposit.payBy)} to keep your time.`
+                : `Your time is kept while the salon checks your booking.${deposit ? "" : " You can pay here once it's approved."}`}
+            </p>
+          )}
+          {deposit?.hasExpired && booking.paymentStatus !== "IN_REVIEW" && (
+            <div className="rounded-(--radius-lg) bg-warning-bg px-5 py-4 text-warning">
+              <p>The deposit wasn't paid in time, so this time is free for others again.</p>
+              <SiteButtonLink to="/book" variant="secondary" className="mt-3">Pick another time</SiteButtonLink>
+            </div>
+          )}
+          {problem && <p role="alert" className="rounded-(--radius-lg) bg-error-bg px-5 py-4 text-error">{problem}</p>}
+          {booking.canChange && !rescheduling && (
+            <Panel title="Need to change it?">
+              {booking.canReschedule ? (
+                <p className="mb-4">
+                  {deposit?.freeCancelUntil && deposit.isPaid
+                    ? <>You can reschedule or cancel for free until <strong>{when(deposit.freeCancelUntil)}</strong>. After that, call the salon to reschedule, and the salon keeps your deposit if you cancel.</>
+                    : "You can reschedule or cancel until it starts."}
+                </p>
+              ) : (
+                <p className="mb-4">
+                  {deposit?.freeCancelUntil && <>Free changes ended <strong>{when(deposit.freeCancelUntil)}</strong>. </>}
+                  To reschedule, please call the salon.
+                  {deposit?.lostIfCancelled && ` If you cancel now, the salon keeps your ${formatKes(deposit.amountKes)} deposit.`}
+                </p>
+              )}
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {booking.canReschedule ? (
+                  <Button onClick={() => setRescheduling(true)}>Reschedule it</Button>
+                ) : (
+                  <SiteButtonLink to={phoneHref(SALON.phone)}>Call the salon</SiteButtonLink>
+                )}
+                <Button variant="destructive" onClick={() => setCancelling(true)}>Cancel it</Button>
+              </div>
+            </Panel>
+          )}
+          {booking.canReschedule && rescheduling && <Reschedule booking={booking} lookup={lookup} onClose={() => setRescheduling(false)} />}
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-5">
+          <Payment booking={booking} lookup={lookup} />
+          <Panel title="Where to come">
+            <address className="leading-loose not-italic">
+              {SALON.address}
+              <br />
+              {SALON.area}
+              <br />
+              {SALON.phone}
+            </address>
+          </Panel>
+        </div>
       </div>
 
-      <div className="min-w-0 flex-[1_1_440px]">
-        {lookup ? (
-          <BookingDetails key={`${lookup.reference}-${lookup.phone}`} lookup={lookup} onReset={() => setLookup(null)} />
-        ) : (
-          <img
-            src="/images/site/technician-at-work.jpg"
-            alt="Nail technician shaping a client's gel nails"
-            width={1200}
-            height={800}
-            loading="lazy"
-            className="hidden aspect-4/3 w-full rounded-[28px] object-cover md:block"
-          />
+      <Dialog
+        open={cancelling}
+        title="Cancel your booking?"
+        description={`${when(booking.appointmentAt)} becomes free for someone else.${refundNote}`}
+        confirmLabel="Cancel my booking"
+        cancelLabel="Keep my booking"
+        destructive
+        isConfirming={cancel.isPending}
+        onConfirm={() =>
+          cancel.mutate(
+            { reason: reason.trim() || undefined },
+            {
+              onError: (error) => setProblem(apiErrorMessage(error, "We couldn't cancel it. Try again, or call the salon.")),
+              onSettled: () => setCancelling(false),
+            },
+          )
+        }
+        onCancel={() => setCancelling(false)}
+      >
+        <div className="mt-4">
+          <Input label="Reason (optional)" maxLength={255} value={reason} onChange={(e) => setReason(e.target.value)} />
+        </div>
+      </Dialog>
+    </SiteContainer>
+  );
+}
+
+function Reschedule({ booking, lookup, onClose }: { booking: PublicBooking; lookup: Lookup; onClose: () => void }) {
+  const [time, setTime] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const reschedule = useRescheduleOwnBooking(lookup);
+  const rules = usePublicBookingRules();
+  return (
+    <Panel title="Pick a new time">
+      <p className="mb-5 text-ink-2">You keep your old time until you tap Reschedule my booking.</p>
+      {problem && <p role="alert" className="mb-4 rounded-(--radius-md) bg-error-bg px-4 py-3 text-error">{problem}</p>}
+      <DayAndTime
+        lastDay={rules.data?.maxAdvanceDays}
+        source={{ kind: "reschedule", ...lookup }}
+        value={time}
+        onChange={(slot) => {
+          setTime(slot?.appointmentAt ?? null);
+          setProblem(null);
+        }}
+      />
+      <div className="mt-6 grid gap-2.5 sm:grid-cols-2">
+        <Button
+          disabled={!time || time === booking.appointmentAt}
+          loading={reschedule.isPending}
+          onClick={() => {
+            if (!time) return;
+            reschedule.mutate(
+              { appointmentAt: time },
+              {
+                onSuccess: onClose,
+                onError: (error) => {
+                  setTime(null);
+                  setProblem(apiErrorMessage(error, "We couldn't reschedule it. You still have your old time."));
+                },
+              },
+            );
+          }}
+        >
+          Reschedule my booking
+        </Button>
+        <Button variant="secondary" fullWidth onClick={onClose}>Keep my old time</Button>
+      </div>
+    </Panel>
+  );
+}
+
+const PaySchema = z.object({ payer: phoneField });
+type PayFields = z.infer<typeof PaySchema>;
+
+function Payment({ booking, lookup }: { booking: PublicBooking; lookup: Lookup }) {
+  const pay = usePayOwnBooking(lookup);
+  const { register, handleSubmit, formState: { errors } } = useForm<PayFields>({
+    resolver: zodResolver(PaySchema),
+    defaultValues: { payer: formatPhone(lookup.phone) },
+  });
+  const onSubmit = ({ payer }: PayFields) => pay.mutate({ phoneNumber: toKenyanPhone(payer) ?? payer });
+  const paid = booking.paymentStatus === "SUCCESS";
+  const { deposit, refund } = booking;
+  const isClosed = ["CANCELLED", "NO_SHOW"].includes(booking.status);
+  const depositPaidKes = deposit?.isPaid ? deposit.amountKes : 0;
+  const left = ["SUCCESS", "REFUNDED"].includes(booking.paymentStatus) || isClosed ? 0 : booking.priceKes - depositPaidKes;
+  const dueKes = booking.amountDueKes || left;
+  const what = !deposit ? "" : deposit.isPaid ? "the rest, " : "the deposit, ";
+
+  return (
+    <Panel title="Payment">
+      <PanelRow label="Total">{formatKes(booking.priceKes)}</PanelRow>
+      {depositPaidKes > 0 && <PanelRow label="Deposit paid">− {formatKes(depositPaidKes)}</PanelRow>}
+      {paid && !isClosed && (
+        <PanelRow label={booking.receiptNumber ? `Paid, M-Pesa ${booking.receiptNumber}` : "Paid"}>
+          {depositPaidKes > 0 && "− "}{formatKes(booking.priceKes - depositPaidKes)}
+        </PanelRow>
+      )}
+      {paid && isClosed && !deposit && <PanelRow label="Paid">{formatKes(booking.priceKes)}</PanelRow>}
+      {booking.paymentStatus === "REFUNDED" && !refund && <PanelRow label="Refunded">{formatKes(booking.priceKes)}</PanelRow>}
+      {refund && <PanelRow label={refund.isPaid ? "Refund sent" : "The salon will send back"}>{formatKes(refund.amountKes)}</PanelRow>}
+      {deposit?.isKept && <p className="border-t border-line py-3 text-[0.9375rem] text-ink-2">The salon kept the deposit, because the booking was cancelled late or missed.</p>}
+      <PanelRow label="Left to pay" strong>{formatKes(left)}</PanelRow>
+
+      {booking.paymentStatus === "IN_REVIEW" && (
+        <p className="mt-2 rounded-(--radius-md) bg-warning-bg px-4 py-3 text-warning">The salon is checking your payment and will contact you. Please don't pay again.</p>
+      )}
+      <div aria-live="polite">
+        {booking.promptOpen && (
+          <p className="mt-2 flex gap-3 rounded-(--radius-md) bg-petal px-4 py-3">
+            <Smartphone size={22} className="shrink-0 text-plum-deep" aria-hidden="true" />
+            Check your phone and enter your M-Pesa PIN. This page updates by itself.
+          </p>
         )}
       </div>
-    </SiteContainer>
+      {booking.canPay && !booking.promptOpen && (
+        <form
+          noValidate
+          className="mt-3 flex flex-col gap-3"
+          onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+        >
+          {booking.paymentMessage && <p role="alert" className="rounded-(--radius-md) bg-error-bg px-4 py-3 text-error">{booking.paymentMessage}</p>}
+          {pay.error && <p role="alert" className="rounded-(--radius-md) bg-error-bg px-4 py-3 text-error">{apiErrorMessage(pay.error, "We couldn't send the prompt. Try again.")}</p>}
+          <Input label="M-Pesa number" type="tel" autoComplete="tel" error={errors.payer?.message} {...register("payer")} />
+          <Button type="submit" loading={pay.isPending}>Pay {what}{formatKes(dueKes)}{what && ","} with M-Pesa</Button>
+          {(!deposit || deposit.isPaid) && <p className="text-[0.9375rem] text-ink-2">Or pay at the salon.</p>}
+        </form>
+      )}
+      {!booking.canPay && booking.status === "PENDING" && !deposit && <p className="mt-2 text-[0.9375rem] text-ink-2">Nothing to pay yet.</p>}
+    </Panel>
   );
 }

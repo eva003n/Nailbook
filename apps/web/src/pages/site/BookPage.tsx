@@ -1,550 +1,536 @@
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { Link, useSearchParams } from "react-router-dom";
-import { clsx } from "clsx";
-import { Check, ChevronLeft, CircleCheck, Clock } from "lucide-react";
+import { Check, ChevronLeft } from "lucide-react";
+import Logo from "@/components/layout/Logo";
+import Avatar from "@/components/ui/Avatar";
+import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
+import ErrorState from "@/components/ui/ErrorState";
 import Input from "@/components/ui/Input";
 import NailSwatch from "@/components/ui/NailSwatch";
-import ErrorState from "@/components/ui/ErrorState";
 import Skeleton from "@/components/ui/Skeleton";
-import { formatDate, formatKes, formatTime } from "@/lib/format";
-import type { PublicBookingCreated, PublicService } from "@/lib/schemas";
-import { DateStrip, SlotGrid, StepIndicator } from "@/pages/bookings/components/SlotPicker";
-import { nextDays } from "@/pages/bookings/components/dateOptions";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { TextArea } from "@/components/ui/TextArea";
+import { DayAndTime } from "./components/DayAndTime";
+import { ServicePicker } from "@/components/booking/ServicePicker";
 import { SiteButtonLink, SiteContainer } from "@/components/site/SiteLayout";
-import { apiErrorMessage, useCreatePublicBooking, usePublicServices, usePublicSlots } from "./hooks/usePublic";
-import { CATEGORY_ORDER, SALON, categoryContent } from "./siteContent";
+import { apiErrorCode, apiErrorMessage } from "@/lib/apiError";
+import { cn } from "@/lib/cn";
+import { formatDateShort, formatDuration, formatKes, formatPhone, formatTime } from "@/lib/format";
+import { optionalEmail, phoneField, toKenyanPhone } from "@/lib/phone";
+import type { PublicBooking, PublicService, PublicTechnician } from "@/lib/schemas";
+import { totals, whoCanDo } from "@/lib/services";
+import { DepositStep } from "./components/DepositStep";
+import { depositFor, depositState } from "./deposit";
+import {
+  useCreatePublicBooking, usePayOwnBooking, usePublicBooking, usePublicBookingRules, usePublicServices, usePublicTechnicians,
+} from "./hooks/usePublic";
+import { SALON, groupServices } from "./siteContent";
 
-const STEP_LABELS = ["Services", "Date & time", "Your details", "Review"];
-const DAYS = nextDays(14);
+/** The last thing to check. Paying a deposit comes after it. */
+const REVIEW = 5;
+/** The API takes up to five services in one visit. */
+const MAX_SERVICES = 5;
+const NEXT_LABELS = ["Choose technician", "Choose a time", "Add your details", "Check booking"];
 
-function formatMinutes(total: number): string {
-  if (total === 0) return "—";
-  const h = Math.floor(total / 60);
-  const m = total % 60;
-  return [h ? `${h} hr${h > 1 ? "s" : ""}` : "", m ? `${m} min` : ""].filter(Boolean).join(" ");
-}
+const DetailsSchema = z.object({
+  name: z.string().trim().min(2, "Enter your name").max(100),
+  phone: phoneField,
+  email: optionalEmail,
+  notes: z.string().trim().max(500),
+});
+type Details = z.infer<typeof DetailsSchema>;
 
-function StepHeading({ id, title, subtitle }: { id: string; title: string; subtitle: string }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <h1 id={id} className="font-display text-[clamp(2rem,3.6vw,2.75rem)] leading-[1.1] font-bold tracking-[-0.03em]">
-        {title}
-      </h1>
-      <p className="text-[1.0625rem] text-ink-2">{subtitle}</p>
-    </div>
-  );
-}
-
-function ServiceStep({
-  services,
-  selected,
-  onToggle,
-}: {
-  services: PublicService[];
-  selected: string[];
-  onToggle: (id: string) => void;
-}) {
-  const groups = useMemo(() => {
-    const map = new Map<string, PublicService[]>();
-    for (const s of services) map.set(s.category, [...(map.get(s.category) ?? []), s]);
-    const rank = (c: string) => (CATEGORY_ORDER.includes(c) ? CATEGORY_ORDER.indexOf(c) : CATEGORY_ORDER.length);
-    return [...map.entries()].sort(([a], [b]) => rank(a) - rank(b));
-  }, [services]);
-
-  return (
-    <section aria-labelledby="step-services" className="flex flex-col gap-7">
-      <StepHeading id="step-services" title="What are we doing today?" subtitle="Choose one or more services." />
-      {groups.map(([category, items]) => {
-        const c = categoryContent(category);
-        return (
-          <div key={category} className="flex flex-col gap-3">
-            <h2 className="flex items-center gap-2.5 text-[1.0625rem] font-bold">
-              <NailSwatch color={c.color} width={12} height={20} />
-              {c.label}
-            </h2>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3">
-              {items.map((s) => {
-                const on = selected.includes(s.id);
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => onToggle(s.id)}
-                    className={clsx(
-                      "flex min-h-23 flex-col justify-between gap-2.5 rounded-2xl border-2 px-4.5 py-4 text-left transition-colors",
-                      on ? "border-plum-strong bg-petal" : "border-line bg-surface hover:border-mauve",
-                    )}
-                  >
-                    <span className="flex w-full items-start justify-between gap-3">
-                      <span className="leading-snug font-bold">{s.name}</span>
-                      <span
-                        aria-hidden="true"
-                        className={clsx(
-                          "flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-[7px] border-[1.5px]",
-                          on ? "border-plum-strong bg-plum-strong text-white" : "border-border-strong bg-surface text-transparent",
-                        )}
-                      >
-                        <Check size={14} strokeWidth={3} />
-                      </span>
-                    </span>
-                    <span className="text-[0.9375rem] text-ink-2">
-                      <strong className="text-ink">{formatKes(s.priceKes)}</strong> · {formatMinutes(s.durationMinutes)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })}
-    </section>
-  );
-}
-
-function TimeStep({
-  serviceIds,
-  date,
-  onDate,
-  appointmentAt,
-  onTime,
-  duration,
-}: {
-  serviceIds: string[];
-  date: string;
-  onDate: (iso: string) => void;
-  appointmentAt: string | null;
-  onTime: (iso: string) => void;
-  duration: number;
-}) {
-  const slots = usePublicSlots(date, serviceIds);
-  return (
-    <section aria-labelledby="step-time" className="flex flex-col gap-7">
-      <StepHeading
-        id="step-time"
-        title="Pick a day and time"
-        subtitle={`Showing start times that fit your ${formatMinutes(duration)} appointment. Closed Sundays.`}
-      />
-      <div className="flex flex-col gap-3">
-        <h2 className="text-[1.0625rem] font-bold">Day</h2>
-        <DateStrip days={DAYS} value={date} onChange={onDate} />
-      </div>
-      <div className="flex flex-col gap-3">
-        <h2 className="text-[1.0625rem] font-bold">Start time</h2>
-        {slots.isError ? (
-          <p className="rounded-(--radius-md) bg-paper px-4 py-3 text-ink-2">
-            {apiErrorMessage(slots.error, "We couldn't load times for this day.")} Try another day.
-          </p>
-        ) : (
-          <SlotGrid
-            slots={slots.data?.slots ?? []}
-            value={appointmentAt}
-            onChange={onTime}
-            loading={slots.isLoading}
-          />
-        )}
-        <p className="text-sm text-ink-2">Crossed‑out times are already booked.</p>
-      </div>
-    </section>
-  );
-}
-
-function DetailsStep({
-  name,
-  phone,
-  notes,
-  consent,
-  onChange,
-}: {
-  name: string;
-  phone: string;
-  notes: string;
-  consent: boolean;
-  onChange: (patch: Partial<{ name: string; phone: string; notes: string; consent: boolean }>) => void;
-}) {
-  return (
-    <section aria-labelledby="step-details" className="flex max-w-136 flex-col gap-6">
-      <StepHeading id="step-details" title="Your details" subtitle="We'll send your confirmation and reminder to this number." />
-      <Input
-        label="Full name"
-        id="book-name"
-        autoComplete="name"
-        value={name}
-        placeholder="e.g. Amina Wanjiru"
-        onChange={(e) => onChange({ name: e.target.value })}
-      />
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="book-phone" className="text-sm font-semibold">
-          Phone number (WhatsApp &amp; M‑Pesa)
-        </label>
-        <div className="flex overflow-hidden rounded-(--radius-md) border border-border-strong bg-surface focus-within:border-plum">
-          <span className="flex items-center border-r border-border-strong bg-surface-raised px-3.5 font-semibold text-ink-2">+254</span>
-          <input
-            id="book-phone"
-            type="tel"
-            inputMode="numeric"
-            autoComplete="tel-national"
-            placeholder="712 345 678"
-            aria-describedby="book-phone-hint"
-            value={phone}
-            onChange={(e) => {
-              let v = e.target.value.replace(/\D/g, "");
-              if (v.startsWith("254") && v.length > 9) v = v.slice(3);
-              if (v.startsWith("0")) v = v.slice(1);
-              onChange({ phone: v.slice(0, 9) });
-            }}
-            className="min-h-12 min-w-0 flex-1 bg-transparent px-4 text-base outline-none"
-          />
-        </div>
-        <span id="book-phone-hint" className="text-sm text-ink-2">
-          We'll use this number for WhatsApp updates and the M‑Pesa payment prompt.
-        </span>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="book-notes" className="text-sm font-semibold">
-          Anything we should know? <span className="font-normal text-ink-2">(optional)</span>
-        </label>
-        <textarea
-          id="book-notes"
-          rows={3}
-          maxLength={500}
-          value={notes}
-          onChange={(e) => onChange({ notes: e.target.value })}
-          placeholder="Colour ideas, nail length, allergies…"
-          className="rounded-(--radius-md) border border-border-strong bg-surface px-4 py-3 text-base outline-none focus:border-plum"
-        />
-      </div>
-      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-surface p-4">
-        <input
-          type="checkbox"
-          checked={consent}
-          onChange={(e) => onChange({ consent: e.target.checked })}
-          className="mt-0.5 h-5.5 w-5.5 shrink-0 accent-(--color-plum-strong)"
-        />
-        <span className="text-[0.9375rem] leading-normal">
-          Send my booking updates and reminders on WhatsApp. My details are only used for my appointments, in line with
-          the Kenya Data Protection Act.
-        </span>
-      </label>
-    </section>
-  );
-}
-
-function ReviewStep({
-  services,
-  appointmentAt,
-  name,
-  phone,
-  notes,
-  error,
-  onEditDetails,
-}: {
-  services: PublicService[];
-  appointmentAt: string;
-  name: string;
-  phone: string;
-  notes: string;
-  error: string | null;
-  onEditDetails: () => void;
-}) {
-  const rows: Array<[string, string]> = [
-    ["Services", services.map((s) => s.name).join(", ")],
-    ["When", `${formatDate(appointmentAt)} · ${formatTime(appointmentAt)}`],
-    ["Name", name],
-    ["Phone", `+254 ${phone.slice(0, 3)} ${phone.slice(3, 6)} ${phone.slice(6)}`],
-  ];
-  if (notes) rows.push(["Notes", notes]);
-
-  return (
-    <section aria-labelledby="step-review" className="flex flex-col gap-6">
-      <StepHeading id="step-review" title="Check everything looks right" subtitle="Then send your booking request to the studio." />
-      <dl className="rounded-[20px] border border-line bg-surface px-6 py-2">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-divider py-4 last:border-b-0">
-            <dt className="text-ink-2">{label}</dt>
-            <dd className="text-right font-semibold">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <button type="button" onClick={onEditDetails} className="self-start py-2 font-semibold text-plum-deep underline">
-        Change my details
-      </button>
-      <div className="flex gap-3.5 rounded-2xl bg-info-bg px-5 py-4.5 text-info">
-        <Clock size={20} className="mt-0.5 shrink-0" aria-hidden="true" />
-        <p className="text-[0.9375rem] leading-normal">
-          <strong>What happens next:</strong> the studio reviews your request and confirms on WhatsApp. Once approved you can
-          pay with M‑Pesa from the My booking page, or pay at the studio.
-        </p>
-      </div>
-      {error && (
-        <p role="alert" className="rounded-2xl bg-error-bg px-5 py-4 font-semibold text-error">
-          {error}
-        </p>
-      )}
-    </section>
-  );
-}
-
-function DoneView({ booking }: { booking: PublicBookingCreated }) {
-  return (
-    <section aria-labelledby="done" className="mx-auto mt-6 flex w-full max-w-144 flex-col gap-6 rounded-[28px] border border-line bg-surface p-8 sm:p-10">
-      <div className="flex flex-col items-center gap-3.5 text-center">
-        <span aria-hidden="true" className="flex h-20 w-20 items-center justify-center rounded-full bg-plum-strong text-white">
-          <Check size={38} strokeWidth={2.6} />
-        </span>
-        <h1 id="done" className="font-display text-[2rem] font-bold tracking-[-0.03em]">
-          Request received!
-        </h1>
-        <p className="text-[1.0625rem] leading-relaxed text-ink-2">
-          We'll confirm your appointment on WhatsApp as soon as the studio approves it.
-        </p>
-      </div>
-      <div className="flex flex-col gap-3.5 rounded-[18px] border border-line bg-paper p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm text-ink-2">
-            Reference <strong className="text-lg tracking-[0.06em] text-ink">{booking.reference}</strong>
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-1 text-[0.8125rem] font-bold text-warning">
-            <Clock size={14} aria-hidden="true" />
-            Awaiting approval
-          </span>
-        </div>
-        <dl className="flex flex-col gap-2 text-[0.9375rem]">
-          <div className="flex justify-between gap-3">
-            <dt className="text-ink-2">Services</dt>
-            <dd className="text-right font-semibold">{booking.services.map((s) => s.name).join(", ")}</dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-ink-2">When</dt>
-            <dd className="text-right font-semibold">
-              {formatDate(booking.appointmentAt)} · {formatTime(booking.appointmentAt)}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-ink-2">Total</dt>
-            <dd className="font-semibold">{formatKes(booking.priceKes)}</dd>
-          </div>
-        </dl>
-      </div>
-      <p className="text-center text-sm text-ink-2">Save your reference — you'll need it to check your booking or pay.</p>
-      <div className="flex flex-wrap gap-2.5">
-        <SiteButtonLink to={`/my-booking?ref=${encodeURIComponent(booking.reference)}`} className="flex-[1_1_180px]">
-          Check my booking
-        </SiteButtonLink>
-        <SiteButtonLink to="/" variant="secondary" className="flex-[1_1_180px]">
-          Back to home
-        </SiteButtonLink>
-      </div>
-    </section>
-  );
-}
+const when = (iso: string) => `${formatDateShort(iso)}, ${formatTime(iso)}`;
 
 export function BookPage() {
   const [params] = useSearchParams();
   const services = usePublicServices();
+  const team = usePublicTechnicians();
+  const rules = usePublicBookingRules();
   const create = useCreatePublicBooking();
 
   const [step, setStep] = useState(1);
-  const [selected, setSelected] = useState<string[]>(() => {
-    const preset = params.get("service");
-    return preset ? [preset] : [];
+  const [picked, setPicked] = useState<string[]>(() => params.getAll("service"));
+  const [technicianId, setTechnicianId] = useState<string | null>(null);
+  const [time, setTime] = useState<string | null>(null);
+  // Lives here, not in its step, so going back never loses what was typed.
+  const form = useForm<Details>({
+    resolver: zodResolver(DetailsSchema),
+    mode: "onTouched",
+    defaultValues: { name: "", phone: "", email: "", notes: "" },
   });
-  const [date, setDate] = useState(DAYS[0]?.iso ?? "");
-  const [appointmentAt, setAppointmentAt] = useState<string | null>(null);
-  const [details, setDetails] = useState({ name: "", phone: "", notes: "", consent: false });
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const { register, formState: { errors, isValid } } = form;
+  const details = form.watch();
+  const [agreed, setAgreed] = useState(false);
+  const [accepted, setAccepted] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const firstRender = useRef(true);
 
-  // keep only ids that still exist in the live price list (e.g. a stale ?service= link)
-  const chosen = useMemo(
-    () => (services.data ?? []).filter((s) => selected.includes(s.id)),
-    [services.data, selected],
-  );
-  const total = chosen.reduce((sum, s) => sum + s.priceKes, 0);
-  const duration = chosen.reduce((sum, s) => sum + s.durationMinutes, 0);
+  // A new step starts at its title, for screen readers too.
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    window.scrollTo(0, 0);
+    titleRef.current?.focus({ preventScroll: true });
+  }, [step, create.data?.reference]);
 
-  const valid = [
-    chosen.length > 0,
-    appointmentAt !== null,
-    details.name.trim().length >= 2 && details.phone.length === 9 && details.consent,
-    true,
+  // An old link may name a service that is no longer offered.
+  const chosen = (services.data ?? []).filter((s) => picked.includes(s.id));
+  const serviceIds = chosen.map((s) => s.id);
+  const sum = totals(chosen);
+  const able = whoCanDo(team.data ?? [], serviceIds);
+  const technician = able.find((t) => t.id === technicianId) ?? null;
+  const phone = toKenyanPhone(details.phone);
+  const depositKes = rules.data?.depositsEnabled ? depositFor(sum.priceKes, rules.data.depositPercent) : 0;
+
+  // After booking: watch the deposit until it is paid, or the time runs out.
+  const lookup = create.data?.deposit && phone ? { reference: create.data.reference, phone } : null;
+  const live = usePublicBooking(lookup);
+  const pay = usePayOwnBooking(lookup ?? { reference: "", phone: "" });
+  const booked = create.data && (live.data ?? create.data);
+  const state = booked && depositState(booked);
+  const isDone = state === "none" || state === "paid";
+  const stepCount = depositKes > 0 || create.data?.deposit ? REVIEW + 1 : REVIEW;
+
+  const ready = [
+    chosen.length > 0 && chosen.length <= MAX_SERVICES,
+    able.length > 0,
+    time !== null,
+    isValid,
+    agreed && Boolean(rules.data) && (depositKes === 0 || accepted),
   ][step - 1];
-  const hints = [
-    "Pick at least one service",
-    "Choose a day and start time",
-    "Name, phone and WhatsApp consent needed",
-    "Nothing is charged yet",
-  ];
-
-  const toggleService = (id: string) => {
-    setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
-    setAppointmentAt(null); // the time must fit the new total duration
-  };
 
   const submit = () => {
-    if (!appointmentAt) return;
-    setSubmitError(null);
+    if (!time || !phone) return;
     create.mutate(
       {
         name: details.name.trim(),
-        phone: `254${details.phone}`,
-        serviceIds: chosen.map((s) => s.id),
-        appointmentAt,
+        phone,
+        email: details.email.trim() || undefined,
+        serviceIds,
+        technicianId: technician?.id,
+        appointmentAt: time,
         notes: details.notes.trim() || undefined,
         consent: true,
+        acceptedRules: depositKes > 0 ? rules.data?.version : undefined,
       },
       {
         onError: (error) => {
-          const code = (error as { response?: { data?: { error?: { code?: string } } } }).response?.data?.error?.code;
-          if (code === "BOOKING_SLOT_UNAVAILABLE") {
-            // someone took the slot while this customer was filling in details
-            setAppointmentAt(null);
-            setStep(2);
-            setSubmitError("Sorry — that time was just booked. Please pick another.");
+          const code = apiErrorCode(error);
+          if (code === "RULES_NOT_ACCEPTED") {
+            setNotice("The salon has just changed its booking rules. Please read them again.");
+            setAccepted(false);
+            void rules.refetch();
             return;
           }
-          setSubmitError(apiErrorMessage(error, "We couldn't send your booking. Please try again."));
+          if (code === "BOOKING_SLOT_UNAVAILABLE" || code === "INVALID_APPOINTMENT_AT") {
+            setNotice("This time was just taken. Your details are saved, so just pick another time.");
+            setTime(null);
+            setStep(3);
+            return;
+          }
+          setNotice(apiErrorMessage(error, "We couldn't send your booking. Check your connection and try again."));
         },
       },
     );
   };
 
   const next = () => {
-    if (!valid) return;
-    if (step === 4) submit();
-    else {
-      setSubmitError(null);
-      setStep(step + 1);
-      window.scrollTo({ top: 0 });
-    }
+    if (!ready) return;
+    setNotice(null);
+    if (step === REVIEW) submit();
+    else setStep(step + 1);
+  };
+  const back = () => {
+    setNotice(null);
+    setStep(step - 1);
   };
 
-  if (create.data) {
-    return (
-      <SiteContainer className="pt-10 pb-24">
-        <DoneView booking={create.data} />
-      </SiteContainer>
-    );
-  }
+  const done = isDone ? booked : undefined;
+  const summary = { chosen, technicianName: booked?.technicianName ?? technician?.name ?? null, time: booked?.appointmentAt ?? time, sum, depositKes: booked?.deposit?.amountKes ?? depositKes };
+  const again = () => {
+    create.reset();
+    setPicked([]);
+    setTechnicianId(null);
+    setTime(null);
+    setAgreed(false);
+    setAccepted(false);
+    setStep(1);
+  };
+  /** The deposit wasn't paid in time: keep everything except the time. */
+  const pickAnotherTime = () => {
+    create.reset();
+    pay.reset();
+    setTime(null);
+    setStep(3);
+  };
+
+  const action = ((): { label: string; onClick: () => void; enabled: boolean; loading?: boolean } => {
+    switch (state) {
+      case undefined: {
+        const label = step < REVIEW ? NEXT_LABELS[step - 1] : depositKes > 0 ? `Pay ${formatKes(depositKes)} with M-Pesa` : "Book this time";
+        return { label: label ?? "", onClick: next, enabled: Boolean(ready), loading: create.isPending };
+      }
+      case "sent":
+        return { label: "Waiting for your PIN", onClick: () => undefined, enabled: false };
+      case "checking":
+        return { label: "Checking payment", onClick: () => undefined, enabled: false };
+      case "failed":
+        return { label: "Try again", onClick: () => pay.mutate({ phoneNumber: phone ?? "" }), enabled: true, loading: pay.isPending };
+      case "expired":
+        return { label: "Pick another time", onClick: pickAnotherTime, enabled: true };
+      case "late":
+      case "none":
+      case "paid":
+        return { label: "Book another visit", onClick: again, enabled: true };
+    }
+  })();
 
   return (
-    <SiteContainer className="flex flex-col gap-8 pt-10 pb-24">
-      <div className="max-w-160">
-        <StepIndicator step={step} labels={STEP_LABELS} />
+    <div className="flex min-h-dvh flex-col bg-surface text-ink">
+      <header className="border-b border-line">
+        <SiteContainer className="pt-4 pb-4">
+          <div className="flex min-h-11 items-center gap-3">
+            {step > 1 && !booked && (
+              <button type="button" onClick={back} className="-ml-2 flex min-h-11 items-center gap-1 rounded-(--radius-md) px-2 font-semibold text-plum-deep hover:bg-petal">
+                <ChevronLeft size={20} aria-hidden="true" />
+                Back
+              </button>
+            )}
+            <Link to="/" aria-label={`${SALON.name} home`}><Logo size={24} /></Link>
+            <span className="ml-auto text-[0.9375rem] text-ink-2">{done ? "Done" : `Step ${booked ? stepCount : step} of ${stepCount}`}</span>
+          </div>
+          <div className="mt-3 flex gap-1.5" aria-hidden="true">
+            {Array.from({ length: stepCount }, (_, i) => <span key={i} className={cn("h-1 flex-1 rounded-full", booked || i < step ? "bg-plum-strong" : "bg-petal")} />)}
+          </div>
+        </SiteContainer>
+      </header>
+
+      <SiteContainer className="grid flex-1 content-start items-start gap-10 pt-7 pb-44 md:pt-9 lg:grid-cols-[1fr_340px] lg:gap-14 lg:pb-16">
+        <main className="min-w-0">
+          {notice && <p role="alert" className="mb-6 rounded-(--radius-lg) bg-warning-bg px-5 py-4 font-semibold text-warning">{notice}</p>}
+          {done ? (
+            <Done booking={done} titleRef={titleRef} />
+          ) : booked && phone && state && state !== "none" && state !== "paid" ? (
+            <DepositStep
+              state={state}
+              booking={booked}
+              phone={phone}
+              holdMinutes={rules.data?.holdMinutes}
+              problem={pay.error ? apiErrorMessage(pay.error, "We couldn't send the prompt. Try again.") : null}
+              titleRef={titleRef}
+            />
+          ) : (
+            <>
+              {step === 1 && (
+                <Step titleRef={titleRef} title="What would you like?" hint={chosen.length > MAX_SERVICES ? `Pick up to ${MAX_SERVICES} for one visit.` : "Pick one or more."}>
+                  {services.isError ? (
+                    <ErrorState heading="We couldn't load our services" message="Check your connection and try again." onRetry={() => void services.refetch()} />
+                  ) : services.isLoading ? (
+                    <Skeleton height={420} />
+                  ) : (
+                    groupServices(services.data ?? []).map((g) => (
+                      <section key={g.category} className="mb-7" aria-labelledby={`group-${g.category}`}>
+                        <h2 id={`group-${g.category}`} className="mb-3 flex items-center gap-2 font-semibold">
+                          <NailSwatch color={g.color} width={12} height={17} />
+                          {g.label}
+                        </h2>
+                        <ServicePicker
+                          services={g.services}
+                          selected={picked}
+                          onToggle={(id) => {
+                            setPicked((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+                            setTime(null);
+                          }}
+                        />
+                      </section>
+                    ))
+                  )}
+                </Step>
+              )}
+              {step === 2 && (
+                <Step titleRef={titleRef} title="Who would you like?" hint="“Anyone available” gives you the most times.">
+                  {team.isError ? (
+                    <ErrorState heading="We couldn't load our technicians" message="Check your connection and try again." onRetry={() => void team.refetch()} />
+                  ) : team.isLoading ? (
+                    <Skeleton height={180} />
+                  ) : able.length === 0 ? (
+                    <p className="rounded-(--radius-lg) bg-petal p-5">Nobody does all of these in one visit. Go back and pick fewer services, then make a second booking.</p>
+                  ) : (
+                    <TechnicianChoice
+                      team={able}
+                      services={services.data ?? []}
+                      value={technician?.id ?? null}
+                      onChange={(id) => {
+                        setTechnicianId(id);
+                        setTime(null);
+                      }}
+                    />
+                  )}
+                </Step>
+              )}
+              {step === 3 && (
+                <Step titleRef={titleRef} title="Pick a time" hint={`You'll need about ${formatDuration(sum.minutes)}.`}>
+                  <DayAndTime lastDay={rules.data?.maxAdvanceDays} source={{ kind: "new", serviceIds, technicianId: technician?.id }} value={time} onChange={(slot) => setTime(slot?.appointmentAt ?? null)} />
+                </Step>
+              )}
+              {step === 4 && (
+                <Step titleRef={titleRef} title="Your details" hint="No account or password needed.">
+                  <form
+                    className="flex flex-col gap-5"
+                    noValidate
+                    onSubmit={(e) => void form.handleSubmit(next)(e)}
+                  >
+                    <Input label="Name" autoComplete="name" maxLength={100} error={errors.name?.message} {...register("name")} />
+                    <div>
+                      <Input
+                        label="Phone number"
+                        type="tel"
+                        autoComplete="tel"
+                        error={errors.phone?.message}
+                        {...register("phone")}
+                      />
+                      <p className="mt-1.5 text-sm text-ink-2">For SMS about your booking and the M-Pesa prompt.</p>
+                    </div>
+                    <div>
+                      <Input label="Email (optional)" type="email" autoComplete="email" error={errors.email?.message} {...register("email")} />
+                      <p className="mt-1.5 text-sm text-ink-2">Add it to get your confirmation in writing.</p>
+                    </div>
+                    <TextArea label="Anything we should know? (optional)" maxLength={500} {...register("notes")} />
+                    <button type="submit" className="sr-only" tabIndex={-1}>Continue</button>
+                  </form>
+                </Step>
+              )}
+              {step === 5 && time && phone && (
+                <Step titleRef={titleRef} title="Check your booking">
+                  <div className="rounded-(--radius-panel) bg-ground p-5 text-on-ground lg:hidden">
+                    <p className="font-display text-2xl font-bold">{when(time)}</p>
+                    <p className="text-on-ground-2">{formatDuration(sum.minutes)} with {technician?.name ?? "anyone available"}</p>
+                  </div>
+                  <dl className="mt-2">
+                    {chosen.map((s) => <Row key={s.id} label={s.name}>{formatKes(s.priceKes)}</Row>)}
+                    <Row label="Total" strong={depositKes === 0}>{formatKes(sum.priceKes)}</Row>
+                    {depositKes > 0 && (
+                      <>
+                        <Row label="Deposit to pay now" strong>{formatKes(depositKes)}</Row>
+                        <Row label="Left to pay at the salon">{formatKes(sum.priceKes - depositKes)}</Row>
+                      </>
+                    )}
+                    <Row label="Name">{details.name.trim()}</Row>
+                    <Row label="Phone">{formatPhone(phone)}</Row>
+                    {details.email.trim() && <Row label="Email">{details.email.trim()}</Row>}
+                  </dl>
+                  {rules.isError ? (
+                    <ErrorState heading="We couldn't load the booking rules" message="Check your connection and try again." onRetry={() => void rules.refetch()} />
+                  ) : !rules.data ? (
+                    <Skeleton height={140} className="my-5" />
+                  ) : depositKes > 0 ? (
+                    <>
+                      <div className="mt-5 mb-2 rounded-(--radius-lg) bg-petal p-5">
+                        <p className="font-semibold">Before you pay</p>
+                        <ul className="mt-1.5 flex list-disc flex-col gap-1.5 pl-5 leading-relaxed">
+                          {rules.data.text.map((line) => <li key={line}>{line}</li>)}
+                          <li>We wait 15 minutes if you're late.</li>
+                        </ul>
+                      </div>
+                      <Checkbox checked={accepted} onChange={setAccepted}>I accept these rules</Checkbox>
+                    </>
+                  ) : (
+                    <div className="my-5 rounded-(--radius-lg) bg-petal p-5">
+                      <p className="font-semibold">Nothing to pay now</p>
+                      <p className="mt-1 leading-relaxed">
+                        The salon checks your booking first. After that you can pay with M-Pesa on My booking, or at the salon. You can reschedule or cancel it there too.
+                        We wait 15 minutes if you're late.
+                      </p>
+                    </div>
+                  )}
+                  <Checkbox checked={agreed} onChange={setAgreed}>The salon may keep these details for my booking and send me SMS updates and reminders about it.</Checkbox>
+                </Step>
+              )}
+            </>
+          )}
+        </main>
+
+        <aside aria-label="Your booking" className="sticky top-6 hidden rounded-(--radius-xl) bg-ground p-6 text-on-ground lg:block">
+          <h2 className="mb-4 font-display text-[1.375rem] font-semibold">Your booking</h2>
+          <Summary {...summary} />
+          <Button
+            className={cn("mt-5", action.enabled ? "bg-white text-ground hover:bg-[#f5e9f0]" : "bg-ground-2 text-on-ground-2 opacity-100 hover:bg-ground-2")}
+            size="lg"
+            disabled={!action.enabled}
+            loading={action.loading}
+            onClick={action.onClick}
+          >
+            {action.label}
+          </Button>
+        </aside>
+      </SiteContainer>
+
+      <div className="fixed inset-x-0 bottom-0 border-t border-line bg-surface px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] lg:hidden">
+        <div className="mx-auto max-w-160">
+          {!booked && (
+            <div className="mb-2.5 flex items-center justify-between gap-3">
+              <span className="truncate text-[0.9375rem] text-ink-2">
+                {time ? when(time) : chosen.length === 0 ? "Nothing chosen yet" : `${chosen.length === 1 ? chosen[0]?.name : `${chosen.length} services`}, ${formatDuration(sum.minutes)}`}
+              </span>
+              <strong className="shrink-0 font-display text-xl">{formatKes(sum.priceKes)}</strong>
+            </div>
+          )}
+          <Button size="lg" disabled={!action.enabled} loading={action.loading} onClick={action.onClick}>{action.label}</Button>
+        </div>
       </div>
+    </div>
+  );
+}
 
-      <div className="flex flex-wrap items-start gap-8">
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-7">
-          {services.isLoading && <Skeleton shape="card" height={420} />}
-          {services.isError && (
-            <ErrorState
-              heading="We couldn't load our services"
-              message="Check your connection and try again."
-              onRetry={() => void services.refetch()}
-            />
-          )}
+interface StepProps {
+  title: string;
+  hint?: string;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  children: React.ReactNode;
+}
 
-          {services.data && step === 1 && (
-            <ServiceStep services={services.data} selected={selected} onToggle={toggleService} />
-          )}
-          {step === 2 && submitError && (
-            <p role="alert" className="rounded-2xl bg-error-bg px-5 py-4 font-semibold text-error">
-              {submitError}
-            </p>
-          )}
-          {step === 2 && (
-            <TimeStep
-              serviceIds={chosen.map((s) => s.id)}
-              date={date}
-              onDate={(iso) => {
-                setDate(iso);
-                setAppointmentAt(null);
-              }}
-              appointmentAt={appointmentAt}
-              onTime={setAppointmentAt}
-              duration={duration}
-            />
-          )}
-          {step === 3 && (
-            <DetailsStep {...details} onChange={(patch) => setDetails((d) => ({ ...d, ...patch }))} />
-          )}
-          {step === 4 && appointmentAt && (
-            <ReviewStep
-              services={chosen}
-              appointmentAt={appointmentAt}
-              name={details.name.trim()}
-              phone={details.phone}
-              notes={details.notes.trim()}
-              error={submitError}
-              onEditDetails={() => setStep(3)}
-            />
-          )}
+function Step({ title, hint, titleRef, children }: StepProps) {
+  return (
+    <>
+      <h1 ref={titleRef} tabIndex={-1} className="font-display text-[1.875rem] leading-tight font-bold tracking-[-0.03em] outline-none md:text-[2.25rem]">{title}</h1>
+      <p className="mt-1.5 mb-6 text-ink-2">{hint}</p>
+      {children}
+    </>
+  );
+}
 
-          {step > 1 && (
+function Row({ label, children, strong }: { label: string; children: React.ReactNode; strong?: boolean }) {
+  return (
+    <div className={cn("flex justify-between gap-4 border-b border-line py-3", strong && "text-lg font-bold")}>
+      <dt>{label}</dt>
+      <dd className="min-w-0 text-right break-words">{children}</dd>
+    </div>
+  );
+}
+
+interface SummaryProps {
+  chosen: PublicService[];
+  technicianName: string | null;
+  time: string | null;
+  sum: { minutes: number; priceKes: number };
+  depositKes: number;
+}
+
+function Summary({ chosen, technicianName, time, sum, depositKes }: SummaryProps) {
+  const row = "flex justify-between gap-4 py-1.5 text-[0.9375rem]";
+  return (
+    <dl>
+      {chosen.map((s) => (
+        <div key={s.id} className={row}>
+          <dt>{s.name}</dt>
+          <dd className="whitespace-nowrap">{formatKes(s.priceKes)}</dd>
+        </div>
+      ))}
+      <div className="mt-2 border-t border-ground-line pt-2">
+        <div className={row}><dt className="text-on-ground-2">When</dt><dd>{time ? when(time) : "Not chosen yet"}</dd></div>
+        <div className={row}><dt className="text-on-ground-2">With</dt><dd>{technicianName ?? "Anyone available"}</dd></div>
+        <div className={row}><dt className="text-on-ground-2">Time needed</dt><dd>{sum.minutes ? formatDuration(sum.minutes) : "Not known yet"}</dd></div>
+      </div>
+      <div className="mt-2 flex items-baseline justify-between border-t border-ground-line pt-4">
+        <dt>Total</dt>
+        <dd className="font-display text-[1.75rem] font-bold">{formatKes(sum.priceKes)}</dd>
+      </div>
+      {depositKes > 0 && sum.priceKes > 0 && (
+        <div className={row}><dt className="text-on-ground-2">Deposit to book</dt><dd>{formatKes(depositKes)}</dd></div>
+      )}
+    </dl>
+  );
+}
+
+interface TechnicianChoiceProps {
+  team: PublicTechnician[];
+  services: PublicService[];
+  value: string | null;
+  onChange: (id: string | null) => void;
+}
+
+function TechnicianChoice({ team, services, value, onChange }: TechnicianChoiceProps) {
+  const does = (t: PublicTechnician) => {
+    const groups = groupServices(services.filter((s) => t.serviceIds.includes(s.id))).map((g) => g.label);
+    return groups.join(", ");
+  };
+  const options = [
+    { id: null, name: "Anyone available", hint: "Most free times" },
+    ...team.map((t) => ({ id: t.id, name: t.name, hint: does(t) })),
+  ];
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2">
+      {options.map((o) => {
+        const on = o.id === value;
+        return (
+          <li key={o.id ?? "anyone"}>
             <button
               type="button"
-              onClick={() => setStep(step - 1)}
-              className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-line bg-surface py-2.5 pr-4.5 pl-3 font-semibold"
+              aria-pressed={on}
+              onClick={() => onChange(o.id)}
+              className={cn(
+                "flex w-full items-center gap-3.5 rounded-(--radius-lg) border p-4 text-left transition-colors",
+                on ? "border-plum-strong bg-petal ring-1 ring-plum-strong" : "border-border-strong/60 bg-surface hover:border-border-strong",
+              )}
             >
-              <ChevronLeft size={18} aria-hidden="true" />
-              Back
+              {o.id ? (
+                <Avatar name={o.name} />
+              ) : (
+                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-t-full rounded-b bg-ground font-bold text-on-ground">?</span>
+              )}
+              <span>
+                <span className="block font-semibold">{o.name}</span>
+                <span className="block text-[0.9375rem] text-ink-2">{o.hint}</span>
+              </span>
             </button>
-          )}
-        </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
-        {/* Summary */}
-        <aside
-          aria-label="Booking summary"
-          className="sticky top-24 flex min-w-0 flex-[1_1_320px] flex-col gap-4.5 rounded-3xl border border-line bg-surface p-6 shadow-[0_10px_30px_rgba(43,29,39,0.06)]"
-        >
-          <h2 className="font-display text-[1.375rem] font-bold tracking-[-0.02em]">Your booking</h2>
-          {chosen.length === 0 ? (
-            <p className="rounded-[14px] bg-surface-raised p-4 text-[0.9375rem] text-ink-2">
-              No services yet — pick at least one to continue.
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-2.5">
-              {chosen.map((s) => (
-                <li key={s.id} className="flex justify-between gap-3 text-[0.9375rem]">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <NailSwatch color={categoryContent(s.category).color} width={8} height={13} />
-                    {s.name}
-                  </span>
-                  <span className="font-semibold whitespace-nowrap">{formatKes(s.priceKes)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <dl className="flex flex-col gap-2.5 border-t border-divider pt-4 text-[0.9375rem]">
-            <div className="flex justify-between gap-3">
-              <dt className="text-ink-2">When</dt>
-              <dd className="text-right font-semibold">
-                {appointmentAt ? `${formatDate(appointmentAt)} · ${formatTime(appointmentAt)}` : "Not chosen yet"}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-ink-2">Duration</dt>
-              <dd className="font-semibold">{formatMinutes(duration)}</dd>
-            </div>
-          </dl>
-          <div className="flex justify-between gap-3 border-t border-divider pt-4 text-[1.0625rem] font-bold">
-            <span>Total</span>
-            <span>{formatKes(total)}</span>
-          </div>
-          <Button size="lg" onClick={next} disabled={!valid} loading={create.isPending} className="rounded-full">
-            {step === 4 ? "Send booking request" : step === 3 ? "Review booking" : "Continue"}
-          </Button>
-          <p className="text-center text-[0.8125rem] text-ink-2">{hints[step - 1]}</p>
-          <p className="flex items-center justify-center gap-1.5 text-[0.8125rem] text-ink-2">
-            <CircleCheck size={14} aria-hidden="true" />
-            Questions? <a href={SALON.whatsappUrl} className="font-semibold text-plum-deep underline">WhatsApp us</a>
-          </p>
-        </aside>
-      </div>
-
-      <p className="text-sm text-ink-2">
-        Already booked? <Link to="/my-booking" className="font-semibold text-plum-deep underline">Check your booking</Link>
+function Done({ booking, titleRef }: { booking: PublicBooking; titleRef: React.RefObject<HTMLHeadingElement | null> }) {
+  return (
+    <section aria-labelledby="done" className="flex flex-col items-center text-center">
+      <span aria-hidden="true" className="flex h-29 w-21 items-center justify-center rounded-t-full rounded-b bg-success-bg text-success"><Check size={36} strokeWidth={3} /></span>
+      <h1 id="done" ref={titleRef} tabIndex={-1} className="mt-5 font-display text-[2.125rem] font-bold tracking-[-0.03em] outline-none">{booking.deposit ? "Deposit paid" : "Your time is kept"}</h1>
+      <p className="mt-1.5 mb-4 max-w-80 text-ink-2">
+        {booking.deposit && "Your time is kept. "}
+        {booking.status === "PENDING" ? "The salon will now check your booking." : "Your booking is confirmed. See you soon."}
       </p>
-    </SiteContainer>
+      <Badge kind="booking" status={booking.status} />
+      <dl className="mt-6 w-full rounded-(--radius-lg) bg-petal p-5 text-left">
+        {[
+          ["Booking reference", booking.reference],
+          ["When", when(booking.appointmentAt)],
+          ["Technician", booking.technicianName ?? "Anyone available"],
+          ["Total", formatKes(booking.priceKes)],
+          ...(booking.deposit
+            ? [["Deposit paid", formatKes(booking.deposit.amountKes)], ["Left to pay at the salon", formatKes(booking.priceKes - booking.deposit.amountKes)]]
+            : []),
+        ].map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-4 py-1.5">
+            <dt className="text-ink-2">{label}</dt>
+            <dd className="text-right font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-4 w-full text-left text-[0.9375rem] leading-relaxed text-ink-2">
+        Save your reference. With your phone number it opens My booking, where you can pay, reschedule or cancel.
+        {" "}
+        {booking.status === "PENDING" ? `We'll text you when the salon approves it${booking.hasEmail ? ", with a copy by email," : ""} and remind you` : "We'll text you a reminder"} before your visit.
+        {booking.deposit && booking.status === "PENDING" && " If the salon can't take you, you get your deposit back."}
+      </p>
+      <SiteButtonLink to={`/my-booking?ref=${encodeURIComponent(booking.reference)}`} variant="secondary" className="mt-5 self-start">Open my booking</SiteButtonLink>
+    </section>
   );
 }

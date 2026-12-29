@@ -1,186 +1,175 @@
 /**
- * Static content for the public website: contact details, photos, FAQ copy.
- * Photos are from Unsplash (Unsplash License — free for commercial use).
- * Values in [BRACKETS] are placeholders for the salon to fill in.
+ * Words and photos for the public website.
+ * Photos are from Unsplash (Unsplash License, free for commercial use).
+ * Values in [brackets] are for the salon to fill in. Change them here only.
  */
 import { FALLBACK_CATEGORY_META, SERVICE_CATEGORY_META } from "@/lib/serviceCategory";
-import type { ServiceCategory } from "@/lib/schemas";
+import type { PublicBookingRules, PublicService, ServiceCategory } from "@/lib/schemas";
 
 export const SALON = {
   name: "Nailbook",
-  area: "Westlands, Nairobi",
-  address: "[STREET ADDRESS / BUILDING]",
-  whatsappUrl: "https://wa.me/[WHATSAPP NUMBER]",
-  instagramUrl: "https://instagram.com/[HANDLE]",
-  mapsUrl: "https://maps.google.com/?q=Westlands,Nairobi",
-  hoursShort: "Mon–Sat, 7am–7pm",
-  hours: [
-    { days: "Monday – Saturday", time: "7:00 AM – 7:00 PM" },
-    { days: "Sunday", time: "Closed" },
-  ],
+  address: "Kenya 00100",
+  area: "Gitanga road right next to valley arcadeat salon liwa, Moi, Nairobi Area",
+  phone: "0700XXXXXX",
+  hours: "Monday to Saturday, 7:00 AM to 7:00 PM",
+  hoursLines: ["Monday to Saturday", "7:00 AM to 7:00 PM", "Sunday closed"],
 } as const;
 
 export interface SitePhoto {
   src: string;
   alt: string;
-  /** CSS object-position, to keep the subject in frame when cropped */
+  /** Keeps the subject in frame when the photo is cropped */
   position?: string;
 }
 
-export const PHOTOS = {
-  hero: { src: "/images/site/hero-red-nail-art.jpg", alt: "Woman with long red nail art framing her face", position: "center 30%" },
-  technician: { src: "/images/site/technician-at-work.jpg", alt: "Nail technician shaping a client's gel nails" },
-  gallery: [
-    { src: "/images/site/gallery-tortoiseshell.jpg", alt: "Short nails in glossy black and tortoiseshell gel" },
-    { src: "/images/site/gallery-gold-chrome.jpg", alt: "Almond nails in pearly gold chrome" },
-    { src: "/images/site/pedicure-treatment.jpg", alt: "Technician in pink gloves giving a pedicure treatment" },
-    { src: "/images/site/gallery-polish-wall.jpg", alt: "Wall of gel polish colours on gold shelves" },
-  ],
-} satisfies Record<string, SitePhoto | SitePhoto[]>;
+const photo = (file: string, alt: string, position?: string): SitePhoto => ({ src: `/images/site/${file}.jpg`, alt, position });
 
-interface CategoryContent {
+export const PHOTOS = {
+  hero: photo("hero-red-nail-art", "Woman with long red nail art framing her face", "center 30%"),
+  technician: photo("technician-at-work", "Nail technician shaping a client's gel nails"),
+  polishWall: photo("gallery-polish-wall", "Wall of gel polish colours on gold shelves"),
+};
+
+const CATEGORY_CONTENT: Partial<Record<string, { blurb: string; photo: SitePhoto }>> = {
+  MANICURE: { blurb: "Plain, gel polish, or both together.", photo: photo("manicure-nude-gel", "Hand with a glossy nude gel manicure") },
+  PEDICURE: { blurb: "Soak, scrub and tidy, finished your way.", photo: photo("pedicure-treatment", "Technician in pink gloves giving a pedicure") },
+  ENHANCEMENTS: { blurb: "Overlays, ombre and refills.", photo: photo("enhancements-ombre", "Square overlay nails with blue ombre tips", "center 45%") },
+  REMOVAL: { blurb: "Soak-off that protects your natural nail.", photo: photo("removal-tools", "Nail scissors, file and cuticle sticks on a towel") },
+};
+
+const ORDER = ["MANICURE", "PEDICURE", "ENHANCEMENTS", "REMOVAL"];
+
+export interface ServiceGroup {
+  category: string;
   label: string;
   color: string;
   blurb: string;
   photo: SitePhoto;
+  services: PublicService[];
 }
 
-const CATEGORY_CONTENT: Partial<Record<string, Omit<CategoryContent, "label" | "color">>> = {
-  MANICURE: {
-    blurb: "Plain manicures, gel polish on natural nails, or both together.",
-    photo: { src: "/images/site/manicure-nude-gel.jpg", alt: "Hand with glossy nude gel manicure" },
-  },
-  PEDICURE: {
-    blurb: "Soak, scrub and tidy — finished plain, with polish, or gel.",
-    photo: { src: "/images/site/pedicure-station.jpg", alt: "Pedicure chair beside a white foot bath", position: "center 70%" },
-  },
-  ENHANCEMENTS: {
-    blurb: "Overlays with gel, ombre finishes, and refills to keep them fresh.",
-    photo: { src: "/images/site/enhancements-ombre.jpg", alt: "Square overlay nails with blue ombre tips", position: "center 45%" },
-  },
-  REMOVAL: {
-    blurb: "Safe acrylic soak‑off that protects your natural nail.",
-    photo: { src: "/images/site/removal-tools.jpg", alt: "Nail scissors, file and cuticle sticks on a towel" },
-  },
-};
-
-/** Display order for categories on the website. */
-export const CATEGORY_ORDER = ["MANICURE", "PEDICURE", "ENHANCEMENTS", "REMOVAL"];
-
-export function categoryContent(category: string): CategoryContent {
-  const meta =
-    category in SERVICE_CATEGORY_META ? SERVICE_CATEGORY_META[category as ServiceCategory] : FALLBACK_CATEGORY_META;
-  const extra = CATEGORY_CONTENT[category];
-  const label = meta === FALLBACK_CATEGORY_META ? titleCase(category) : meta.label;
-  return {
-    label,
-    color: meta.color,
-    blurb: extra?.blurb ?? "",
-    photo: extra?.photo ?? PHOTOS.technician,
-  };
+/** Services under their group, in the order the website shows them. */
+export function groupServices(services: PublicService[]): ServiceGroup[] {
+  const rank = (c: string) => (ORDER.includes(c) ? ORDER.indexOf(c) : ORDER.length);
+  return [...new Set(services.map((s) => s.category))]
+    .sort((a, b) => rank(a) - rank(b))
+    .map((category) => {
+      const meta = category in SERVICE_CATEGORY_META ? SERVICE_CATEGORY_META[category as ServiceCategory] : FALLBACK_CATEGORY_META;
+      const extra = CATEGORY_CONTENT[category];
+      return {
+        category,
+        label: meta.label,
+        color: meta.color,
+        blurb: extra?.blurb ?? "",
+        photo: extra?.photo ?? PHOTOS.technician,
+        services: services.filter((s) => s.category === category),
+      };
+    });
 }
 
-function titleCase(value: string): string {
-  return value
-    .toLowerCase()
-    .split("_")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
+type Rules = PublicBookingRules | undefined;
+
+const untilHours = (hours: number) => (hours === 1 ? "1 hour" : `${hours} hours`);
+
+/**
+ * The words below follow the salon's own rules, so the website never promises
+ * something Settings has changed. While the rules aren't known, anything about
+ * paying or cancelling is left out.
+ */
+export function bookingSteps(rules: Rules) {
+  const pick = [
+    { title: "Pick what you want", text: "Choose services, then a technician. “Anyone available” gives you the most times." },
+    { title: "Pick a time", text: "You only see times that are truly free. Once you book, nobody else can take yours." },
+  ];
+  if (!rules) return pick;
+  if (!rules.depositsEnabled) {
+    return [
+      ...pick,
+      { title: "We approve it", text: "You get your reference straight away. The salon then checks and approves your booking." },
+      { title: "Pay your way", text: "Pay with M-Pesa after it's approved, or at the salon. We text you a reminder the day before." },
+    ];
+  }
+  return [
+    ...pick,
+    { title: "Pay the deposit", text: `Approve the M-Pesa prompt within ${rules.holdMinutes} minutes. The balance is paid at the salon.` },
+    { title: "We approve it", text: "You get your reference straight away, and an SMS reminder the day before." },
+  ];
 }
 
-export interface FaqGroup {
-  id: string;
-  title: string;
-  color: string;
-  items: Array<{ q: string; a: string }>;
+export function bookingRules(rules: Rules) {
+  const late = { label: "Running late", text: "Call us. We wait 15 minutes" };
+  if (!rules) return [late];
+  if (!rules.depositsEnabled) {
+    return [
+      { label: "Paying", text: "M-Pesa after approval, or at the salon" },
+      { label: "Change or cancel", text: "On My booking, any time before it starts" },
+      late,
+      { label: "If we cancel", text: "Full refund of anything you paid" },
+    ];
+  }
+  return [
+    { label: "Deposit", text: `${rules.depositPercent}% of the price, taken off your bill` },
+    { label: "Change or cancel free", text: `Up to ${untilHours(rules.freeCancelHours)} before` },
+    { label: "Late or missed", text: "The salon keeps the deposit" },
+    late,
+    { label: "If we cancel", text: "Full refund" },
+  ];
 }
 
-export const FAQ_GROUPS: FaqGroup[] = [
-  {
-    id: "booking",
-    title: "Booking",
-    color: "var(--color-swatch-manicure)",
-    items: [
-      {
-        q: "How do I book?",
-        a: "Tap Book now, choose your services, then a day and time. Add your name and phone number and send the request. It takes about three minutes and there is no app to download.",
-      },
-      {
-        q: "Is my booking confirmed straight away?",
-        a: "Your request reserves the time while the studio checks it. You'll get a WhatsApp message as soon as it's approved — usually within a few hours during opening times.",
-      },
-      {
-        q: "Can I book more than one service?",
-        a: "Yes. Select as many as you like on the first step. We add up the time each one needs and only show start times long enough for all of them.",
-      },
-      {
-        q: "Do you take walk-ins?",
-        a: "If a technician is free when you arrive, yes. Booking ahead is the only way to guarantee your time, especially on Saturdays.",
-      },
-    ],
-  },
-  {
-    id: "pay",
-    title: "Paying with M-Pesa",
-    color: "var(--color-swatch-enhancements)",
-    items: [
-      {
-        q: "When do I pay?",
-        a: "Once the studio approves your booking you can pay from the My booking page. Enter your booking reference and phone number, tap Pay, and an M-Pesa prompt pops up on your phone. You can also pay at the studio.",
-      },
-      {
-        q: "I didn't get the M-Pesa prompt. What now?",
-        a: "Make sure your phone is unlocked and has signal, then tap Send the prompt again on the My booking page. Your booking is kept while you try again.",
-      },
-      {
-        q: "Do I need a paybill or till number?",
-        a: "No. The prompt comes straight to your phone — you only enter your M-Pesa PIN.",
-      },
-    ],
-  },
-  {
-    id: "changes",
-    title: "Changes & cancellations",
-    color: "var(--color-swatch-pedicure)",
-    items: [
-      {
-        q: "How do I reschedule or cancel?",
-        a: "Message us on WhatsApp with your booking reference and we'll move or cancel it for you. Please give at least [CANCELLATION WINDOW] notice.",
-      },
-      {
-        q: "What if I'm running late?",
-        a: "Message us on WhatsApp as soon as you can. We'll do our best to fit you in, but a late start may shorten your service if the next client is booked.",
-      },
-    ],
-  },
-  {
-    id: "reminders",
-    title: "Confirmations & reminders",
-    color: "var(--color-swatch-removal)",
-    items: [
-      {
-        q: "How will I know my booking is approved?",
-        a: "We send a WhatsApp message when the studio approves it. You can also check any time on the My booking page.",
-      },
-      {
-        q: "Will you remind me?",
-        a: "Yes. We send a WhatsApp reminder 24 hours before your appointment with the service, time and our location.",
-      },
-    ],
-  },
-  {
-    id: "privacy",
-    title: "Your data",
-    color: "var(--color-plum)",
-    items: [
-      {
-        q: "What do you do with my phone number?",
-        a: "We use it only for your appointment: confirmations, reminders and the M-Pesa prompt. We handle your details in line with the Kenya Data Protection Act and never sell them.",
-      },
-      {
-        q: "Can I ask you to delete my details?",
-        a: "Yes. Send us a WhatsApp message asking for your data to be deleted and we will remove it.",
-      },
-    ],
-  },
-];
+export function questions(rules: Rules) {
+  const prompt = "Check that your phone is unlocked and has signal, wait a minute, then tap";
+  const till = { q: "Do I need a till number?", a: "No. The prompt comes to your phone and you only enter your M-Pesa PIN." };
+  const deposits = rules?.depositsEnabled;
+  return [
+    {
+      title: "Booking",
+      items: [
+        {
+          q: "Is my booking confirmed straight away?",
+          a: deposits
+            ? "Your time is kept as soon as the deposit is paid. The salon then checks and approves it."
+            : "Your time is kept as soon as you book. The salon then checks and approves it.",
+        },
+        { q: "Can I book more than one service?", a: "Yes, up to five. We add up the time and only show start times long enough for all of them." },
+        { q: "Do you take walk-ins?", a: "Yes, if a technician is free. Booking is the only way to be sure of a time." },
+      ].slice(rules ? 0 : 1),
+    },
+    ...(!rules
+      ? []
+      : deposits
+        ? [{
+            title: "Deposit and M-Pesa",
+            items: [
+              { q: "Why do you ask for a deposit?", a: `It keeps the time only for you. It is ${rules.depositPercent}% of the price and comes off your bill.` },
+              { q: "I didn't get the M-Pesa prompt", a: `${prompt} Try again. Your time is kept for ${rules.holdMinutes} minutes.` },
+              { q: `What if I pay after the ${rules.holdMinutes} minutes?`, a: "We'll have your money on record. If your time is still free, you keep it. If not, the salon contacts you to pick a new time or refund you." },
+              till,
+            ],
+          }]
+        : [{
+            title: "Paying with M-Pesa",
+            items: [
+              { q: "When do I pay?", a: "Once the salon approves your booking, open My booking and tap Pay. You can also pay at the salon." },
+              { q: "I didn't get the M-Pesa prompt", a: `${prompt} Pay again. Your booking stays as it is.` },
+              till,
+            ],
+          }]),
+    {
+      title: "Changes",
+      items: [
+        {
+          q: "How do I reschedule or cancel?",
+          a: `Open My booking, or tap the link in your SMS.${deposits ? ` It's free up to ${untilHours(rules.freeCancelHours)} before. After that, call the salon to reschedule. If you cancel late, the salon keeps the deposit.` : ""}`,
+        },
+        { q: "What if I'm late?", a: "Call us. We wait 15 minutes. After that we may not have time for your full service." },
+      ],
+    },
+    {
+      title: "Your details",
+      items: [
+        { q: "What do you do with my phone number?", a: "We use it for this booking: SMS updates and reminders, calls about changes and the M-Pesa prompt. We never sell it." },
+        { q: "Can you delete my details?", a: "Yes. Call the salon and ask. We keep only the payment records the law asks for." },
+      ],
+    },
+  ];
+}
