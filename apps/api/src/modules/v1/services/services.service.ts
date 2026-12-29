@@ -66,9 +66,12 @@ export const servicesService = {
     return service;
   },
 
+  /** Every active technician can do a new service until the owner says otherwise. */
   async create(data: CreateServiceInput) {
+    const technicians = await prisma.technician.findMany({ where: { isActive: true }, select: { id: true } });
     return prisma.nailService.create({
       data: {
+        technicianSkills: { create: technicians.map((t) => ({ technicianId: t.id })) },
         name: data.name,
         description: data.description ?? null,
         category: data.category,
@@ -99,7 +102,8 @@ export const servicesService = {
           },
         },
         appointmentAt: { gte: new Date() },
-        status: { in: ["PENDING", "APPROVED"] },
+        deletedAt: null,
+        status: { in: ["PENDING", "APPROVED", "RESCHEDULED"] },
       },
     });
 
