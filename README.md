@@ -1,70 +1,123 @@
-# Nailbook — Nail Salon Website Booking & WhatsApp Notifications
+# Nailbook — Nail Salon Booking and Management
 
-## Product Vision
+## Nailbook in one minute
 
-Nailbook is a booking management platform purpose-built for a Kenyan nail salon. Customers book appointments on the salon website, pay via M-Pesa, and receive confirmations and reminders through WhatsApp. Salon owners and staff manage the business through a Progressive Web App (PWA). Payments run on M-Pesa Daraja API v3.
+Nailbook runs a nail salon in Kenya. It has two faces, served by one web app:
 
-The system is designed to eliminate missed appointments, reduce manual scheduling effort, improve the client payment experience, and give the salon owner full visibility into revenue and capacity — all without requiring customers to download an app or learn a new interface.
+| Who | What they use | What they do |
+|---|---|---|
+| **Clients** | The public website | Pick services, a technician and a time, then pay a deposit by M-Pesa |
+| **Owner and technicians** | An installable web app (PWA) | See the day's schedule, approve bookings, take payment, manage the salon |
+
+Clients get confirmations, changes and reminders by SMS, plus email if they give an address. Staff get push notifications.
+
+**The promise the whole system is built on: a technician is never booked twice for the same time.**
 
 ---
 
-## Business Objectives
+## Reading Order
 
-| Objective | Target |
+New to the project? Read these in order.
+
+| Step | Read | You will learn |
+|---|---|---|
+| 1 | This page | The words, the rules and how to run it |
+| 2 | [PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md) | Who we build for, what we build and in what order |
+| 3 | [UI_UX_SPECIFICATION.md](docs/UI_UX_SPECIFICATION.md) | How the website and app look and behave |
+| 4 | [DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) | What we store, and how double booking is prevented |
+| 5 | [RESEARCH.md](docs/RESEARCH.md) | The evidence behind the decisions. Read it when you need to know why |
+| 6 | [PROPOSALS.md](docs/PROPOSALS.md) | Ideas waiting for a decision, and the interview questions. Approved ideas move to the product requirements |
+
+Steps 2 to 4 hold decisions, not code. The research is background: the decisions win if they differ.
+
+---
+
+## Words we use
+
+| Word | Meaning |
 |---|---|
-| Reduce no-shows | ≥ 40% reduction within 90 days |
-| Increase booking completion rate | ≥ 85% of website booking starts |
-| Eliminate manual scheduling | 100% of bookings through the platform |
-| Payment collection at booking | ≥ 90% M-Pesa payment rate |
-| Reminder delivery rate | ≥ 98% |
+| **Client** | A person who gets their nails done. The code says "customer" |
+| **Technician** | A salon employee who does nails. Some older code says "stylist" |
+| **Service** | Something a client can book, with a price and a duration |
+| **Add-on** | An extra attached to a service, such as nail art. It adds price and time |
+| **Booking** | One client's visit. It can include several services |
+| **Calendar entry** | A block of one technician's time: a booking, a walk-in, a break or time off |
+| **Buffer** | Short clean-up time after a service, also blocked in the calendar |
+| **Hold** | A slot kept for a client while they pay the deposit |
+| **Reschedule** | Change a booking to another day or time. We say this, not "move", because it is clearer to clients and staff. Giving a visit to another technician is "change technician" |
+| **Walk-in** | A client who arrives without a booking |
+| **Sale** | One bill. It can have several payments |
+| **STK Push** | The M-Pesa prompt that appears on the client's phone |
+| **Daraja** | Safaricom's M-Pesa API |
+| **eTIMS** | The Kenya Revenue Authority's electronic invoice system |
+| **PWA** | A web app that can be installed from the browser, with no app store |
 
 ---
 
-## Core Features
+## Rules that must never break
 
-### Customer-Facing (Website)
-- Mobile-friendly booking flow (service and add-ons → technician preference → date → time → customer details → confirm)
-- Clear price and appointment summary before submission
-- M-Pesa STK Push deposit at booking confirmation
-- Booking reference and status shown after submission
-- Rescheduling, cancellation, and appointment lookup from a secure booking link
-- WhatsApp confirmations, status updates, and automated reminders (24h and 1h before)
-- WhatsApp support for questions and help with booking
-
-### Salon Owner / Staff (PWA)
-- Installable on any device — iOS, Android, or desktop — no App Store required
-- Dashboard: today's appointments, revenue, pending approvals
-- Real-time updates via SSE (new bookings appear without refresh)
-- Web Push notifications for new bookings (when PWA is installed)
-- Approve, reschedule, or cancel bookings
-- Manage services and pricing
-- Configure business hours and slot availability
-- View customer profiles and booking history
-- Payment history and reconciliation
-- Team management (staff accounts)
-- WhatsApp and M-Pesa settings
-- Offline support: today's schedule readable from service worker cache
+1. **The database decides whether a slot is free.** Screens and checks help, but only the database has the final say.
+2. **No bookings are created offline.**
+3. **A payment is never thrown away.** If it can't be matched, a person reviews it.
+4. **Money already recorded is never edited.** Corrections are new entries.
+5. **Times are stored in UTC and shown in Nairobi time.** This includes opening hours.
+6. **Every change to a booking or payment records who did it and when.**
+7. **Client data is private.** Phone numbers and health notes never go into logs.
 
 ---
 
-## System Architecture Summary
+## What exists today
 
-```
-Customer website and staff PWA (React / Vite)
-                    │
-                    ▼
-          Backend API (REST + SSE)
-            │       │       │
-            ▼       ▼       ▼
-      PostgreSQL   Redis   M-Pesa Daraja API
-                    │
-                 BullMQ
-                    │
-       WhatsApp / Email notifications
-       WhatsApp support + AI fallback
-```
+Release 1, safe bookings. Last checked by running it on 26 December 2026.
 
-Full diagrams in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+| Area | State |
+|---|---|
+| Website booking, with a choice of technician | Built |
+| Clients can find, reschedule, cancel and pay for their booking | Built |
+| Technicians, their services, hours and time off | Built |
+| Calendar, with two technicians working at once | Built |
+| Database protection against double booking | Built |
+| Staff app: today, bookings, clients, payments, settings, notifications | Built |
+| M-Pesa prompt for the full price, or a deposit first | Built. Deposits are switched off until the owner turns them on. Tested against a stand-in, not yet with Safaricom |
+| SMS to clients, with email copies | Built. They need provider accounts before anything is sent |
+| Booking rules, changes to one day, time-off requests, sick-day cover, running-late SMS, refunds due | Built |
+| Walk-ins, checkout, stock, commission, reports, eTIMS | **Not built** |
+
+The [page guide](docs/UI_UX_SPECIFICATION.md#10-page-guide) lists every page, who can open it, and whether it is built.
+
+---
+
+## Your first day
+
+- [ ] Read the documents above in order
+- [ ] Run the project using the quick start below
+- [ ] Book an appointment on the website as a client
+- [ ] Log in to the staff app, approve the booking and reschedule it
+- [ ] Install the staff app on your phone
+- [ ] Find the matching folder for each part listed under System Overview
+
+---
+
+## Goals and Features
+
+Targets, features and the release each one belongs to are in [PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md).
+
+---
+
+## System Overview
+
+| Part | Job | Folder |
+|---|---|---|
+| **Web app** | The client website and the staff PWA | `apps/web` |
+| **API** | Receives every request, applies the rules, saves data | `apps/api` |
+| **Worker** | Slow or scheduled work: payments and messages | `apps/worker` |
+| **Core library** | Booking rules and the database schema | `apps/packages/core` |
+| **PostgreSQL** | The permanent record, and the judge of whether a slot is free | — |
+| **Redis** | Job queue, sessions and rate limits | — |
+
+- Browsers talk only to the API.
+- Calls to M-Pesa, SMS and email always go through the queue, so a slow outside service never blocks a booking.
+- If the database is down, bookings are refused. A refused booking is better than a double one.
 
 ---
 
@@ -73,7 +126,7 @@ Full diagrams in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ### Backend
 | Layer | Technology | Reason |
 |---|---|---|
-| Runtime | Node.js 20 LTS | Async I/O, large ecosystem |
+| Runtime | Node.js 22 LTS | Async I/O, large ecosystem |
 | Framework | Express.js | Lightweight, well-understood |
 | Language | TypeScript | Type safety, better DX |
 | ORM | Prisma | Type-safe DB access, migrations |
@@ -82,7 +135,6 @@ Full diagrams in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | Queue | BullMQ | Reliable job processing on Redis |
 | Auth | JWT + refresh tokens | Stateless, works across devices |
 | Logging | Pino + pino-http | Structured JSON logs |
-| AI Fallback | Gemini 2.0 Flash | Free tier, WhatsApp FAQ handler |
 
 ### Frontend (PWA)
 | Layer | Technology | Reason |
@@ -98,10 +150,9 @@ Full diagrams in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ### External Services
 | Service | Provider |
 |---|---|
-| WhatsApp | Meta WhatsApp Cloud API |
-| Payments | Safaricom M-Pesa Daraja API v3 |
+| Payments | Safaricom M-Pesa Daraja API |
+| SMS | Licensed Kenyan provider, to be chosen. Africa's Talking is the first candidate |
 | Email | Resend |
-| AI Fallback | Google Gemini API (free tier) |
 
 ### Infrastructure
 | Component | Technology |
@@ -138,14 +189,14 @@ wanny-s-nails/
 │   │           ├── booking/        # application/, domain/, infrastructure/, ports/
 │   │           ├── notification/   # NotificationService + templates/
 │   │           ├── services/       # recommendation, slots
-│   │           ├── lib/            # queues/, whatsapp/, workers/ (base + DLQ)
+│   │           ├── lib/            # queues/, workers/ (base + DLQ)
 │   │           ├── generated/      # Generated Prisma client
 │   │           └── utils/  types/
 │   ├── web/                        # React PWA
 │   │   ├── src/
 │   │   │   ├── pages/              # dashboard, bookings, customers, payments,
 │   │   │   │                       # settings, notifications, Login
-│   │   │   ├── components/         # layout/, ui/, NotificationBell, OfflineFallback, PushOptIn
+│   │   │   ├── components/         # layout/, ui/, NotificationBell, PushOptIn
 │   │   │   ├── hooks/  lib/sse/  store/  types/
 │   │   ├── tests/                  # e2e/, integration/, unit/
 │   │   └── public/                 # icons/, images/, offline.html
@@ -153,9 +204,8 @@ wanny-s-nails/
 │       └── src/
 │           ├── index.ts            # entry point + single graceful shutdown
 │           ├── lib/                # shared config, logger, redis, prisma, queues
-│           ├── conversation/       # WhatsApp FSM workflow engine + states/ + AI fallback
 │           ├── payment/            # STK push / callback / payment verification
-│           └── notification/       # email, whatsapp, push senders
+│           └── notification/       # email and push senders
 ├── docs/                           # All specification + reference docs
 ├── assets/                         # Shared assets
 ├── .github/workflows/              # CI/CD + Playwright pipelines
@@ -168,28 +218,12 @@ wanny-s-nails/
 
 ---
 
-## Documentation Index
+## How to keep these documents useful
 
-| File | Description |
-|---|---|
-| [PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md) | Full PRD — personas, user stories, functional and non-functional requirements |
-| [TECHNICAL_SPECIFICATION.md](docs/TECHNICAL_SPECIFICATION.md) | Architecture, component design, integration patterns |
-| [UI_UX_SPECIFICATION.md](docs/UI_UX_SPECIFICATION.md) | PWA design system, screen specs, user flows, responsive layout |
-| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | C4 diagrams and sequence diagrams (Mermaid) |
-| [DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) | ERD, table definitions, Prisma schema |
-| [API_SPECIFICATION.md](docs/API_SPECIFICATION.md) | OpenAPI-style endpoint documentation |
-| [BOOKING_WORKFLOW.md](docs/BOOKING_WORKFLOW.md) | Booking lifecycle, availability engine |
-| [PAYMENT_WORKFLOW.md](docs/PAYMENT_WORKFLOW.md) | M-Pesa STK Push flow, callbacks, reconciliation |
-| [NOTIFICATION.md](docs/NOTIFICATION.md) | Notification delivery (WhatsApp, email, push) |
-| [WHATSAPP_AUTOMATION.md](docs/WHATSAPP_AUTOMATION.md) | FSM + AI hybrid engine, state machine, Gemini integration |
-| [SECURITY.md](docs/SECURITY.md) | Auth, authorization, encryption, KDPA compliance |
-| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Docker, CI/CD, environments, monitoring |
-| [LOGGING.md](docs/LOGGING.md) | Structured logging conventions and configuration |
-| [TESTING.md](docs/TESTING.md) | Test strategy, fixtures, and test writing guidance |
-| [PROGRESSIVE_WEB_APPS.md](docs/PROGRESSIVE_WEB_APPS.md) | PWA setup, service worker, offline behaviour |
-| [RESEARCH.md](docs/RESEARCH.md) | Research notes and decisions |
-| [DECISIONS.md](docs/DECISIONS.md) | Architecture Decision Records (ADRs) |
-| [AGENTS.md](.agents/AGENTS.md) | Agent instructions and development rules |
+- The product, design and database documents hold **decisions, not code**. Exact fields, types and values live in the code.
+- Write what was decided and why, in plain words.
+- Change the document in the same pull request as the decision.
+- Mark each item as **Decided**, or as **Default** when the owner still has to confirm it.
 
 ---
 
@@ -207,36 +241,46 @@ wanny-s-nails/
 ## Local Development Quick Start
 
 ```bash
-# Prerequisites: Node.js 20, Docker Desktop, pnpm
+# Prerequisites: Node.js 22.21.1 (see .nvmrc), Docker Desktop, pnpm
 
-git clone https://github.com/eva003n/wanny-s-nails.git
-cd wanny-s-nails
+git clone https://github.com/eva003n/Nailbook.git
+cd Nailbook
+pnpm install
 
-# API environment
+# Environment files
 cp apps/api/.env.example apps/api/.env
-# Fill in: DATABASE_URL, REDIS_URL, JWT_SECRET,
-#          WHATSAPP_*, DARAJA_*, RESEND_API_KEY, GEMINI_API_KEY
+cp apps/worker/.env.example apps/worker/.env
+# Fill in both. Also create apps/packages/core/.env, which the migration and
+# seed commands read. It needs NODE_ENV=development, DATABASE_URL, and the same
+# PASSWORD_PEPPER as the API.
 
 # Start PostgreSQL and Redis
-docker-compose up -d
+docker compose -f docker-compose.dev.yml up -d postgres redis
 
-# Install and migrate
-cd apps/api
-pnpm install
-pnpm prisma migrate dev
-pnpm dev                    # API on http://localhost:8000
+# Prepare the database and build the shared library
+pnpm --filter ./apps/packages/core prisma:generate
+pnpm --filter ./apps/packages/core db:migrate
+pnpm --filter ./apps/packages/core db:seed
+pnpm --filter ./apps/packages/core build
 
-# In a second terminal — start the PWA
-cd apps/web
-pnpm install
-pnpm dev                    # PWA on http://localhost:5173
+# Run each in its own terminal
+pnpm dev:api                        # API on http://localhost:8000
+pnpm dev:web                        # Website and staff PWA on http://localhost:5173
+pnpm --filter ./apps/worker dev     # Background worker
 ```
 
-For WhatsApp and M-Pesa local testing, use ngrok to expose the webhook endpoint:
+### Logins
+
+- **On your computer**, the seed creates sample logins, listed in `apps/packages/core/prisma/seed.ts`. It does this only when `NODE_ENV` is `development` and the database is local.
+- **Anywhere else**, no sample logins are created. For a new salon, set `OWNER_EMAIL`, `WEB_URL` and, if you like, `OWNER_NAME`, then run the seed. It prints a one-time link, which works for 48 hours. Send it to the owner, who chooses a password that nobody else sees. If it expires, run the seed again for a new one.
+- **Everyone else** gets a login from the owner, in Settings > Logins.
+- **If the owner forgets their password**, run `pnpm --filter ./apps/packages/core db:owner-link` on the server and send them the new link. Set `OWNER_EMAIL` if there is more than one owner.
+- **The link is printed in the log**, so send it soon. It stops working once used.
+
+For M-Pesa local testing, use ngrok to expose the webhook endpoint:
 
 ```bash
 ngrok http 8000
 # Copy the https URL
-# Set WHATSAPP_CALLBACK_URL and DARAJA_CALLBACK_URL in apps/api/.env
-# Register the ngrok URL in Meta Developer Console
+# Set DARAJA_CALLBACK_URL in apps/api/.env and apps/worker/.env
 ```
