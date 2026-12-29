@@ -3,9 +3,10 @@ import jwt from "jsonwebtoken";
 import { prisma } from "../../../shared/lib/index.js";
 import { redis } from "../../../shared/lib/index.js";
 import { _config } from "../../../shared/lib/index.js";
-import { UnauthorizedError, AccountLockedError } from "../../../shared/types/errors.js";
+import { UnauthorizedError, AccountLockedError, AppError } from "../../../shared/types/errors.js";
 import type { JwtPayload } from "../../../shared/middleware/auth.middleware.js";
-import { getPrehash } from "@nailbook/core";
+import { getPrehash, hashLoginToken } from "@nailbook/core";
+import { endSessions } from "../../../shared/lib/sessions.js";
 
 interface LoginInput {
   email: string;
@@ -31,6 +32,13 @@ function signRefreshToken(userId: string): string {
   return jwt.sign({ userId }, _config.JWT_SECRET, { expiresIn: REFRESH_TOKEN_EXPIRES });
 }
 
+const usableLink = (token: string) => ({
+  loginLinkHash: hashLoginToken(token), loginLinkExpiresAt: { gt: new Date() }, isActive: true, deletedAt: null,
+});
+
+/** The same answer for used, expired and made-up links. */
+const linkExpired = () => new AppError("LINK_EXPIRED", 410, "This link has expired or was already used. Ask for a new one");
+
 export const authService = {
   async login(input: LoginInput) {
     // --- Check account lockout ---
@@ -48,14 +56,9 @@ export const authService = {
       throw new UnauthorizedError("Invalid email or password");
     }
 
-    if (!user.isActive) {
-      throw new UnauthorizedError("Account is deactivated");
-    }
-
-    const isPasswordValid = await compare(
-      getPrehash(_config.PASSWORD_PEPPER, input.password),
-      user.passwordHash,
-    );
+    // Nobody has a password until they open their one-time link.
+    const isPasswordValid =
+      user.passwordHash !== null && (await compare(getPrehash(_config.PASSWORD_PEPPER, input.password), user.passwordHash));
     if (!isPasswordValid) {
       // Increment failed attempts
       const failedKey = FAILED_ATTEMPTS_KEY_PREFIX + input.email;
@@ -71,6 +74,9 @@ export const authService = {
 
       throw new UnauthorizedError("Invalid email or password");
     }
+
+    // Only someone who knows the password learns that the login is off.
+    if (!user.isActive) throw new UnauthorizedError("This login is turned off. Ask the salon owner");
 
     // Successful login — clear failed attempts counter
     const failedKey = FAILED_ATTEMPTS_KEY_PREFIX + input.email;
@@ -129,10 +135,8 @@ export const authService = {
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new UnauthorizedError("User not found");
 
-    const isCurrentValid = await compare(
-      getPrehash(_config.PASSWORD_PEPPER, currentPassword),
-      user.passwordHash,
-    );
+    const isCurrentValid =
+      user.passwordHash !== null && (await compare(getPrehash(_config.PASSWORD_PEPPER, currentPassword), user.passwordHash));
     if (!isCurrentValid) {
       throw new UnauthorizedError("Current password is incorrect");
     }
@@ -140,22 +144,40 @@ export const authService = {
     const passwordHash = await this.hashPassword(newPassword);
     await prisma.user.update({
       where: { id: userId },
-      data: { passwordHash },
+      // A link that was still waiting could undo this change.
+      data: { passwordHash, loginLinkHash: null, loginLinkExpiresAt: null },
     });
+    const changedAt = Date.now();
+    await endSessions(userId, changedAt);
+    return changedAt;
   },
 
-  async createOwner(name: string, email: string, password: string) {
+  /** Whose link this is, so the page can show them their login. */
+  async checkLoginLink(token: string) {
+    const user = await prisma.user.findFirst({ where: usableLink(token), select: { name: true, email: true } });
+    if (!user) throw linkExpired();
+    return user;
+  },
+
+  /** Uses the link up. Two people opening it at once can't both win. */
+  async setPassword(token: string, password: string) {
+    const user = await prisma.user.findFirst({ where: usableLink(token), select: { id: true, email: true, role: true } });
+    if (!user) throw linkExpired();
     const passwordHash = await this.hashPassword(password);
-
-    return prisma.user.create({
-      data: {
-        name,
-        email,
-        passwordHash,
-        role: "OWNER",
-      },
+    await prisma.$transaction(async (tx) => {
+      const { count } = await tx.user.updateMany({
+        where: { id: user.id, ...usableLink(token) },
+        data: { passwordHash, loginLinkHash: null, loginLinkExpiresAt: null },
+      });
+      if (count === 0) throw linkExpired();
+      await tx.auditLog.create({
+        data: { entityType: "User", entityId: user.id, action: "login.password_set", actorType: user.role === "OWNER" ? "OWNER" : "STAFF", actorId: user.id },
+      });
     });
+    await endSessions(user.id);
+    await redis.del(LOCKOUT_KEY_PREFIX + user.email, FAILED_ATTEMPTS_KEY_PREFIX + user.email);
   },
+
   async me(user: { id: string }) {
     return await prisma.user.findUnique({
       where: { id: user.id },

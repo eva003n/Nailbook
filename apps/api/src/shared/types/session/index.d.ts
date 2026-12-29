@@ -3,8 +3,7 @@ import "express-session"
 declare module "express-session" {
     interface SessionData {
       userId: string;
-      role: "OWNER" | "STAFF";
+      role: "OWNER" | "STAFF" | "RECEPTIONIST";
       authenticatedAt: number;
-      isSseConnected: boolean
     }
 }

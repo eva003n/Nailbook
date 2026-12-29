@@ -10,11 +10,13 @@ const ipKey = (scope: string) => (req: Request): string =>
   `${scope}:${ipKeyGenerator(req.ip ?? "unknown")}`;
 
 /**
- * Global rate limiter: 300 requests per 15 minutes per IP.
+ * Global rate limiter: 2000 requests per 15 minutes per IP.
+ * All staff on the salon's Wi-Fi share one IP, and a page makes several requests.
+ * Login, public, booking and payment requests have stricter limits below.
  */
 export const globalRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 300,
+  max: 2000,
   standardHeaders: true,
   legacyHeaders: true,
   store: rateLimitStore("global"),
@@ -50,6 +52,26 @@ export const loginRateLimit = rateLimit({
 });
 
 /**
+ * One-time password links: 20 tries per 15 minutes per IP.
+ */
+export const loginLinkRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: true,
+  store: rateLimitStore("login-link"),
+  keyGenerator: ipKey("login-link"),
+  message: {
+    error: {
+      code: "RATE_LIMITED",
+      message: "Too many tries. Please wait a few minutes.",
+      details: { retryAfterSeconds: 60 },
+    },
+  },
+  logger: rateLimitLogger,
+});
+
+/**
  * Refresh rate limiter: 20 requests per 15 minutes.
  */
 export const refreshRateLimit = rateLimit({
@@ -63,6 +85,27 @@ export const refreshRateLimit = rateLimit({
     error: {
       code: "RATE_LIMITED",
       message: "Too many requests. Please wait before retrying.",
+      details: { retryAfterSeconds: 60 },
+    },
+  },
+  logger: rateLimitLogger,
+});
+
+/**
+ * Finding a client by phone number: 30 per 15 minutes per person, so nobody
+ * can work out who the clients are by trying numbers.
+ */
+export const clientLookupRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: true,
+  store: rateLimitStore("client-lookup"),
+  keyGenerator: (req: Request): string => `client-lookup:${req.user.userId}`,
+  message: {
+    error: {
+      code: "RATE_LIMITED",
+      message: "Too many searches. Please wait a few minutes.",
       details: { retryAfterSeconds: 60 },
     },
   },
@@ -96,12 +139,14 @@ export const stkPushRateLimit = rateLimit({
 });
 
 /**
- * Public website rate limiter: 60 requests per 15 minutes per IP
+ * Public website rate limiter: 300 requests per 15 minutes per IP
  * (services, availability and booking-status lookups).
  */
 export const publicRateLimit = rateLimit({
+  // Generous, because many phones share one address on Kenyan mobile networks,
+  // and one booking needs several availability checks.
   windowMs: 15 * 60 * 1000,
-  max: 60,
+  max: 300,
   standardHeaders: true,
   legacyHeaders: true,
   store: rateLimitStore("public"),
@@ -117,11 +162,11 @@ export const publicRateLimit = rateLimit({
 });
 
 /**
- * Public booking creation: 5 bookings per hour per IP, to stop slot squatting.
+ * Public booking creation: 10 bookings per hour per IP, to stop slot squatting.
  */
 export const publicBookingRateLimit = rateLimit({
   windowMs: 60 * 60 * 1000,
-  max: 5,
+  max: 10,
   standardHeaders: true,
   legacyHeaders: true,
   store: rateLimitStore("public-booking"),
@@ -129,7 +174,7 @@ export const publicBookingRateLimit = rateLimit({
   message: {
     error: {
       code: "RATE_LIMITED",
-      message: "Too many booking attempts. Please try again later or message us on WhatsApp.",
+      message: "Too many booking attempts. Please try again later or call the salon.",
       details: { retryAfterSeconds: 3600 },
     },
   },
@@ -137,7 +182,7 @@ export const publicBookingRateLimit = rateLimit({
 });
 
 /**
- * WhatsApp webhook rate limiter: 500 requests per minute.
+ * M-Pesa webhook rate limiter: 500 requests per minute.
  */
 export const webhookRateLimit = rateLimit({
   windowMs: 60 * 1000,

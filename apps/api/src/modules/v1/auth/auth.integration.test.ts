@@ -16,7 +16,7 @@ describe("auth routes — integration", () => {
   const app = createTestApp();
 
   describe("POST /api/v1/auth/login", () => {
-    it("logs in with valid credentials and returns 200 with tokens + cookies", async () => {
+    it("logs in with valid credentials and returns 200 with a session cookie", async () => {
       await createUser();
 
       const res = await request(app)
@@ -24,15 +24,10 @@ describe("auth routes — integration", () => {
         .send({ email: "owner@test.com", password: TEST_PASSWORD });
 
       expect(res.status).toBe(200);
-      expect(res.body.data.accessToken).toBeTruthy();
       expect(res.body.data.user.email).toBe("owner@test.com");
-      // signed httpOnly cookies set
-      expect(res.headers["set-cookie"]?.some((c) => c.startsWith("accessToken="))).toBe(
-        true,
-      );
-      expect(res.headers["set-cookie"]?.some((c) => c.startsWith("refreshToken="))).toBe(
-        true,
-      );
+      const cookie = String(res.headers["set-cookie"]);
+      expect(cookie).toContain("user_session=");
+      expect(cookie).toContain("HttpOnly");
     });
 
     it("rejects a wrong password with 401", async () => {
@@ -92,42 +87,6 @@ describe("auth routes — integration", () => {
     });
   });
 
-  describe("POST /api/v1/auth/refresh", () => {
-    it("refreshes with a valid refresh cookie and returns a new access token", async () => {
-      await createUser();
-
-      const login = await request(app)
-        .post("/api/v1/auth/login")
-        .send({ email: "owner@test.com", password: TEST_PASSWORD });
-
-      const refreshCookie = login.headers["set-cookie"]?.find((c) =>
-        c.startsWith("refreshToken="),
-      );
-      const cookie = refreshCookie?.split(";")[0];
-
-      const res = await request(app)
-        .post("/api/v1/auth/refresh")
-        .set("Cookie", cookie!);
-
-      expect(res.status).toBe(200);
-      expect(res.body.data.accessToken).toBeTruthy();
-    });
-
-    it("returns 401 when the refresh cookie is missing", async () => {
-      const res = await request(app).post("/api/v1/auth/refresh");
-      expect(res.status).toBe(401);
-      expect(res.body.error.code).toBe("UNAUTHORIZED");
-    });
-
-    it("returns 401 for a bogus refresh token", async () => {
-      const res = await request(app)
-        .post("/api/v1/auth/refresh")
-        .set("Cookie", "refreshToken=not.a.real.token");
-      expect(res.status).toBe(401);
-      expect(res.body.error.code).toBe("UNAUTHORIZED");
-    });
-  });
-
   describe("GET /api/v1/auth/me", () => {
     it("returns the authenticated user with 200", async () => {
       await createUser();
@@ -174,7 +133,7 @@ describe("auth routes — integration", () => {
         .set(authHeader("OWNER"))
         .send({
           currentPassword: TEST_PASSWORD,
-          newPassword: "NewPass123!",
+          newPassword: "NewPass12345!",
         });
 
       expect(res.status).toBe(204);
@@ -188,7 +147,7 @@ describe("auth routes — integration", () => {
         .set(authHeader("OWNER"))
         .send({
           currentPassword: "WrongCurrent!",
-          newPassword: "NewPass123!",
+          newPassword: "NewPass12345!",
         });
 
       expect(res.status).toBe(401);
@@ -215,7 +174,7 @@ describe("auth routes — integration", () => {
         .post("/api/v1/auth/change-password")
         .send({
           currentPassword: TEST_PASSWORD,
-          newPassword: "NewPass123!",
+          newPassword: "NewPass12345!",
         });
       expect(res.status).toBe(401);
     });

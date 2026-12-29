@@ -8,7 +8,7 @@ import { z } from "zod";
 
 // Shared (btw frontend and backend)
 export const loginSchema = z.object({
-  email: z.string().email().max(255),
+  email: z.string().trim().toLowerCase().email().max(255),
   password: z.string().min(8).max(72),
 });
 
@@ -17,6 +17,8 @@ export type LoginAuth = z.infer<typeof loginSchema>;
 
 export const login = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
   const input = req.validated!.body as LoginAuth;
+  // Counts from before the password check, so a login turned off meanwhile doesn't get in.
+  const startedAt = Date.now();
 
   try {
     const result = await authService.login(input);
@@ -26,8 +28,7 @@ export const login = asyncHandler(async (req: Request, res: Response, next: Next
 
       req.session.userId = result.user.id;
       req.session.role = result.user.role;
-      req.session.authenticatedAt = Date.now();
-      req.session.isSseConnected = false;
+      req.session.authenticatedAt = startedAt;
 
 
       req.session.save((err) => {
@@ -58,9 +59,25 @@ export const logout = asyncHandler(async (req: Request, res: Response, next: Nex
   });
 });
 
+const newPassword = z.string().min(12, "Use at least 12 characters").max(72);
+
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(8).max(72),
-  newPassword: z.string().min(8).max(72),
+  newPassword,
+});
+
+export const loginLinkSchema = z.object({ token: z.string().min(20).max(100) });
+export const setPasswordSchema = loginLinkSchema.extend({ password: newPassword });
+
+export const checkLoginLink = asyncHandler(async (req: Request, res: Response) => {
+  const { token } = req.validated!.body as z.infer<typeof loginLinkSchema>;
+  success(res, await authService.checkLoginLink(token));
+});
+
+export const setPassword = asyncHandler(async (req: Request, res: Response) => {
+  const { token, password } = req.validated!.body as z.infer<typeof setPasswordSchema>;
+  await authService.setPassword(token, password);
+  noContent(res);
 });
 
 export const changePassword = asyncHandler(
@@ -69,7 +86,8 @@ export const changePassword = asyncHandler(
     const { currentPassword, newPassword } = req.validated!.body as z.infer<
       typeof changePasswordSchema
     >;
-    await authService.changePassword(userId, currentPassword, newPassword);
+    // Every other device is logged out; this one carries on.
+    req.session.authenticatedAt = await authService.changePassword(userId, currentPassword, newPassword);
     noContent(res);
   },
 );

@@ -67,7 +67,7 @@ describe("auth controllers", () => {
     it("accepts a valid password pair", () => {
       const result = changePasswordSchema.safeParse({
         currentPassword: "OldPass123!",
-        newPassword: "NewPass123!",
+        newPassword: "NewPass12345!",
       });
       expect(result.success).toBe(true);
     });
@@ -75,7 +75,7 @@ describe("auth controllers", () => {
     it("rejects a short current password", () => {
       const result = changePasswordSchema.safeParse({
         currentPassword: "short",
-        newPassword: "NewPass123!",
+        newPassword: "NewPass12345!",
       });
       expect(result.success).toBe(false);
     });
