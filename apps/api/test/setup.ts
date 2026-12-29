@@ -22,10 +22,19 @@ process.on("unhandledRejection", (reason) => {
  * test files (which never touch the DB) don't pay the connection cost.
  */
 export async function resetDb(): Promise<void> {
+  // This empties every table, so refuse anything that isn't clearly a test database.
+  const database = new URL(process.env.DATABASE_URL ?? "postgresql://unset/unset").pathname.slice(1);
+  if (!database.includes("test")) throw new Error(`Refusing to empty "${database}": the test database name must contain "test"`);
+
   const { prisma } = await import("../src/shared/lib/prisma.js");
 
   // Order matters — child tables first, then parents (FK constraints).
   const tables = [
+    "refunds",
+    "accepted_policies",
+    "time_off_requests",
+    "technician_day_changes",
+    "salon_settings",
     "payment_transactions",
     "payments",
     "booking_services",
@@ -33,10 +42,11 @@ export async function resetDb(): Promise<void> {
     "notifications",
     "notification_subscriptions",
     "push_subscriptions",
-    "messages",
-    "conversation_sessions",
-    "conversations",
     "audit_logs",
+    "calendar_entries",
+    "technician_working_hours",
+    "technician_skills",
+    "technicians",
     "bookings",
     "customers",
     "nail_services",
@@ -44,14 +54,9 @@ export async function resetDb(): Promise<void> {
     "business_hours",
   ];
 
-  // Run each TRUNCATE independently — a single Prisma transaction with 16
-  // raw queries exceeds the 5000ms timeout (especially when suites share the
-  // same test DB). Each TRUNCATE ... CASCADE is atomic per table, so there's
-  // no cross-table consistency requirement here.
-  await Promise.all(
-    tables.map((table) =>
-      prisma.$executeRawUnsafe(`TRUNCATE TABLE "${table}" RESTART IDENTITY CASCADE`),
-    ),
+  // One statement, so parallel truncates can't deadlock on shared foreign keys.
+  await prisma.$executeRawUnsafe(
+    `TRUNCATE TABLE ${tables.map((t) => `"${t}"`).join(", ")} RESTART IDENTITY CASCADE`,
   );
 }
 
