@@ -1,17 +1,4 @@
 export { NotificationService } from "./NotificationService.js";
-export type { NotificationJobPayload, ScheduleParams } from "./NotificationService.js";
-export {
-  NOTIFICATION_TRIGGERS,
-  evaluateCondition,
-} from "./triggers.js";
-export type {
-  NotificationContext,
-  NotificationEventType,
-  RecipientConfig,
-} from "./triggers.js";
-export {
-  TEMPLATES,
-  renderTemplate,
-  renderTemplateForChannel,
-} from "./templates/registry.js";
-export type { TemplateConfig, TemplateName } from "./templates/registry.js";
+export type { NotifyOptions } from "./NotificationService.js";
+export { CLIENT_EMAILS, CLIENT_SMS, kes, reassignedAlert, reminderSms, SMS_LENGTH, STAFF_ALERTS } from "./messages.js";
+export type { BookingEvent, MessageContext } from "./messages.js";
