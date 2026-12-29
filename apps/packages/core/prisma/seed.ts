@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {hash} from "bcrypt";
-import {getPrehash } from "../src/utils/index"
+import { getPrehash, LOGIN_LINK_HOURS, loginLinkUrl, newLoginLink } from "../src/utils/index"
 
 
 const __filename = fileURLToPath(import.meta.url);
@@ -16,6 +16,17 @@ if (isDevelopment) {
   const relativeFilePath = "../.env";
   dotenv.config({ path: path.resolve(__dirname, relativeFilePath)});
 }
+
+/**
+ * Sample logins have published passwords, so they need proof that this is a developer's computer:
+ * NODE_ENV must say "development" (not set doesn't count, because production Docker doesn't set it)
+ * and the database must be local. "postgres" is the database in docker-compose.dev.yml.
+ */
+const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]", "postgres"];
+const isDeveloperComputer =
+  process.env.NODE_ENV === "development" &&
+  URL.canParse(process.env.DATABASE_URL ?? "") &&
+  LOCAL_HOSTS.includes(new URL(process.env.DATABASE_URL ?? "").hostname);
 
 const SALT_ROUNDS = 12;
 let dbOptions: Record<string, unknown> = {};
@@ -37,24 +48,14 @@ const prisma = new PrismaClient({ adapter });
 // Seed data
 // ============================================
 
-const users = [
+/** Only for a developer's computer. See isDeveloperComputer. */
+
+const sampleUsers = [
   {
     email: "wanny@nailbook.com",
     name: "owner",
     password: "Admin123!",
     role: "OWNER" as const,
-  },
-  {
-    email: "guest@nailbook.com",
-    name: "guest",
-    password: "Guest123!",
-    role: "OWNER" as const,
-  },
-  {
-    email: "staff@nailbook.com",
-    name: "staff",
-    password: "Staff123!",
-    role: "STAFF" as const,
   },
 ];
 
@@ -63,7 +64,7 @@ const services = [
   {
     name: "Plain Full Manicure",
     description: "Basic manicure service ",
-    durationMinutes: 120,
+    durationMinutes: 60,
     priceKes: 1000,
     category: "MANICURE" as const,
     sortOrder: 1,
@@ -71,7 +72,7 @@ const services = [
   {
     name: "Gel Polish Application",
     description: "Application of gel polish on natural nails.",
-    durationMinutes: 120,
+    durationMinutes: 75,
     priceKes: 2000,
     category: "MANICURE" as const,
     sortOrder: 2,
@@ -79,7 +80,7 @@ const services = [
   {
     name: "Gel + Full Manicure",
     description: "Full manicure finished with gel polish.",
-    durationMinutes: 120,
+    durationMinutes: 90,
     priceKes: 2500,
     category: "MANICURE" as const,
     sortOrder: 3,
@@ -89,7 +90,7 @@ const services = [
   {
     name: "Overlay + Gel",
     description: "Overlay enhancement finished with gel polish.",
-    durationMinutes: 120,
+    durationMinutes: 150,
     priceKes: 3500,
     category: "ENHANCEMENTS" as const,
     sortOrder: 4,
@@ -97,7 +98,7 @@ const services = [
   {
     name: "Overlay Refill",
     description: "Refill and maintenance for existing overlays.",
-    durationMinutes: 120,
+    durationMinutes: 150,
     priceKes: 3000,
     category: "ENHANCEMENTS" as const,
     sortOrder: 5,
@@ -105,7 +106,7 @@ const services = [
   {
     name: "Overlay Ombre",
     description: "Overlay enhancement with an ombre finish.",
-    durationMinutes: 120,
+    durationMinutes: 165,
     priceKes: 4000,
     category: "ENHANCEMENTS" as const,
     sortOrder: 6,
@@ -113,7 +114,7 @@ const services = [
   {
     name: "Overlay Ombre Refill",
     description: "Refill for existing ombre overlays.",
-    durationMinutes: 120,
+    durationMinutes: 165,
     priceKes: 3500,
     category: "ENHANCEMENTS" as const,
     sortOrder: 7,
@@ -123,7 +124,7 @@ const services = [
   {
     name: "Plain Pedicure",
     description: "Basic pedicure service.",
-    durationMinutes: 120,
+    durationMinutes: 75,
     priceKes: 1000,
     category: "PEDICURE" as const,
     sortOrder: 8,
@@ -131,7 +132,7 @@ const services = [
   {
     name: "Pedicure + Polish",
     description: "Pedicure finished with regular nail polish.",
-    durationMinutes: 120,
+    durationMinutes: 90,
     priceKes: 1500,
     category: "PEDICURE" as const,
     sortOrder: 9,
@@ -149,7 +150,7 @@ const services = [
   {
     name: "Acrylic Soak Off",
     description: "Safe removal of acrylic nail enhancements.",
-    durationMinutes: 120,
+    durationMinutes: 60,
     priceKes: 500,
     category: "REMOVAL" as const,
     sortOrder: 11,
@@ -166,29 +167,73 @@ const businessHours = [
   { dayOfWeek: 6, openTime: "07:00", closeTime: "19:00", isActive: true }, // Saturday
 ];
 
-const defaultNotificationSubscriptions = [
-  {
-    channel: "WHATSAPP" as const,
-    endpoint: "+254712345678", // Wanny's test WhatsApp number
-    isActive: true,
-  },
-  {
-    channel: "EMAIL" as const,
-    endpoint: "wanny@nailbook.com",
-    isActive: true,
-  },
-];
+/** Sample technicians for development. Anywhere else, the owner enters the real ones in Settings. */
+const technicians = isDeveloperComputer ? ["Aisha", "Njeri", "Mercy"] : ["Main technician"];
 
 
 // ============================================
 // Seed functions
 // ============================================
 
+/** Prints a one-time link where the owner chooses a password, so nobody who installs the app ever knows it. */
+async function printOwnerLink(owner: { id: string; email: string }) {
+  const { token, data } = newLoginLink();
+  await prisma.user.update({ where: { id: owner.id }, data });
+  const webUrl = process.env.WEB_URL?.trim() || "https://YOUR-WEBSITE";
+  console.log(`  🔑 Send this link to ${owner.email}. It works once, for ${LOGIN_LINK_HOURS} hours, and replaces any earlier one:`);
+  console.log(`     ${loginLinkUrl(webUrl, token)}`);
+}
+
+/** Creates the salon's owner from OWNER_EMAIL, once. Until they choose a password, each run prints a new link. */
+async function seedOwner() {
+  const owners = await prisma.user.findMany({
+    where: { role: "OWNER", deletedAt: null }, select: { id: true, email: true, passwordHash: true },
+  });
+  if (owners.some((o) => o.passwordHash)) return;
+  if (owners[0]) return printOwnerLink(owners[0]);
+
+  const email = process.env.OWNER_EMAIL?.trim().toLowerCase();
+  if (!email) {
+    console.warn("  ⚠️  There is no owner yet, so nobody can log in. Set OWNER_EMAIL and run this again.");
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("OWNER_EMAIL must be an email address");
+  if (sampleUsers.some((u) => u.email === email)) throw new Error("OWNER_EMAIL can't be a sample one");
+  await printOwnerLink(await prisma.user.create({ data: { email, name: process.env.OWNER_NAME?.trim() || "Owner", role: "OWNER" } }));
+}
+
+/** `db:owner-link`: for an owner who forgot their password. Needs access to the server, so staff can't do it. */
+async function resetOwner() {
+  const email = process.env.OWNER_EMAIL?.trim().toLowerCase();
+  const owners = await prisma.user.findMany({
+    where: { role: "OWNER", deletedAt: null, isActive: true, ...(email ? { email } : {}) }, select: { id: true, email: true },
+  });
+  if (owners.length !== 1 || !owners[0]) throw new Error(`Found ${owners.length} owners. Set OWNER_EMAIL to the one who needs a link`);
+  await printOwnerLink(owners[0]);
+}
+
+async function warnAboutSamples() {
+  console.log("  Not a developer's computer, so no sample logins.");
+
+  const leftOver = await prisma.user.findMany({
+    where: { email: { in: sampleUsers.map((u) => u.email) }, deletedAt: null },
+    select: { email: true },
+  });
+  if (leftOver.length > 0) {
+    console.warn(`  ⚠️  Sample logins with known passwords exist here: ${leftOver.map((u) => u.email).join(", ")}. Change their passwords or remove them.`);
+  }
+
+}
+
 async function seedUsers() {
   console.log("\n--- Users ---");
 
+  if (!isDeveloperComputer) {
+    await warnAboutSamples();
+    return seedOwner();
+  }
 
-  for (const user of users) {
+  for (const user of sampleUsers) {
     const existing = await prisma.user.findUnique({
       where: { email: user.email },
     });
@@ -236,6 +281,7 @@ async function seedServices() {
   }
 }
 
+/** Fills in missing days only. Saved hours belong to the owner, who changes them in Settings. */
 async function seedBusinessHours() {
   console.log("\n--- Business Hours ---");
   for (const bh of businessHours) {
@@ -243,25 +289,7 @@ async function seedBusinessHours() {
       where: { dayOfWeek: bh.dayOfWeek },
     });
     if (existing) {
-      if (
-        existing.openTime !== bh.openTime ||
-        existing.closeTime !== bh.closeTime ||
-        existing.isActive !== bh.isActive
-      ) {
-        await prisma.businessHours.update({
-          where: { dayOfWeek: bh.dayOfWeek },
-          data: {
-            openTime: bh.openTime,
-            closeTime: bh.closeTime,
-            isActive: bh.isActive,
-          },
-        });
-        console.log(`  🔄 Updated day ${bh.dayOfWeek} business hours.`);
-      } else {
-        console.log(
-          `  ⏭  Day ${bh.dayOfWeek} business hours unchanged, skipping.`,
-        );
-      }
+      console.log(`  ⏭  Day ${bh.dayOfWeek} already has hours, skipping.`);
       continue;
     }
 
@@ -288,60 +316,43 @@ async function seedBusinessHours() {
   }
 }
 
-async function seedNotificationSubscriptions() {
-  console.log("\n--- Notification Subscriptions ---");
-
-  // Get the owner user
-  const owner = await prisma.user.findUnique({
-    where: { email: "wanny@nailbook.com" },
-  });
-  if (!owner) {
-    console.log(
-      "  ⏭  Owner user not found, skipping notification subscriptions.",
-    );
+/** Without a technician nobody can be booked, so an empty salon gets some. */
+async function seedTechnicians() {
+  console.log("\n--- Technicians ---");
+  if ((await prisma.technician.count()) > 0) {
+    console.log("  ⏭  Technicians already exist, skipping.");
     return;
   }
-
-  for (const sub of defaultNotificationSubscriptions) {
-    const existing = await prisma.notificationSubscription.findUnique({
-      where: {
-        recipientId_channel_endpoint: {
-          recipientId: owner.id,
-          channel: sub.channel,
-          endpoint: sub.endpoint,
+  const services = await prisma.nailService.findMany({ where: { deletedAt: null }, select: { id: true } });
+  const staff = await prisma.user.findFirst({ where: { role: "STAFF", deletedAt: null } });
+  for (const [sortOrder, name] of technicians.entries()) {
+    await prisma.technician.create({
+      data: {
+        name,
+        sortOrder,
+        // The sample staff login belongs to the first technician.
+        userId: isDeveloperComputer && sortOrder === 0 ? (staff?.id ?? null) : null,
+        skills: { create: services.map((s) => ({ serviceId: s.id })) },
+        workingHours: {
+          create: businessHours.map((h) => ({
+            dayOfWeek: h.dayOfWeek, startTime: h.openTime, endTime: h.closeTime, isWorking: h.isActive,
+            ...(isDeveloperComputer ? { breakStart: `1${2 + sortOrder}:00`, breakEnd: `1${3 + sortOrder}:00` } : {}),
+          })),
         },
       },
     });
-    if (existing) {
-      console.log(
-        `  ⏭  ${sub.channel} subscription for ${sub.endpoint} already exists, skipping.`,
-      );
-      continue;
-    }
-
-    await prisma.notificationSubscription.create({
-      data: {
-        recipientId: owner.id,
-        recipientType: "OWNER",
-        channel: sub.channel,
-        endpoint: sub.endpoint,
-        isActive: sub.isActive,
-      },
-    });
-    console.log(`  ✅ Created ${sub.channel} subscription for ${sub.endpoint}`);
+    console.log(`  ✅ Created technician: ${name}`);
   }
 }
-
-// ============================================
-// Main orchestrator
-// ============================================
 
 async function main() {
   console.log("🌱 Seeding database...\n");
 
+  let usersFailed = false;
   try {
     await seedUsers();
   } catch (err) {
+    usersFailed = true;
     console.error("❌ Users seeding failed:", err);
   }
 
@@ -357,16 +368,17 @@ async function main() {
     console.error("❌ Business hours seeding failed:", err);
   }
 
-  // try {
-  //   await seedNotificationSubscriptions();
-  // } catch (err) {
-  //   console.error("❌ Notification subscriptions seeding failed:", err);
-  // }
+  try {
+    await seedTechnicians();
+  } catch (err) {
+    console.error("❌ Technicians seeding failed:", err);
+  }
 
+  if (usersFailed) throw new Error("No logins were created. See the error above.");
   console.log("\n🎉 Database seeded successfully!");
 }
 
-main()
+(process.argv[2] === "owner-link" ? resetOwner() : main())
   .catch((err) => {
     console.error("❌ Seeding failed:", err);
     process.exit(1);
