@@ -1,80 +1,31 @@
-import { type Job } from "bullmq";
-import { log as logger } from "../../lib/index.js";
+import axios from "axios";
 import { _config as config } from "../../lib/config.js";
+import { DeliveryError, NotConfiguredError } from "../delivery.js";
 
-const log = logger.child({ module: "job:email" });
-
-// ─── Job Data Types ──────────────────────────────────────────
-
-export interface EmailJobData {
+export interface Email {
   to: string;
   subject: string;
   html: string;
-  /** Optional plain-text fallback */
-  text?: string;
+  text: string;
 }
 
-// ─── Resend helper ────────────────────────────────────────────
-
-async function sendEmail(data: EmailJobData): Promise<void> {
-  const { default: axios } = await import("axios");
-
-  await axios.post(
-    "https://api.resend.com/emails",
-    {
-      from: `${config.APP_NAME} <notifications@${config.APP_NAME.toLowerCase().replace(/[' ]/g, "")}.com>`,
-      to: [data.to],
-      subject: data.subject,
-      html: data.html,
-      ...(data.text ? { text: data.text } : {}),
-    },
-    {
-      headers: {
-        Authorization: `Bearer ${config.RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-    },
-  );
-}
-
-// ─── Processor ─────────────────────────────────────────────────
-
-export async function emailProcessor(job: Job<EmailJobData>): Promise<void> {
-  const { to, subject } = job.data;
-
-  // Only process jobs with a `to` field (distinguishes from WhatsApp jobs)
-  if (!to) {
-    log.debug({ jobId: job.id }, "Skipping non-email notification job");
-    return;
-  }
-
-  log.info(
-    { event: "email.job.start", jobId: job.id, to, subject },
-    "Processing email notification job",
-  );
-
+/** Sends one email with Resend. The key stops a retry from sending it twice. */
+export async function sendEmail(email: Email, idempotencyKey: string): Promise<void> {
+  if (!config.RESEND_API_KEY || !config.EMAIL_FROM) throw new NotConfiguredError("Email");
   try {
-    await sendEmail(job.data);
-    log.info(
-      { event: "email.job.success", jobId: job.id, to },
-      "Email sent successfully",
-    );
-  } catch (error: unknown) {
-    const err = error as {
-      response?: { status?: number; data?: unknown };
-      message?: string;
-    };
-    log.error(
+    await axios.post(
+      "https://api.resend.com/emails",
+      { from: config.EMAIL_FROM, to: [email.to], subject: email.subject, html: email.html, text: email.text },
       {
-        event: "email.job.failed",
-        jobId: job.id,
-        to,
-        status: err.response?.status,
-        response: err.response?.data,
-        error: err.message,
+        headers: { Authorization: `Bearer ${config.RESEND_API_KEY}`, "Idempotency-Key": idempotencyKey },
+        timeout: 20_000,
       },
-      "Email delivery failed",
     );
-    throw error; // BullMQ will retry
+  } catch (error) {
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+    throw new DeliveryError(
+      status ? `Email provider answered ${status}` : "Email provider unreachable",
+      !status || status >= 500 || status === 429,
+    );
   }
 }
