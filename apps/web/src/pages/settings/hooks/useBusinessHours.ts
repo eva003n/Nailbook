@@ -1,38 +1,30 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
 import { api } from "@/lib/api";
+import { validateOrThrow } from "@/lib/guards";
+import { BusinessHoursSchema, type BusinessHoursEntry } from "@/lib/schemas";
 
-export interface BusinessHoursEntry {
-  id: string;
-  dayOfWeek: number;
-  openTime: string;
-  closeTime: string;
-  isActive: boolean;
-}
-
-export const hoursKeys = {
-  all: ["business-hours"] as const,
-};
+const KEY = ["business-hours"] as const;
 
 export function useBusinessHours() {
   return useQuery<BusinessHoursEntry[]>({
-    queryKey: hoursKeys.all,
+    queryKey: KEY,
     queryFn: async () => {
       const { data } = await api.get("/business-hours");
-      return data.data ?? data;
+      return validateOrThrow(z.array(BusinessHoursSchema), data.data, "business hours");
     },
+    staleTime: 5 * 60_000,
   });
 }
 
 export function useUpdateBusinessHours() {
   const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: async (hours: BusinessHoursEntry[]) => {
-      const { data } = await api.patch("/business-hours", { hours });
-      return data.data ?? data;
+      await api.patch("/business-hours", { hours });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: hoursKeys.all });
+      for (const key of [KEY, ["slots"], ["calendar"]]) void queryClient.invalidateQueries({ queryKey: key });
     },
   });
 }

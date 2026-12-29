@@ -1,98 +1,61 @@
-/**
- * §6.1 Login Page
-
- */
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useAuthStore } from "@/store/auth.store";
-import Input from "@/components/ui/Input";
-import Button from "@/components/ui/Button";
-import { Eye, EyeOff } from "lucide-react";
-import Logo from "@/components/layout/Logo";
-import {z} from "zod"
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { Link, useNavigate } from "react-router-dom";
+import { LoginLayout } from "@/components/layout/LoginLayout";
+import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
+import { apiErrorMessage } from "@/lib/apiError";
+import { useAuthStore } from "@/store/auth.store";
 
-const loginFormSchema = z.object({
-  email: z.email(),
-  password: z.string().min(8).max(72)
-  /* .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/, {message: "Password must be at least 8 characters long, include one uppercase letter, one lowercase letter, one number, and one special character."}) */
-})
+const LoginSchema = z.object({
+  email: z.email("Enter your email address"),
+  password: z.string().min(1, "Enter your password"),
+});
+type LoginFields = z.infer<typeof LoginSchema>;
 
-type LoginData = z.infer<typeof loginFormSchema>
-
-export default function Login() {
-  const [error, setError] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm({
-    resolver: zodResolver(loginFormSchema),
-  });
-  const { login, isLoading } = useAuthStore();
+export function Login() {
   const navigate = useNavigate();
+  const { login, isLoading } = useAuthStore();
+  const [shown, setShown] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  const { register, handleSubmit, setError, formState: { errors } } = useForm<LoginFields>({
+    resolver: zodResolver(LoginSchema),
+    defaultValues: { email: "", password: "" },
+  });
 
-  const onSubmit = async (data: LoginData) => {
-    // e.preventDefault();
-
+  const onSubmit = async ({ email, password }: LoginFields) => {
     try {
-      await login(data.email, data.password);
+      await login(email, password);
       navigate("/admin/dashboard");
-    } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { error?: { message?: string } } } };
-      setError(axiosErr.response?.data?.error?.message ?? "Couldn't sign in. Check your email and password.");
+    } catch (error) {
+      setError("root", { message: apiErrorMessage(error, "Couldn't log in. Check your connection and try again.") });
     }
   };
 
   return (
-    <div className="flex min-h-dvh bg-paper text-ink">
-      <main className="flex flex-1 flex-col px-6 pt-[calc(env(safe-area-inset-top)+40px)] pb-[calc(env(safe-area-inset-bottom)+32px)] md:items-center md:justify-center md:py-16">
-        <div className="flex w-full max-w-100 flex-1 flex-col md:flex-none">
-          <Logo size={28} />
-
-          <h1 className="mt-14 font-display text-[2.125rem] leading-9.5 font-bold tracking-[-0.02em] md:mt-12">Sign in to your salon</h1>
-          <p className="mt-2.5 text-base leading-6 text-ink-2">Approve bookings and track M-Pesa payments from one place.</p>
-
-          <form onSubmit={handleSubmit(onSubmit)} className="mt-9 flex flex-1 flex-col gap-4.5" noValidate>
-            {error && (
-              <div role="alert" className="rounded-(--radius-md) bg-error-bg px-4 py-3 text-sm leading-5 font-medium text-error">
-                {error}
-              </div>
-            )}
-
-            <Input label="Email" type="email" {...register("email")} error={errors.email?.message} required autoComplete="email" inputMode="email" />
-
-            <div className="relative">
-              <Input
-                label="Password"
-                type={showPassword ? "text" : "password"}
-                {...register("password")}
-                error={errors.password?.message}
-                required
-                autoComplete="current-password"
-                className="w-full pr-12"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute top-7 right-1 flex h-11 w-11 items-center justify-center rounded-(--radius-md) text-ink-2 hover:text-plum-deep"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                aria-pressed={showPassword}
-              >
-                {showPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
-              </button>
-            </div>
-
-            <div className="mt-auto pt-6 md:mt-4 md:pt-0">
-              <Button type="submit" size="lg" loading={isLoading}>
-                Sign in
-              </Button>
-            </div>
-          </form>
+    <LoginLayout>
+      <h1 className="font-display text-[2.125rem] leading-tight font-bold tracking-[-0.03em]">Log in to your salon</h1>
+      <p className="mt-1.5 mb-6 text-ink-2">For salon staff only.</p>
+      <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className="flex flex-col gap-5">
+        <Input label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register("email")} />
+        <div>
+          <Input label="Password" type={shown ? "text" : "password"} autoComplete="current-password" error={errors.password?.message} {...register("password")} />
+          <button type="button" aria-pressed={shown} onClick={() => setShown(!shown)} className="mt-1 min-h-11 text-[0.9375rem] font-semibold text-plum-deep hover:underline">
+            {shown ? "Hide password" : "Show password"}
+          </button>
         </div>
-      </main>
-    </div>
+        {errors.root && <p role="alert" className="rounded-(--radius-md) bg-error-bg px-4 py-3 text-error">{errors.root.message}</p>}
+        <Button type="submit" size="lg" loading={isLoading}>Log in</Button>
+      </form>
+      <button type="button" aria-expanded={forgot} onClick={() => setForgot(!forgot)} className="mt-4 min-h-11 w-full font-semibold text-plum-deep hover:underline">
+        I forgot my password
+      </button>
+      {forgot && <p className="rounded-(--radius-md) bg-petal px-4 py-3 text-[0.9375rem]">Ask the salon owner to send you a new password link. If you are the owner, ask whoever set up Nailbook for one.</p>}
+      <p className="mt-6 text-[0.9375rem]">
+        Booking an appointment? <Link to="/" className="font-semibold text-plum-deep underline">Go to the website</Link>
+      </p>
+    </LoginLayout>
   );
 }
