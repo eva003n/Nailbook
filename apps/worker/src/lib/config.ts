@@ -21,20 +21,19 @@ const schema = z.object({
   NODE_ENV: z
     .enum(["development", "staging", "production"])
     .default("development"),
-  // Redis (required for BullMQ + WhatsApp)
+  // Redis (required for BullMQ)
   REDIS_URL: z.string().min(1, "REDIS_URL is required"),
   // Database (required for Prisma)
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
-  
-  // WhatsApp (required for sending messages)
-  WHATSAPP_ACCESS_TOKEN: z.string().min(1, "WHATSAPP_ACCESS_TOKEN is required"),
-  WHATSAPP_PHONE_NUMBER_ID: z
-    .string()
-    .min(1, "WHATSAPP_PHONE_NUMBER_ID is required"),
-  WHATSAPP_API_VERSION: z.string().default("v25.0"),
-  // Owner's personal WhatsApp number (E.164), used as a fallback channel for
-  // human-escalation alerts when no active Web Push subscription exists.
-  OWNER_WHATSAPP_PHONE: z.string().default(""),
+
+  // Shown in messages to clients
+  SALON_NAME: z.string().default("Nailbook"),
+  WEB_URL: z.string().default(""),
+
+  // SMS reminders (Africa's Talking) — optional; without them reminders are marked as not sent
+  AT_USERNAME: z.string().default(""),
+  AT_API_KEY: z.string().default(""),
+  AT_SENDER_ID: z.string().default(""),
 
   // Daraja / M-Pesa (required for STK push + verification)
   DARAJA_CONSUMER_KEY: z.string().min(1, "DARAJA_CONSUMER_KEY is required"),
@@ -47,8 +46,10 @@ const schema = z.object({
   DARAJA_STK_QUERY_URL: z.string().min(1, "DARAJA_STK_QUERY_URL is required"),
   DARAJA_CALLBACK_URL: z.string().default(""),
   DARAJA_BASE_URL: z.url("DARAJA_BASE_URL is required"),
-  // Email (Resend) — optional; if not set, email sending will fail gracefully
+  // Email (Resend) — optional; without both, emails are marked as not sent
   RESEND_API_KEY: z.string().default(""),
+  /** e.g. "Nailbook <bookings@example.com>", on a domain verified with Resend */
+  EMAIL_FROM: z.string().default(""),
   // Web Push (admin notifications) — optional; push is skipped when unset
   VAPID_SUBJECT: z.string().default(""),
   VAPID_PUBLIC_KEY: z.string().default(""),

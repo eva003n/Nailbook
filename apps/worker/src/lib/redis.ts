@@ -12,7 +12,8 @@ export const redis = createRedisClient({
 
 // BullMQ rejects ioredis keyPrefix (it namespaces via the `prefix` option), so queues use an unprefixed client
 export const queueRedis = createRedisClient({
-  name: `${CONNECTION_NAME}`,
+  // Clients are reused by name, so this one needs its own
+  name: `${CONNECTION_NAME}-queue`,
   config: _config,
   keyPrefix: undefined,
 });
