@@ -1,126 +1,108 @@
-import { JOB_NAMES } from "@nailbook/core";
+import { currentPayment, JOB_NAMES, syncPaymentStatus } from "@nailbook/core";
 import { prisma } from "../../../shared/lib/index.js";
 
 import { paymentQueue } from "../../../shared/lib/index.js";
 import { logger } from "../../../shared/lib/logger.js";
-import { parseSort } from "../../../shared/utils/pagination.js";
+import { parseCsvFilter, parseSort } from "../../../shared/utils/pagination.js";
+import { ownBookings, type Viewer } from "../bookings/bookings.access.js";
 
 const log = logger.child({ module: "payments" });
 import {
+  ConflictError,
   PaymentNotAllowedError,
   InvalidPaymentStatusTransitionError,
   NotFoundError,
 } from "../../../shared/types/errors.js";
 
+const PAYABLE_BOOKINGS: string[] = ["APPROVED", "RESCHEDULED", "COMPLETED"];
+/** How long a prompt stays on the client's phone. */
+const PROMPT_LIFETIME_MS = 90_000;
+
+interface PaymentState {
+  status: string;
+  phoneNumber: string | null;
+  updatedAt: Date;
+}
+
+/** A prompt may still be on the client's phone. */
+export function isPromptOpen(payment: PaymentState): boolean {
+  return (
+    payment.status === "PENDING" && payment.phoneNumber !== null && Date.now() - payment.updatedAt.getTime() < PROMPT_LIFETIME_MS
+  );
+}
+
+/** Not paid, not being checked by a person, and no prompt already open. */
+export function canRequestPrompt(payment: PaymentState): boolean {
+  return ["PENDING", "FAILED", "CANCELLED", "EXPIRED"].includes(payment.status) && !isPromptOpen(payment);
+}
+
+/** Approved bookings, and new ones whose time is held until the deposit is paid. */
+export function isPayable(booking: { status: string; holdExpiresAt: Date | null }): boolean {
+  const isHeld = booking.status === "PENDING" && booking.holdExpiresAt !== null && booking.holdExpiresAt > new Date();
+  return isHeld || PAYABLE_BOOKINGS.includes(booking.status);
+}
+
 export const paymentsService = {
-  async initiateStkPush(bookingId: string, phoneNumber: string, _userId: string | null) {
-    const booking = await prisma.booking.findUnique({
-      where: { id: bookingId },
-      include: { payment: true },
+  /** Asks for an M-Pesa prompt. The worker sends it and records the result. */
+  async initiateStkPush(bookingId: string, phoneNumber: string) {
+    const booking = await prisma.booking.findUnique({ where: { id: bookingId }, include: { payments: true } });
+    if (!booking || booking.deletedAt) throw new NotFoundError("Booking");
+    if (!isPayable(booking)) {
+      throw new PaymentNotAllowedError(
+        booking.holdExpiresAt ? "The time to pay the deposit has ended. Please book again" : "This booking can be paid once the salon approves it",
+      );
+    }
+
+    const payment = currentPayment(booking.payments) ?? (await prisma.payment.create({ data: { bookingId, amountKes: booking.priceKes } }));
+    if (!canRequestPrompt(payment)) {
+      throw payment.status === "PENDING"
+        ? new ConflictError("PAYMENT_IN_PROGRESS", "A prompt was just sent. Check the phone, or try again in a minute")
+        : new PaymentNotAllowedError(
+            payment.status === "IN_REVIEW" ? "The salon is checking a payment for this booking" : "This booking is already paid",
+          );
+    }
+
+    // Claim it, so two people pressing Pay together send one prompt. Earlier
+    // prompts stay in the transactions, so a late result is still recorded.
+    const claimed = await prisma.payment.updateManyAndReturn({
+      where: { id: payment.id, status: payment.status, updatedAt: payment.updatedAt },
+      data: { status: "PENDING", checkoutRequestId: null, phoneNumber, failureReason: null, completedAt: null },
     });
+    if (!claimed[0]) throw new ConflictError("PAYMENT_IN_PROGRESS", "A prompt was just sent. Check the phone, or try again in a minute");
+    await prisma.$transaction((tx) => syncPaymentStatus(tx, bookingId));
 
-    if (!booking) {
-      throw new NotFoundError("Booking");
-    }
-
-    if (booking.status !== "APPROVED") {
-      throw new PaymentNotAllowedError(
-        "Booking must be in APPROVED status to initiate payment request",
+    try {
+      await paymentQueue.add(
+        JOB_NAMES.STK_PUSH,
+        { bookingId, paymentId: payment.id, phoneNumber, amount: payment.amountKes, accountReference: booking.reference },
+        {
+          jobId: `stkpush.${payment.id}.${claimed[0].updatedAt.getTime()}`,
+          attempts: 3, // "retried up to twice"
+          backoff: { type: "fixed", delay: 10_000 },
+        },
       );
+    } catch (error) {
+      await prisma.payment.update({ where: { id: payment.id }, data: { status: "FAILED", failureReason: "The prompt could not be sent" } });
+      await prisma.$transaction((tx) => syncPaymentStatus(tx, bookingId));
+      throw error;
     }
 
-    // Check if there's an existing payment that's already resolved
-    if (
-      booking.payment?.status === "SUCCESS" ||
-      booking.payment?.status === "REFUNDED"
-    ) {
-      throw new PaymentNotAllowedError(
-        "Booking already has a completed payment",
-      );
-    }
-
-    // New payment Request
-    let payment = booking.payment;
-    if (!payment) {
-      payment = await prisma.payment.create({
-        data: {
-          bookingId,
-          amountKes: booking.priceKes,
-          status: "PENDING",
-        },
-      });
-
-      // If there's an existing failed/cancelled/expired payment, reset it to PENDING
-    } else if (["FAILED", "CANCELLED", "EXPIRED"].includes(payment.status)) {
-      // Reset for retry
-      payment = await prisma.payment.update({
-        where: { id: payment.id },
-        data: {
-          status: "PENDING",
-          checkoutRequestId: null,
-          phoneNumber,
-          failureReason: null,
-          reconciliationAttempts: 0,
-          completedAt: null
-        },
-      });
-    } else {
-      // Already PENDING — update phone number(eg when a client wants to make a payment with a different number )
-      await prisma.payment.update({
-        where: { id: payment.id },
-        data: { phoneNumber },
-      });
-
-    }
-
-    // Enqueue STK Push job to BullMQ (async processing)
-    const job = await paymentQueue.add(
-      JOB_NAMES.STK_PUSH,
-      {
-        bookingId,
-        paymentId: payment.id,
-        phoneNumber,
-        amount: booking.priceKes,
-        accountReference: booking.reference,
-      },
-      {
-        jobId: `stkpush.${payment.id}`, // idempotency
-        attempts: 2,
-        backoff: {
-          type: "fixed",
-          // 30s -> 60s
-          delay: 30000, // wait for the previous STK push to daraja to expire
-        },
-      },
-    );
-
-    log.info(
-      {
-        event: "stk_push.enqueued",
-        bookingId,
-        paymentId: payment.id,
-        jobId: job.id,
-      },
-      "STK Push job enqueued",
-    );
-
-    return {
-      paymentId: payment.id,
-      checkoutRequestId: null,
-      message: `M-Pesa payment prompt will be sent shortly.`,
-    };
+    log.info({ event: "stk_push.enqueued", bookingId, paymentId: payment.id }, "M-Pesa prompt requested");
+    return { paymentId: payment.id, checkoutRequestId: null, message: "Payment request queued. The prompt will arrive shortly." };
   },
 
   async list(params: {
     page: number;
     limit: number;
     status: string | undefined;
+    kind: "DEPOSIT" | "BALANCE" | "FULL" | undefined;
     from: string | undefined;
     to: string | undefined;
     customerId: string | undefined;
+    search: string | undefined;
     sort: string | undefined;
   }) {
-    const { page, limit, status, from, to, customerId, sort } = params;
+    const { page, limit, status, kind, from, to, customerId, search, sort } = params;
     const skip = (page - 1) * limit;
     const { orderBy } = parseSort(sort, ["createdAt", "completedAt"], "createdAt:desc");
 
@@ -128,11 +110,21 @@ export const paymentsService = {
     const paymentWhere: Record<string, unknown> = {};
 
     if (status) {
-      paymentWhere.status = status;
+      paymentWhere.status = { in: parseCsvFilter(status) };
     }
+
+    if (kind) paymentWhere.kind = kind;
 
     if (customerId) {
       bookingWhere.customerId = customerId;
+    }
+
+    if (search) {
+      paymentWhere.OR = [
+        { mpesaReceiptNumber: { contains: search, mode: "insensitive" } },
+        { booking: { reference: { contains: search, mode: "insensitive" } } },
+        { booking: { customer: { name: { contains: search, mode: "insensitive" } } } },
+      ];
     }
 
     if (from || to) {
@@ -143,7 +135,14 @@ export const paymentsService = {
     }
 
     const hasBookingFilter = Object.keys(bookingWhere).length > 0;
-    const paymentWhereClause: Record<string, unknown> = { ...paymentWhere };
+    const paymentWhereClause: Record<string, unknown> = {
+      ...paymentWhere,
+      // A cancelled or missed visit that was never paid is not money to collect.
+      NOT: {
+        status: { in: ["PENDING", "FAILED", "CANCELLED", "EXPIRED"] },
+        booking: { status: { in: ["CANCELLED", "NO_SHOW"] } },
+      },
+    };
     if (hasBookingFilter) {
       paymentWhereClause.booking = bookingWhere;
     }
@@ -177,9 +176,10 @@ export const paymentsService = {
     return { payments, total, page, limit };
   },
 
-  async getById(id: string) {
-    const payment = await prisma.payment.findUnique({
-      where: { id },
+  /** Technicians find only payments for their own bookings. */
+  async getById(id: string, viewer: Viewer) {
+    const payment = await prisma.payment.findFirst({
+      where: { id, booking: ownBookings(viewer) },
       include: {
         transactions: {
           orderBy: { createdAt: "asc" },
@@ -207,36 +207,54 @@ export const paymentsService = {
     return payment;
   },
 
-  async getByBookingId(bookingId: string) {
-    return prisma.payment.findUnique({
-      where: { bookingId },
-      include: { transactions: true },
+  /** Money to give back, oldest first. */
+  async listRefunds(status: "DUE" | "PAID") {
+    return prisma.refund.findMany({
+      where: { status },
+      include: {
+        payment: { select: { id: true, kind: true, mpesaReceiptNumber: true, phoneNumber: true } },
+        booking: { select: { id: true, reference: true, appointmentAt: true, customer: { select: { id: true, name: true, phone: true } } } },
+        paidBy: { select: { id: true, name: true } },
+      },
+      orderBy: { createdAt: "asc" },
+      take: 200,
     });
   },
 
-  async refund(id: string, reason?: string) {
+  /** Records a refund the owner has already made. It doesn't send money. */
+  async refund(id: string, userId: string, reason?: string) {
     const payment = await prisma.payment.findUnique({ where: { id } });
     if (!payment) {
       throw new NotFoundError("Payment");
     }
-    if (payment.status !== "SUCCESS") {
+    if (payment.status !== "SUCCESS" && payment.status !== "IN_REVIEW") {
       throw new InvalidPaymentStatusTransitionError(payment.status, "refund");
     }
 
     await prisma.$transaction(async (tx) => {
-      await tx.payment.update({
-        where: { id },
-        data: {
-          status: "REFUNDED",
-          ...(reason ? { failureReason: reason } : {}),
-        },
+      const claimed = await tx.payment.updateMany({
+        where: { id, status: payment.status },
+        data: { status: "REFUNDED", ...(reason ? { failureReason: reason } : {}) },
       });
-      await tx.booking.update({
-        where: { id: payment.bookingId },
-        data: { paymentStatus: "REFUNDED" },
+      if (claimed.count === 0) throw new InvalidPaymentStatusTransitionError("REFUNDED", "refund");
+      // Tick it off the list of refunds due, or record one nobody had asked for.
+      const paid = { status: "PAID" as const, paidById: userId, paidAt: new Date(), ...(reason ? { reason } : {}) };
+      const due = await tx.refund.updateMany({ where: { paymentId: id, status: "DUE" }, data: paid });
+      if (due.count === 0) {
+        await tx.refund.create({
+          data: { reason: "Refunded by the owner", ...paid, bookingId: payment.bookingId, paymentId: id, amountKes: payment.amountKes },
+        });
+      }
+      if (payment.kind === "DEPOSIT") await tx.booking.update({ where: { id: payment.bookingId }, data: { depositKept: false } });
+      await syncPaymentStatus(tx, payment.bookingId);
+      await tx.auditLog.create({
+        data: {
+          entityType: "Payment", entityId: id, action: "payment.refunded", actorType: "OWNER", actorId: userId,
+          before: { status: payment.status }, after: { status: "REFUNDED", amountKes: payment.amountKes, reason: reason ?? null },
+        },
       });
     });
 
-    return this.getById(id);
+    return this.getById(id, { role: "OWNER", userId });
   },
 };

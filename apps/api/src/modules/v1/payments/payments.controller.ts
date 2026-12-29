@@ -19,7 +19,6 @@ export const stkPushSchema = z.object({
 export const initiateStkPush = asyncHandler(
   async (req: Request, res: Response, next: NextFunction) => {
     const input = req.validated!.body as z.infer<typeof stkPushSchema>;
-    const userId = req.user.userId;
     const dedupKey = req.get("idempotency-key");
 
     if (!dedupKey) {
@@ -36,7 +35,6 @@ export const initiateStkPush = asyncHandler(
     const result = await paymentsService.initiateStkPush(
       input.bookingId,
       input.phoneNumber,
-      userId,
     );
 
     await redis.setex(DEDUP_KEY_PREFIX, 86_400, JSON.stringify(result));// expire after a day
@@ -47,9 +45,11 @@ export const initiateStkPush = asyncHandler(
 
 export const paymentQuerySchema = z.object({
   status: z.string().optional(),
+  kind: z.enum(["DEPOSIT", "BALANCE", "FULL"]).optional(),
   from: z.string().optional(),
   to: z.string().optional(),
   customerId: z.string().optional(),
+  search: z.string().trim().max(100).optional(),
   sort: z.string().optional(),
 });
 export const listPayments = asyncHandler(
@@ -61,18 +61,15 @@ export const listPayments = asyncHandler(
       page,
       limit,
       status: req.query.status as string | undefined,
+      kind: (req.validated!.query as z.infer<typeof paymentQuerySchema>).kind,
       from: req.query.from as string | undefined,
       to: req.query.to as string | undefined,
       customerId: req.query.customerId as string | undefined,
+      search: (req.validated!.query as z.infer<typeof paymentQuerySchema>).search,
       sort,
     });
 
-    const isOwner = req.user?.role === "OWNER";
-    const payments = isOwner
-      ? result.payments
-      : result.payments.map((p) => ({ ...p, amountKes: null }));
-
-    paginated(res, payments, result.total, result.page, result.limit);
+    paginated(res, result.payments, result.total, result.page, result.limit);
   },
 );
 
@@ -82,10 +79,18 @@ export const paymentParamSchema = z.object({
 export const getPaymentById = asyncHandler(
   async (req: Request, res: Response, _next: NextFunction) => {
     const params = req.validated?.params as z.infer<typeof paymentParamSchema>;
-    const payment = await paymentsService.getById(params.id);
+    const payment = await paymentsService.getById(params.id, req.user);
     const isOwner = req.user?.role === "OWNER";
     const result = isOwner ? payment : { ...payment, amountKes: null };
     success(res, result);
+  },
+);
+
+export const refundsQuerySchema = z.object({ status: z.enum(["DUE", "PAID"]).default("DUE") });
+export const listRefunds = asyncHandler(
+  async (req: Request, res: Response, _next: NextFunction) => {
+    const { status } = req.validated!.query as z.infer<typeof refundsQuerySchema>;
+    success(res, await paymentsService.listRefunds(status));
   },
 );
 
@@ -96,7 +101,7 @@ export const refundPayment = asyncHandler(
   async (req: Request, res: Response, _next: NextFunction) => {
     const params = req.validated?.params as z.infer<typeof paymentParamSchema>;
     const body = req.validated?.body as z.infer<typeof refundPaymentSchema> | undefined;
-    const payment = await paymentsService.refund(params.id, body?.reason);
+    const payment = await paymentsService.refund(params.id, req.user.userId, body?.reason);
     success(res, payment);
   },
 );

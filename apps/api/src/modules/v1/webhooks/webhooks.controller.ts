@@ -1,114 +1,13 @@
-import type { Request, Response, NextFunction } from "express";
-import { _config } from "../../../shared/lib/index.js";
-import { logger } from "../../../shared/lib/index.js";
-import { conversationQueue, paymentQueue } from "../../../shared/lib/index.js";
-
-import { redis } from "../../../shared/lib/index.js";
-import { whatsappTransport, type WebhookEvent } from "@nailbook/core";
-import { DarajaCallbackSchema } from "./schemas.js";
+import type { Request, Response } from "express";
 import { JOB_NAMES } from "@nailbook/core";
+import { logger, paymentQueue } from "../../../shared/lib/index.js";
+import { DarajaCallbackSchema } from "./schemas.js";
 
 const log = logger.child({ module: "webhooks.controller" });
-
-export const verifyWhatsApp = async (
-  req: Request,
-  res: Response,
-  _next: NextFunction,
-) => {
-  const mode = req.query["hub.mode"] as string;
-  const token = req.query["hub.verify_token"] as string;
-  const challenge = req.query["hub.challenge"] as string;
-
-  if (mode === "subscribe" && token === _config.WHATSAPP_VERIFY_TOKEN) {
-    log.info(
-      { event: "whatsapp.webhook.verified" },
-      "WhatsApp webhook verified",
-    );
-    res.status(200).send(challenge);
-  } else {
-    log.warn(
-      { event: "whatsapp.webhook.verify_failed" },
-      "WhatsApp webhook verification failed",
-    );
-    res.sendStatus(403);
-  }
-};
-
-
-
-export const handleWhatsApp = async (
-  req: Request,
-  res: Response,
-  _next: NextFunction,
-) => {
-  // Success  response is sent immediately(Avoid whatsapp retries)
-  res.status(200).json({ status: "ok" });
-
-  const events = req.whatsappEvents;
-
-  let event: WebhookEvent;
-  for (event of events) {
-
-    if (event.type === "STATUS_UPDATE") {
-      // idempotency
-      try {
-        // TODO: persist delivery-receipt status updates to NotificationLog
-      } catch (err) {
-        log.warn({
-          event: "Status.enqueue.error",
-          error: err,
-        });
-      }
-    } else {
-          const wamId = event.wamId;
-          const dedupKey = `whatsapp:dedup:${wamId}`;
-          try {
-            const exists = await redis.exists(dedupKey);
-            if (exists) {
-              log.debug(
-                { event: "whatsapp.message.duplicate", wamId },
-                "Duplicate WhatsApp message, skipping",
-              );
-              continue;
-            }
-            await redis.setex(dedupKey, 300, "1");
-          } catch (err) {
-            log.error({
-              event: "Redis.key_setup.error",
-              error: err,
-            });
-          }
-      try {
-        if (!event.body) {
-          log.debug(
-            { event: "whatsapp.message.empty_body", wamId: event.wamId },
-            "Message has no text body, skipping FSM",
-          );
-          continue;
-        }
-        const {sendTypingIndicator} = whatsappTransport(log)
-        // fire and forget(UX experience)
-        sendTypingIndicator(event.wamId, _config)
-        // enqueue message for processing
-        await conversationQueue.add(JOB_NAMES.FSM_IN, event, {
-          jobId: event.wamId,
-        });
-      } catch (err) {
-        log.warn({
-          event: "Message.enqueue.error",
-          error: err,
-        });
-      }
-    }
-  }
-
-  log.debug(req.whatsappEvents);
-};
 
 export const handleDaraja = async (
   req: Request,
   res: Response,
-  _next: NextFunction,
 ) => {
   try {
     log.info(
@@ -143,7 +42,8 @@ export const handleDaraja = async (
         rawCallback: req.body, // pass full body for metadata extraction
       },
       {
-        jobId: CheckoutRequestID, // idempotency: Daraja may redeliver
+        jobId: CheckoutRequestID, // Daraja may send the same result twice
+        attempts: 6, // confirming with Daraja can fail for a few minutes
       },
     );
 

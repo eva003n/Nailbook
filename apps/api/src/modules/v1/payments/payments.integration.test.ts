@@ -33,6 +33,7 @@ describe("payments routes — integration (TESTING.md §4.3)", () => {
       const res = await request(app)
         .post("/api/v1/payments/stk-push")
         .set(authHeader("OWNER"))
+        .set("Idempotency-Key", crypto.randomUUID())
         .send({ bookingId: booking.id, phoneNumber: "254712345678" });
 
       expect(res.status).toBe(202);
@@ -52,6 +53,7 @@ describe("payments routes — integration (TESTING.md §4.3)", () => {
       const res = await request(app)
         .post("/api/v1/payments/stk-push")
         .set(authHeader("OWNER"))
+        .set("Idempotency-Key", crypto.randomUUID())
         .send({ bookingId: booking.id, phoneNumber: "254712345678" });
 
       expect(res.status).toBe(422);
@@ -62,6 +64,7 @@ describe("payments routes — integration (TESTING.md §4.3)", () => {
       const res = await request(app)
         .post("/api/v1/payments/stk-push")
         .set(authHeader("OWNER"))
+        .set("Idempotency-Key", crypto.randomUUID())
         .send({
           bookingId: "3f0c5b2d-1a9e-4d8f-9c6e-2b7a1f3d5c8e",
           phoneNumber: "254712345678",
@@ -83,6 +86,7 @@ describe("payments routes — integration (TESTING.md §4.3)", () => {
       const res = await request(app)
         .post("/api/v1/payments/stk-push")
         .set(authHeader("OWNER"))
+        .set("Idempotency-Key", crypto.randomUUID())
         .send({ bookingId: booking.id, phoneNumber: "0712345678" });
 
       expect(res.status).toBe(400);
@@ -117,7 +121,18 @@ describe("payments routes — integration (TESTING.md §4.3)", () => {
       expect(res.body.data[0].amountKes).toBe(1500);
     });
 
-    it("masks amounts for STAFF (§4.3 RBAC)", async () => {
+    it("leaves out cancelled bookings nobody paid for", async () => {
+      const customer = await createCustomer();
+      const service = await createService();
+      await createBooking({ customerId: customer.id, serviceId: service.id, status: "CANCELLED", paymentStatus: "PENDING" });
+
+      const res = await request(app).get("/api/v1/payments").set(authHeader("OWNER"));
+
+      expect(res.status).toBe(200);
+      expect(res.body.data).toHaveLength(0);
+    });
+
+    it("is refused for STAFF, because it shows the salon's income", async () => {
       const customer = await createCustomer();
       const service = await createService();
       await createBooking({
@@ -131,9 +146,7 @@ describe("payments routes — integration (TESTING.md §4.3)", () => {
         .get("/api/v1/payments")
         .set(authHeader("STAFF"));
 
-      expect(res.status).toBe(200);
-      expect(res.body.data).toHaveLength(1);
-      expect(res.body.data[0].amountKes).toBeNull();
+      expect(res.status).toBe(403);
     });
 
     it("returns 401 without auth", async () => {
@@ -200,7 +213,7 @@ describe("payments routes — integration (TESTING.md §4.3)", () => {
 
       const { prisma } = await import("../../../shared/lib/prisma.js");
       await prisma.payment.update({
-        where: { bookingId: booking.id },
+        where: { bookingId_kind: { bookingId: booking.id, kind: "FULL" } },
         data: { checkoutRequestId: "ws_CO_08072024150000000" },
       });
 
@@ -244,7 +257,7 @@ describe("payments routes — integration (TESTING.md §4.3)", () => {
 
       const { prisma } = await import("../../../shared/lib/prisma.js");
       await prisma.payment.update({
-        where: { bookingId: booking.id },
+        where: { bookingId_kind: { bookingId: booking.id, kind: "FULL" } },
         data: { checkoutRequestId: "ws_CO_FAIL_12345" },
       });
 
