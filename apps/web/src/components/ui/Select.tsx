@@ -21,7 +21,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
             ref={ref}
             aria-invalid={!!error}
             className={`
-              w-full appearance-none bg-surface-raised border border-line rounded-(--radius-md)
+              w-full appearance-none bg-surface border border-border-strong rounded-(--radius-md)
               min-h-13 px-4 pr-10 text-base text-ink
               focus:border-2 focus:border-plum focus:bg-surface focus:outline-none
               aria-[invalid=true]:border-error

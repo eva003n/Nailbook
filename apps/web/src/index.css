@@ -32,10 +32,19 @@
   --color-mauve: #c084a8;
   --color-plum: #9b5e82;
   --color-plum-deep: #7a4465;
-  --color-whatsapp: #1f8f4e;
-  --color-whatsapp-bg: #eaf6ef;
   /* Plum that stays dark behind white text in both themes */
   --color-plum-strong: #7a4465;
+  --color-plum-hover: #683856;
+  /* Dark plum behind the staff menu, the website header and the booking summary */
+  --color-ground: #3a1a30;
+  --color-ground-2: #6b3a57;
+  --color-on-ground: #ffffff;
+  --color-on-ground-2: #e3cfdb;
+  --color-ground-line: #59364d;
+  --color-nail: #d59abf;
+  /* Booking waiting for approval in the calendar */
+  --color-block-waiting: #ffe8c2;
+  --color-block-waiting-ink: #5c3a00;
   /* Toast surface (always dark) */
   --color-toast: #2b1d27;
   --color-toast-line: #2b1d27;
@@ -75,7 +84,7 @@
   --color-bg: #fbf8f9;
   --color-surface-raised: #f7f2f5;
   --color-border: #ebe1e6;
-  --color-border-strong: #dcd2d8;
+  --color-border-strong: #a68f9d;
   --color-divider: #f3ecf0;
   --color-primary: #9b5e82;
   --color-primary-dark: #7a4465;
@@ -122,8 +131,11 @@
   --color-line: #352835;
   --color-mauve: #d49abd;
   --color-plum-deep: #e6b8d3;
-  --color-whatsapp: #6fd39a;
-  --color-whatsapp-bg: #14301f;
+  --color-ground: #26131f;
+  --color-ground-2: #573049;
+  --color-ground-line: #4a3040;
+  --color-block-waiting: #4d3a14;
+  --color-block-waiting-ink: #f7d391;
   --color-toast: #3a2b38;
   --color-toast-line: #4a3848;
 
@@ -143,7 +155,7 @@
   --color-bg: #161015;
   --color-surface-raised: #281e28;
   --color-border: #352835;
-  --color-border-strong: #4a3a48;
+  --color-border-strong: #6f5a6b;
   --color-divider: #2a202a;
   --color-primary-dark: #e6b8d3;
   --color-primary-light: #2e2030;
@@ -217,6 +229,11 @@ body {
   flex: none;
   border-radius: 999px 999px 4px 4px;
 }
+/* Time nobody can be booked: lunch, days off, before and after working hours */
+.hatched {
+  background: repeating-linear-gradient(135deg, var(--color-petal) 0 7px, var(--color-surface-raised) 7px 14px);
+}
+
 /* ── §10 Accessibility: Focus visible ring ── */
 :focus-visible {
   outline: 2px solid var(--color-primary);
@@ -259,8 +276,8 @@ body {
 .form-input {
   height: 52px;
   padding: 0 16px;
-  background: var(--color-surface-raised);
-  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   font-size: 16px;
   color: var(--color-ink);
@@ -361,35 +378,6 @@ body {
 }
 .backdrop-enter {
   animation: backdrop-in 0.2s ease-out;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes promptEnter {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-@keyframes promptExit {
-  from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(8px) scale(0.96);
-  }
 }
 
 /* ── § PushOptIn Component ───────────────────────────────── */

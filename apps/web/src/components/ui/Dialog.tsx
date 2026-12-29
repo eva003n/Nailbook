@@ -34,7 +34,6 @@ export default function Dialog({
     if (!dialog) return;
     if (open && !dialog.open) {
       dialog.showModal();
-      // Focus moves to the destructive/confirm action on open
       confirmRef.current?.focus();
     } else if (!open && dialog.open) {
       dialog.close();
@@ -52,17 +51,10 @@ export default function Dialog({
     return () => dialog.removeEventListener("cancel", handleCancel);
   }, [onCancel]);
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLDialogElement>) => {
-    if (e.key === "Enter" && !isConfirming) {
-      onConfirm();
-    }
-  };
-
   return (
     <dialog
       ref={dialogRef}
-      onKeyDown={handleKeyDown}
-      className="m-auto w-[calc(100vw-40px)] max-w-sm rounded-(--radius-xl) border-none bg-surface p-0 text-ink shadow-(--shadow-modal) backdrop:bg-ink/50 backdrop:backdrop-blur-[2px]"
+      className="m-auto w-[calc(100vw-40px)] max-w-md rounded-(--radius-xl) border-none bg-surface p-0 text-ink shadow-(--shadow-modal) backdrop:bg-ink/50 backdrop:backdrop-blur-[2px]"
       aria-labelledby="dialog-title"
       aria-describedby={description ? "dialog-description" : undefined}
     >
@@ -76,18 +68,18 @@ export default function Dialog({
           </p>
         )}
         {children}
-        <div className="mt-6 flex gap-2.5">
-          <Button variant="secondary" fullWidth onClick={onCancel} disabled={isConfirming}>
-            {cancelLabel}
-          </Button>
+        <div className="mt-6 flex flex-col gap-2.5">
           <Button
             ref={confirmRef}
-            variant={destructive ? "destructive" : "primary"}
+            className={destructive ? "bg-error text-white hover:bg-error hover:brightness-90" : undefined}
             fullWidth
             onClick={onConfirm}
             loading={isConfirming}
           >
             {confirmLabel}
+          </Button>
+          <Button variant="secondary" fullWidth onClick={onCancel} disabled={isConfirming}>
+            {cancelLabel}
           </Button>
         </div>
       </div>

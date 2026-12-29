@@ -1,9 +1,11 @@
+import { cn } from "@/lib/cn";
+
 interface AvatarProps {
   name: string;
   size?: "sm" | "md" | "lg" | "xl";
+  className?: string;
 }
 
-/* Tints derived from the plum palette + category swatches */
 const TINTS = [
   "bg-avatar-1-bg text-avatar-1-fg",
   "bg-avatar-2-bg text-avatar-2-fg",
@@ -13,30 +15,30 @@ const TINTS = [
 ];
 
 function tintForName(name: string) {
-  const hash = name.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  const hash = name.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0);
   return TINTS[hash % TINTS.length];
 }
 
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
-
 const sizeClasses = {
-  sm: "h-8 w-8 text-xs",
-  md: "h-10 w-10 text-sm",
-  lg: "h-15 w-15 text-xl",
-  xl: "h-18 w-18 text-2xl",
+  sm: "h-9 w-9 text-sm",
+  md: "h-10.5 w-10.5 text-[0.9375rem]",
+  lg: "h-13.5 w-13.5 text-lg",
+  xl: "h-15 w-15 text-xl",
 };
 
-export default function Avatar({ name, size = "md" }: AvatarProps) {
+/** A nail with the person's initial: round top, flat base. */
+export default function Avatar({ name, size = "md", className }: AvatarProps) {
   return (
-    <div
-      className={`flex shrink-0 items-center justify-center rounded-full font-display font-bold ${tintForName(name)} ${sizeClasses[size]}`}
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-t-full rounded-b-[4px] font-bold",
+        tintForName(name),
+        sizeClasses[size],
+        className,
+      )}
       aria-hidden="true"
     >
-      {initials(name)}
-    </div>
+      {name.trim().charAt(0).toUpperCase() || "?"}
+    </span>
   );
 }

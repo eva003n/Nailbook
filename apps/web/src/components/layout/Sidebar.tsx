@@ -1,62 +1,46 @@
 import { NavLink } from "react-router-dom";
-import { clsx } from "clsx";
-import { NAV_ITEMS } from "@/components/layout/navConfig";
+import { cn } from "@/lib/cn";
+import { ROLE_NAMES } from "@/lib/roles";
+import { sideItems } from "@/components/layout/navConfig";
+import { COUNT_LABELS, useNavCounts } from "@/components/layout/useNavCounts";
 import Logo from "@/components/layout/Logo";
 import Avatar from "@/components/ui/Avatar";
-import { usePendingCount } from "@/pages/bookings/hooks/useBookings";
 import { useAuthStore } from "@/store/auth.store";
-import { useUiStore } from "@/store/ui.store";
-import { THEME_OPTIONS } from "@/lib/themeOptions";
 
-/** Desktop/tablet navigation: icon-only at md, icon + label at lg. */
+/** Staff menu from tablet width: icons only at md, with words at lg. */
 export default function Sidebar() {
-  const pendingCount = usePendingCount();
+  const counts = useNavCounts();
   const user = useAuthStore((s) => s.user);
-  const theme = useUiStore((s) => s.theme);
-  const setTheme = useUiStore((s) => s.setTheme);
-  const themeIndex = Math.max(THEME_OPTIONS.findIndex((o) => o.value === theme), 0);
-  const current = THEME_OPTIONS[themeIndex];
-  const next = THEME_OPTIONS[(themeIndex + 1) % THEME_OPTIONS.length];
-  const ThemeIcon = current.icon;
+  if (!user) return null;
 
   return (
-    <aside
-      className="sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-paper px-3 pt-7 pb-5 md:flex md:w-20 lg:w-60 lg:px-4"
-      aria-label="Primary"
-    >
-      <div className="flex justify-center px-0 lg:justify-start lg:px-2.5">
-        <span className="lg:hidden">
-          <Logo showWord={false} />
-        </span>
-        <span className="hidden lg:inline">
-          <Logo />
-        </span>
+    <aside className="sticky top-0 hidden h-dvh shrink-0 flex-col overflow-y-auto bg-ground px-3 pt-6 pb-5 md:flex md:w-20 lg:w-58 lg:px-3.5">
+      <div className="flex justify-center lg:justify-start lg:px-2.5">
+        <span className="lg:hidden"><Logo onDark showWord={false} /></span>
+        <span className="hidden lg:inline"><Logo onDark /></span>
       </div>
 
-      <nav className="mt-10 flex flex-col gap-1">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const showBadge = item.to === "/bookings" && pendingCount > 0;
+      <nav className="mt-7 flex flex-col gap-1" aria-label="Primary">
+        {sideItems(user.role).map(({ to, label, icon: Icon, badge }) => {
+          const count = badge ? counts[badge] : 0;
           return (
             <NavLink
-              key={item.to}
-              to={item.to}
-              title={item.label}
+              key={to}
+              to={to}
+              title={label}
               className={({ isActive }) =>
-                clsx(
-                  "relative flex min-h-11 items-center justify-center gap-3 rounded-(--radius-md) px-3 text-[0.9375rem] transition-colors lg:justify-start",
-                  isActive ? "bg-petal font-semibold text-plum-deep" : "font-medium text-ink-2 hover:bg-petal/60 hover:text-ink",
+                cn(
+                  "relative flex min-h-11.5 items-center justify-center gap-3 rounded-(--radius-md) px-3.5 text-[0.9375rem] font-semibold text-on-ground transition-colors focus-visible:outline-white lg:justify-start",
+                  isActive ? "bg-ground-2" : "hover:bg-ground-2/50",
                 )
               }
             >
               <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span className="hidden lg:inline">{item.label}</span>
-              {showBadge && (
-                <span
-                  className="absolute top-1.5 right-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-plum px-1.5 text-xs font-bold text-white lg:static lg:ml-auto lg:h-5.5 lg:min-w-5.5"
-                  aria-label={`${pendingCount} waiting for approval`}
-                >
-                  {pendingCount}
+              <span className="sr-only lg:not-sr-only">{label}</span>
+              {badge && count > 0 && (
+                <span className="absolute top-1 right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-nail px-1.5 text-xs font-bold text-[#2b1d27] lg:static lg:ml-auto">
+                  {count}
+                  <span className="sr-only"> {COUNT_LABELS[badge]}</span>
                 </span>
               )}
             </NavLink>
@@ -64,26 +48,13 @@ export default function Sidebar() {
         })}
       </nav>
 
-      <button
-        type="button"
-        onClick={() => setTheme(next.value)}
-        aria-label={`Theme: ${current.label}. Switch to ${next.label}`}
-        title={`Theme: ${current.label}`}
-        className="mt-auto mb-2 flex min-h-11 items-center justify-center gap-3 rounded-(--radius-md) px-2.5 text-sm font-semibold text-ink-2 transition-colors hover:bg-petal hover:text-ink lg:justify-start"
-      >
-        <ThemeIcon size={20} aria-hidden="true" />
-        <span className="hidden lg:inline">{current.label} theme</span>
-      </button>
-
-      {user && (
-        <div className="flex items-center justify-center gap-3 rounded-(--radius-lg) border-line p-0 lg:justify-start lg:border lg:bg-surface lg:p-3">
-          <Avatar name={user.name} size="sm" />
-          <div className="hidden min-w-0 lg:block">
-            <div className="truncate text-sm font-semibold text-ink">{user.name}</div>
-            <div className="truncate text-[0.8125rem] text-ink-2">{user.role === "OWNER" ? "Owner" : "Staff"}</div>
-          </div>
+      <div className="mt-auto flex items-center justify-center gap-3 pt-6 lg:justify-start lg:px-2">
+        <Avatar name={user.name} />
+        <div className="hidden min-w-0 lg:block">
+          <div className="truncate text-[0.9375rem] font-semibold text-on-ground">{user.name}</div>
+          <div className="text-sm text-on-ground-2">{ROLE_NAMES[user.role]}</div>
         </div>
-      )}
+      </div>
     </aside>
   );
 }

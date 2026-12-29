@@ -2,7 +2,7 @@
  * Button — Nailbook "Lacquer" design
  *
  * Variants: primary (plum), secondary (white + line border), destructive
- * (outlined red; always behind a confirmation dialog), ghost, whatsapp.
+ * (outlined red; always behind a confirmation dialog), ghost.
  * Sizes: md 44px / radius 12, lg 52px / radius 16 (mobile primary actions).
  * Width: primary, destructive and ghost fill their container unless
  * `fullWidth={false}` (legacy behaviour kept for existing forms).
@@ -10,7 +10,7 @@
 import { forwardRef, type ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive" | "whatsapp";
+type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -20,11 +20,10 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: "bg-plum text-white hover:bg-plum-strong",
-  secondary: "border border-line bg-surface text-plum-deep hover:bg-petal",
-  destructive: "border border-error-line bg-surface text-error hover:bg-error-bg",
+  primary: "bg-plum-strong text-white hover:bg-plum-hover",
+  secondary: "border border-border-strong bg-surface text-ink hover:bg-petal",
+  destructive: "border border-border-strong bg-surface text-error hover:bg-error-bg",
   ghost: "bg-transparent text-plum-deep hover:bg-petal",
-  whatsapp: "bg-whatsapp-bg text-whatsapp hover:brightness-95",
 };
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -41,7 +40,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(
           "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-semibold",
           "transition-colors duration-150 active:scale-[0.98]",
-          size === "lg" ? "min-h-13 rounded-(--radius-lg) px-6 text-md" : "min-h-11 rounded-(--radius-md) px-4.5 text-[0.9375rem]",
+          size === "lg" ? "min-h-13 rounded-(--radius-md) px-6 text-base" : "min-h-11 rounded-(--radius-md) px-4.5 text-[0.9375rem]",
           fills && "w-full",
           variantClasses[variant],
           (disabled || loading) && "cursor-not-allowed opacity-50 active:scale-100",
