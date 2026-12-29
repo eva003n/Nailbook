@@ -12,6 +12,8 @@ export default defineConfig({
       strategies: "injectManifest", // need for custom push event handling
       srcDir: "src",
       filename: "sw.ts",
+      // Shows nothing to the user: it lets useAutoUpdate pick a safe moment to
+      // update. "autoUpdate" would reload in the middle of a form.
       registerType: "autoUpdate",
       injectRegister: false,
 

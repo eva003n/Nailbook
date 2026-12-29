@@ -7,6 +7,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      // Only the PWA plugin provides this module, and tests run without the plugin.
+      'virtual:pwa-register/react': path.resolve(__dirname, './node_modules/vite-plugin-pwa/dist/client/build/react.js'),
     },
   },
   test: {
