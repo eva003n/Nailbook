@@ -6,7 +6,7 @@
  * slots produced by the Availability Engine (getAvailableSlots).
  *
  * Future strategies (customer preferences, technician preferences, least busy
- * periods, AI ranking, etc.) can be added by implementing a new strategy
+ * periods, etc.) can be added by implementing a new strategy
  * function and registering it in the `strategies` map.
  */
 
@@ -48,7 +48,7 @@ export const TIME_PERIODS: Record<TimePeriod, TimePeriodRange> = {
  * Minimal slot shape the Recommendation Engine works with.
  * Accepts any object with at least `time` and `appointmentAt`,
  * making it compatible with both the Availability Engine's Slot
- * and the FSM's simpler slot representation.
+ * and simpler slot lists.
  */
 export interface SlotLike {
   time: string;

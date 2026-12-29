@@ -1,51 +1,31 @@
-// Booking module — layered architecture
-// Application
 export { BookingApplicationService } from "./application/BookingApplicationService.js";
-export type { CreateBookingResult } from "./application/BookingApplicationService.js";
-
-// Domain
-export { BookingDomainService } from "./domain/BookingDomainService.js";
-export type { BookingDomainServiceDeps, ValidatedBooking } from "./domain/BookingDomainService.js";
-export { ServiceInactiveError, CustomerNotFoundError } from "./domain/BookingDomainService.js";
-export { BookingPolicy } from "./domain/BookingPolicy.js";
 export {
+  BookingDomainService,
+  BookingMissingError,
+  BookingPastDateError,
+  BookingTransitionError,
+  CustomerNotFoundError,
+  OPEN_STATUSES,
+  RulesNotAcceptedError,
+  ServiceInactiveError,
+} from "./domain/BookingDomainService.js";
+export {
+  BookingPolicy,
   SlotAlignmentError,
   OutsideBusinessHoursError,
   BusinessClosedError,
   MinimumNoticeError,
 } from "./domain/BookingPolicy.js";
-export { BookingConflictService, BookingConflictError } from "./domain/BookingConflictService.js";
-
-// Ports
+export { BookingConflictError, isOverlapError } from "./domain/BookingConflictError.js";
 export type {
-  BookingRepository,
-  CreateBookingRecord,
-  ServiceRepository,
-  CustomerRepository,
-  BusinessHoursRepository,
-  UnitOfWork,
-} from "./ports/index.js";
-
-// Infrastructure
-export {
-  PrismaBookingRepository,
-  PrismaServiceRepository,
-  PrismaCustomerRepository,
-  PrismaBusinessHoursRepository,
-  PrismaUnitOfWork,
-} from "./infrastructure/index.js";
-
-// Types
-export type {
-  CreateBookingInput,
-  CancelBookingInput,
-  RescheduleBookingInput,
-  BookingResult,
-  ServiceData,
-  CustomerData,
+  ActorType,
   BusinessHoursData,
-  BookingCandidate,
-  StatusHistoryEntry,
-  ActorType
+  CancelBookingInput,
+  CreateBookingInput,
+  RescheduleBookingInput,
+  ServiceData,
 } from "./types.js";
-export { SLOT_GRANULARITY_MINUTES, MAX_SERVICE_MINUTES } from "./types.js";
+export { SLOT_GRANULARITY_MINUTES } from "./types.js";
+
+export * from "./application/holds.js";
+export * from "./application/approvals.js";

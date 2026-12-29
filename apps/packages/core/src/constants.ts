@@ -9,14 +9,11 @@
 export const Queue_Names = {
   NOTIFICATIONS: "notifications",
   PAYMENTS: "payments",
-  CONVERSATIONS: "conversations",
 } as const;
 
 export const JOB_NAMES = {
-  WHATSAPP: "send-whatsapp",
+  SMS: "send-sms",
   EMAIL: "send-email",
-  FSM_IN: "whatsapp-inbound",
-  FSM_OUT: "whatsapp-outbound",
 
   // Payments
   STK_PUSH: "stk-push",
@@ -24,10 +21,8 @@ export const JOB_NAMES = {
   STK_TIMEOUT_CHECK: "payment-timeout-check",
   STK_RECONCILIATION: "payment_reconciliation",
   // Notifications
-  PAYMENT_CONFIRMATION: "whatsapp-payment-confirmed",
-  PAYMENT_FAILURE: "whatsapp-payment-failed",
-  PAYMENT_RETRY: "payment-retry-prompt",
-  PAYMENT_EXPIRED: "payment-expired-notification",
   PUSH_NOTIFICATION: "send-push",
+  // Bookings
+  BOOKING_CHECKS: "booking-checks",
 } as const;
 

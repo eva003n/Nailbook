@@ -1,5 +1,4 @@
-import { createHmac } from "node:crypto";
-import { string } from "zod";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 
 // prehash(pepper + password) -< KDF
 export function getPrehash(secret: string | undefined, password: string) {
@@ -11,8 +10,24 @@ export function getPrehash(secret: string | undefined, password: string) {
   return createHmac("sha256", pepper).update(password, "utf-8").digest("base64");
 }
 
+export const LOGIN_LINK_HOURS = 48;
+
+export const hashLoginToken = (token: string): string => createHash("sha256").update(token).digest("hex");
+
+/** A one-time link for choosing a password. Show the token once and save only `data`. */
+export function newLoginLink(now = new Date()) {
+  const token = randomBytes(32).toString("base64url");
+  return {
+    token,
+    data: { loginLinkHash: hashLoginToken(token), loginLinkExpiresAt: new Date(now.getTime() + LOGIN_LINK_HOURS * 3_600_000) },
+  };
+}
+
+/** After the #, so the token never reaches a server log. */
+export const loginLinkUrl = (webUrl: string, token: string): string => `${webUrl.replace(/\/+$/, "")}/admin/set-password#${token}`;
+
 /**
- * Phone number utilities for WhatsApp and M-Pesa integration.
+ * Phone number utilities for SMS and M-Pesa.
  * Kenya numbers are normalized to E.164 format (+2547...).
  */
 
@@ -31,11 +46,11 @@ export function getPrehash(secret: string | undefined, password: string) {
 export function normalizeKenyanPhone(raw: string): string {
   const digits = raw.replace(/[^\d]/g, "");
 
-  if (digits.length === 9 && digits.startsWith("7")) {
+  if (digits.length === 9 && /^[17]/.test(digits)) {
     return `254${digits}`;
   }
 
-  if (digits.length === 10 && digits.startsWith("07")) {
+  if (digits.length === 10 && /^0[17]/.test(digits)) {
     return `254${digits.slice(1)}`;
   }
 
@@ -71,3 +86,5 @@ export function maskKenyanPhone(phone: string) {
 
   return countryCode && countryCode !== "0" ? `+${countryCode}${masked}` : `0${masked}`;
 }
+
+export * from "./time.js";

@@ -7,4 +7,3 @@ export * from "./queues/queues.js";
 export * from "./workers/index.js";
 export * from "../utils/index.js";
 export * from "../constants.js";
-export * from "./whatsapp/index.js"

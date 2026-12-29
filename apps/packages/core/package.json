@@ -24,7 +24,9 @@
     "db:reset": "prisma migrate reset --config prisma/prisma.config.ts",
     "test": "vitest run",
     "db:seed": "prisma db seed --config prisma/prisma.config.ts ",
-    "typecheck": "tsc --no-emit"
+    "db:owner-link": "tsx prisma/seed.ts owner-link",
+    "db:check-bookings": "tsx prisma/check-bookings.ts",
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",

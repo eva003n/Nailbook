@@ -1,175 +1,88 @@
-import type { PrismaClient } from "../lib/prisma.ts";
+import {
+  BOOKING_CONFIG,
+  fitsSnugly,
+  hasFreeChair,
+  isFree,
+  loadChairUse,
+  loadTechnicianDays,
+  type AvailabilityDb,
+  type AvailabilityOptions,
+} from "./availability.js";
+import { loadRules } from "./settings.js";
+import { fromNairobi, nairobiDayBounds, nairobiTime } from "../utils/time.js";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type PrismaClientLike = any;
+const MINUTE = 60_000;
 
 export interface Slot {
+  /** "HH:mm" in Nairobi */
   time: string;
   available: boolean;
+  /** Fits next to another booking, a break, or the start or end of the day. Show these first */
+  suggested: boolean;
   appointmentAt: string;
+  /** Technicians who are free at this time */
+  technicianIds: string[];
 }
 
-export const BOOKING_CONFIG = {
-  slotIntervalMinutes: 15,
-  minimumNoticeMinutes: 30,
-  maxAdvanceDays: 30,
-  bufferBetweenAppointmentsMinutes: 10,
-};
-
-const roundUp = (
-  date: Date,
-  intervalMinutes: number = BOOKING_CONFIG.slotIntervalMinutes,
-) => {
-  const intervalMs = intervalMinutes * 60 * 1000;
-  return new Date(Math.ceil(date.getTime() / intervalMs) * intervalMs);
-};
-
-const isToday = (someDate: Date) => {
-  const today = new Date();
-  return (
-    someDate.getUTCDate() === today.getUTCDate() &&
-    someDate.getUTCMonth() === today.getUTCMonth() &&
-    someDate.getUTCFullYear() === today.getUTCFullYear()
-  );
-};
-
-/**
- * Compute available time slots for a given date and service.
- * Pure function — no side effects. Reads from DB but does not mutate.
- * Candidates are generated every `slotIntervalMinutes`, then filtered to
- * ones where the full service duration fits before closing, respects the
- * minimum notice period, and doesn't overlap an existing booking (padded
- * with `bufferBetweenAppointmentsMinutes` on both sides).
- *
- * @param prisma - An instance of PrismaClient (created per-app with its own config)
- */
-export async function getAvailableSlots(
-  prisma: PrismaClientLike,
-  date: string,
-  serviceIds: string,
-): Promise<{
+export interface DayAvailability {
   date: string;
-  // serviceId: string;
-  // serviceName: string;
   durationMinutes: number;
   totalSlots: number;
   availableSlots: number;
   slots: Slot[];
-}> {
-  // YYYY-MM-DD  T (delimiter/separator)  HH:mm:ss.sssZ (UTC timezone)
-  const targetDate = new Date(date + "T00:00:00.000Z"); // ISO format for the target date in UTC
-  const dayOfWeek = targetDate.getDay(); // sunday(0) -> saturday(6)
+}
 
-  // Get business hours for target day of the week
-  const businessHours = await prisma.businessHours.findUnique({
-    where: { dayOfWeek },
-  });
+/**
+ * Start times on a Nairobi date that fit the chosen services.
+ * @throws SalonClosedError when the salon doesn't open that day
+ */
+export async function getAvailableSlots(
+  db: AvailabilityDb,
+  date: string,
+  serviceIds: string,
+  options: AvailabilityOptions & { durationMinutes?: number } = {},
+): Promise<DayAvailability> {
+  const ids = [...new Set(serviceIds.split(",").map((id) => id.trim()).filter(Boolean))];
+  const services = await db.nailService.findMany({ where: { id: { in: ids } } });
+  if (ids.length === 0 || services.length !== ids.length) throw new Error("Service not found");
 
-  // no business hours or not a working day (mostly sunday)
-  if (!businessHours || !businessHours.isActive) {
-    throw new Error("The salon is closed on the requested date");
-  }
+  const minutes = options.durationMinutes ?? services.reduce((sum, s) => sum + s.durationMinutes, 0);
+  const online = options.online ?? false;
+  const [rules, days] = await Promise.all([loadRules(db), loadTechnicianDays(db, date, ids, options)]);
+  const visit = { cleanUpMinutes: rules.cleanUpMinutes, online };
 
-  const ids = serviceIds.split(",")
-  // Get service duration per service
-  const services = await prisma.nailService.findMany({
-    where: { id: { in: ids} },
-  });
+  const chairs = services.some((s) => s.category === "PEDICURE") ? rules.pedicureChairs : null;
+  const bounds = nairobiDayBounds(date);
+  const chairUse = chairs === null ? [] : await loadChairUse(db, bounds.start, bounds.end, options.excludeBookingId);
+  const chairFree = (start: number) =>
+    chairs === null || hasFreeChair(chairUse, chairs, { start, end: start + (minutes + rules.cleanUpMinutes) * MINUTE });
 
-  if (services.length === 0) {
-    throw new Error("Service not found");
-  }
+  const interval = BOOKING_CONFIG.slotIntervalMinutes * MINUTE;
+  const dayStart = fromNairobi(date).getTime();
+  const opens = Math.min(...days.map((d) => d.opens));
+  const closes = Math.max(...days.map((d) => d.closes));
+  const earliest = Math.max(opens, Date.now() + (online ? rules.minimumNoticeMinutes * MINUTE : 0));
 
-  const totalDurationMinutes = services.filter((s: any) => s !== null).reduce((sum: number, s: any) => sum + s.durationMinutes, 0); 
-
-  // Parse open/close times
-  const openParts = businessHours.openTime.split(":"); // ["07", "00"]
-  const closeParts = businessHours.closeTime.split(":"); // ["19", "00"]
-  const openHour = Number(openParts[0]); // 7
-  const openMin = Number(openParts[1]); // 0
-  const closeHour = Number(closeParts[0]); // 19
-  const closeMin = Number(closeParts[1]); // 0
-
-  // day start and day end
-  const dayStart = new Date(targetDate);
-  dayStart.setUTCHours(openHour, openMin, 0, 0);
-
-  const dayEnd = new Date(targetDate);
-  dayEnd.setUTCHours(closeHour, closeMin, 0, 0);
-
-  // Get existing bookings for a particular date
-  const existingBookings = await prisma.booking.findMany({
-    where: {
-      appointmentAt: {
-        gte: dayStart,
-        lt: dayEnd,
-      },
-      status: { notIn: ["CANCELLED", "NO_SHOW",] },
-    },
-    select: {
-      appointmentAt: true,
-      durationMinutes: true,
-    },
-  });
-
-  // Timing constants (in ms)
-  const minimumNoticeMs = BOOKING_CONFIG.minimumNoticeMinutes * 60 * 1000;
-  const bufferMs =
-    BOOKING_CONFIG.bufferBetweenAppointmentsMinutes * 60 * 1000;
-  const intervalMs = BOOKING_CONFIG.slotIntervalMinutes * 60 * 1000;
-  const durationMs = totalDurationMinutes * 60 * 1000;
-
-  // First candidate start time: today respects minimum notice, future days start at open
-  let current = isToday(dayStart)
-    ? roundUp(new Date(Date.now() + minimumNoticeMs))
-    : roundUp(dayStart);
-
-  // Pre-pad existing bookings with the buffer on both sides, once, outside the loop
-  const paddedBookings = existingBookings.map((booking: { appointmentAt: string | Date; durationMinutes: number }) => {
-    const bookingStart = new Date(booking.appointmentAt).getTime();
-    const bookingEnd = bookingStart + booking.durationMinutes * 60 * 1000;
-    return {
-      start: bookingStart - bufferMs,
-      end: bookingEnd + bufferMs,
-    };
-  });
-
-  // Generate all candidate slots at slotIntervalMinutes granularity
   const slots: Slot[] = [];
-
-  while (current.getTime() + durationMs <= dayEnd.getTime()) {
-    const slotEndMs = current.getTime() + durationMs;
-
-    // Check if slot overlaps with any existing (buffer-padded) booking
-    const isAvailable = !paddedBookings.some(
-      (booking: { start: number; end: number }) =>
-        current.getTime() < booking.end && slotEndMs > booking.start,
-    );
-
-    // Convert to EAT display time (UTC+3)
-    const eatHour = (current.getUTCHours() + 3) % 24;
-    const eatMin = current.getUTCMinutes();
-    const timeStr = `${String(eatHour).padStart(2, "0")}:${String(eatMin).padStart(2, "0")}`; // "00:00"
-
-    slots.push({
-      time: timeStr,
-      available: isAvailable,
-      appointmentAt: current.toISOString(),
-    });
-
-    // Move to next candidate (step by granularity, not by service duration)
-    current = new Date(current.getTime() + intervalMs);
+  if (days.length > 0) {
+    let start = dayStart + Math.ceil((earliest - dayStart) / interval) * interval;
+    for (; start + minutes * MINUTE <= closes; start += interval) {
+      const free = chairFree(start) ? days.filter((d) => isFree(d, start, minutes, visit)) : [];
+      slots.push({
+        time: nairobiTime(new Date(start)),
+        available: free.length > 0,
+        suggested: free.some((d) => fitsSnugly(d, start, minutes, visit)),
+        appointmentAt: new Date(start).toISOString(),
+        technicianIds: free.map((d) => d.id),
+      });
+    }
   }
-
-  const availableCount = slots.filter((s) => s.available).length;
 
   return {
     date,
-    // serviceId,
-    // serviceName: service.name,
-    durationMinutes: totalDurationMinutes,
+    durationMinutes: minutes,
     totalSlots: slots.length,
-    availableSlots: availableCount,
+    availableSlots: slots.filter((s) => s.available).length,
     slots,
   };
 }

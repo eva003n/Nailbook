@@ -6,7 +6,7 @@ import axios, {
 import type { Logger } from "pino";
 
 export interface HttpClientConfig {
-  serviceName: string; // for logging/metrics tagging — e.g. "mpesa", "whatsapp"
+  serviceName: string; // for logging/metrics tagging — e.g. "mpesa", "sms"
   baseURL: string;
   timeoutMs: number;
   maxRetries?: number; // default 0 — opt in per service

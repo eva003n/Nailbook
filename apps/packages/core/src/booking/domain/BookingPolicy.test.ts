@@ -50,40 +50,40 @@ describe("BookingPolicy (TESTING.md §4.2 — pure domain logic)", () => {
     };
 
     it("accepts a booking within business hours", () => {
-      const start = new Date("2026-08-10T09:00:00.000Z");
-      const end = new Date("2026-08-10T10:00:00.000Z");
+      const start = new Date("2026-08-10T09:00:00.000+03:00");
+      const end = new Date("2026-08-10T10:00:00.000+03:00");
       expect(() =>
         BookingPolicy.assertWithinBusinessHours(start, end, businessHours),
       ).not.toThrow();
     });
 
     it("accepts a booking exactly at opening time", () => {
-      const start = new Date("2026-08-10T08:00:00.000Z");
-      const end = new Date("2026-08-10T09:00:00.000Z");
+      const start = new Date("2026-08-10T08:00:00.000+03:00");
+      const end = new Date("2026-08-10T09:00:00.000+03:00");
       expect(() =>
         BookingPolicy.assertWithinBusinessHours(start, end, businessHours),
       ).not.toThrow();
     });
 
     it("accepts a booking ending exactly at closing time", () => {
-      const start = new Date("2026-08-10T18:00:00.000Z");
-      const end = new Date("2026-08-10T19:00:00.000Z");
+      const start = new Date("2026-08-10T18:00:00.000+03:00");
+      const end = new Date("2026-08-10T19:00:00.000+03:00");
       expect(() =>
         BookingPolicy.assertWithinBusinessHours(start, end, businessHours),
       ).not.toThrow();
     });
 
     it("rejects a booking starting before opening time", () => {
-      const start = new Date("2026-08-10T07:30:00.000Z");
-      const end = new Date("2026-08-10T08:30:00.000Z");
+      const start = new Date("2026-08-10T07:30:00.000+03:00");
+      const end = new Date("2026-08-10T08:30:00.000+03:00");
       expect(() =>
         BookingPolicy.assertWithinBusinessHours(start, end, businessHours),
       ).toThrow(OutsideBusinessHoursError);
     });
 
     it("rejects a booking ending after closing time", () => {
-      const start = new Date("2026-08-10T18:30:00.000Z");
-      const end = new Date("2026-08-10T19:30:00.000Z");
+      const start = new Date("2026-08-10T18:30:00.000+03:00");
+      const end = new Date("2026-08-10T19:30:00.000+03:00");
       expect(() =>
         BookingPolicy.assertWithinBusinessHours(start, end, businessHours),
       ).toThrow(OutsideBusinessHoursError);
@@ -91,8 +91,8 @@ describe("BookingPolicy (TESTING.md §4.2 — pure domain logic)", () => {
 
     it("rejects when the salon is closed (isActive=false)", () => {
       const closed = { ...businessHours, isActive: false };
-      const start = new Date("2026-08-10T09:00:00.000Z");
-      const end = new Date("2026-08-10T10:00:00.000Z");
+      const start = new Date("2026-08-10T09:00:00.000+03:00");
+      const end = new Date("2026-08-10T10:00:00.000+03:00");
       expect(() =>
         BookingPolicy.assertWithinBusinessHours(start, end, closed),
       ).toThrow(BusinessClosedError);

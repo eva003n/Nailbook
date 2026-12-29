@@ -1,38 +1,35 @@
-/**
- * Shared DTOs and value objects for the booking module.
- */
+/** Shared DTOs for the booking module. */
 
-export type ActorType = "OWNER" | "CUSTOMER";
+export type ActorType = "OWNER" | "STAFF" | "CUSTOMER" | "SYSTEM";
 
 export interface CreateBookingInput {
   customerId: string;
-  serviceIds: string[]; // multiple services
+  serviceIds: string[];
   appointmentAt: string; // ISO 8601
   actorType: ActorType;
-  notes?: string | null;
-  stylist?: string | undefined;
+  actorId?: string | undefined;
+  /** Leave out for "anyone available" */
+  technicianId?: string | undefined;
+  notes?: string | null | undefined;
+  /** The version of the salon's rules the client accepted. Needed when a deposit is due */
+  acceptedRules?: string | undefined;
+}
+
+export interface RescheduleBookingInput {
+  id: string;
+  newAppointmentAt: string;
+  actorType: ActorType;
+  actorId?: string | undefined;
+  /** Leave out to keep the same technician */
+  technicianId?: string | undefined;
+  reason?: string | undefined;
 }
 
 export interface CancelBookingInput {
   id: string;
   actorType: ActorType;
+  actorId?: string | undefined;
   reason?: string | undefined;
-}
-
-export interface BookingResult {
-  id: string;
-  reference: string;
-  customerId: string;
-  appointmentAt: string;
-  durationMinutes: number;
-  priceKes: number;
-  status: string;
-  paymentStatus: string;
-  notes: string | null;
-  customer: { id: string; name: string; phone: string };
-  services: Array<{ service: { id: string; name: string } }>;
-  payment: { id: string; amountKes: number; status: string } | null;
-  createdAt: string;
 }
 
 export interface ServiceData {
@@ -44,12 +41,6 @@ export interface ServiceData {
   deletedAt: Date | null;
 }
 
-export interface CustomerData {
-  id: string;
-  name: string;
-  phone: string;
-}
-
 export interface BusinessHoursData {
   id: string;
   dayOfWeek: number;
@@ -58,26 +49,4 @@ export interface BusinessHoursData {
   isActive: boolean;
 }
 
-export interface BookingCandidate {
-  appointmentAt: Date;
-  durationMinutes: number;
-}
-
-export interface StatusHistoryEntry {
-  fromStatus: string | null;
-  toStatus: string;
-  actorType: ActorType;
-  actorId?: string | null;
-  reason?: string | null;
-}
-
-export interface RescheduleBookingInput {
-  id: string;
-  newAppointmentAt: string;
-  rescheduledById: string;
-  actorType: ActorType;
-  reason?: string;
-}
-
 export const SLOT_GRANULARITY_MINUTES = 15;
-export const MAX_SERVICE_MINUTES = 120; // 2 hours
