@@ -3,6 +3,9 @@
 ## Hard rules
 
 - **Schema first.** Update `prisma/schema.prisma` before writing any service logic. Run `pnpm prisma migrate dev`.
+- **Schema layout.** `schema.prisma` is grouped by topic: people, clients, services, technicians, bookings, payments, notifications, audit. Each enum sits above the models that use it. Put new ones in their group, so everything about a topic can be read in one place.
+- **Commit every migration** with the schema change it belongs to, and never edit one that has run. CI and deployment build the database from them, and the rule that prevents double bookings exists only there.
+- **After a schema change,** run `prisma:generate` and rebuild core. The API and worker read the built version, so until then they still see the old schema.
 - **No hard deletes.** Set `deletedAt = now()`. Global Prisma middleware filters soft-deleted rows automatically — never add `deletedAt: null` to individual queries.
 - **Audit every state change.** Write to `audit_logs` inside the same DB transaction as the mutation. Example:
 
@@ -23,10 +26,10 @@ await prisma.$transaction([
 ]);
 ```
 
-- **Queue all external calls.** WhatsApp, STK Push, email — enqueue via BullMQ. Never call external APIs inline in a request handler.
+- **Queue all external calls.** STK Push, email — enqueue via BullMQ. Never call external APIs inline in a request handler.
 - **UTC in DB, EAT in UI.** Store all datetimes as UTC. Use `date-fns-tz` with `Africa/Nairobi` for slot generation. The PWA handles EAT display.
 - **Validate env at startup.** `shared/config.ts` uses a Zod `ConfigSchema`. The process exits if any required secret is missing.
-- **Idempotent callbacks.** Daraja and WhatsApp webhook handlers check for duplicate processing before acting (see [domain.md](./domain.md) for specifics).
+- **Idempotent callbacks.** Webhook handlers check for duplicate processing before acting (see [domain.md](./domain.md) for specifics).
 
 ## Redis key naming
 
@@ -50,14 +53,20 @@ Never expose stack traces or internal messages in production responses.
 
 ## Auth
 
-| Role    | Permissions                                                     |
-| ------- | --------------------------------------------------------------- |
-| `ADMIN` | Admin operations eg create users                                |
-| `OWNER` | All operations                                                  |
-| `STAFF` | CRUD bookings, view customers, see payment status (not amounts) |
+| Role | Permissions |
+|---|---|
+| `OWNER` | Everything |
+| `RECEPTIONIST` | Every client and booking, approvals, cash and failed messages. No income, refunds, prices, logins or settings |
+| `STAFF` | A technician: the shared schedule, and their own clients and bookings |
 
-- Enforce with `requireRole(['OWNER'])` middleware.
-- Webhook endpoints skip JWT — validate `X-Hub-Signature-256` for whatsapp and IP allow list for Daraja API.
+The full table and the reasons are in `docs/PRODUCT_REQUIREMENTS.md`, section 3.
+
+- Enforce with `requireRole("OWNER", …)`. For client details use `seesAllClients` and `forViewer`, not a role check of your own.
+- Every admin page needs `authenticate` and a role, the BullMQ board included: its jobs hold phone numbers.
+- Sessions live in Redis. `endSessions(userId)` logs someone out everywhere. Call it whenever a password changes or a login is turned off.
+- One-time links: store `hashLoginToken(token)` only, return the token once with `Cache-Control: no-store`, and keep it after the `#` in links so it never reaches a log.
+- `STAFF` in history, audit and notification records means anyone who isn't the owner. The record's user id says who.
+- Webhook endpoints skip JWT — verify the sender instead (Daraja: IP allow list).
 
 ## Convention: Routes → Controllers → Services
 
@@ -190,11 +199,11 @@ Always use the standard response helpers from `shared/utils/response.ts`:
 
 Never call `res.status().json()` directly in controllers — always go through these helpers.
 ## Logging (Pino)
-Always use the logging instructions in `docs/LOGGING.md`
+Use the shared logger (`shared/lib`), structured with an `event` name. Never log full phone numbers, health notes or payment secrets.
 
 ## Adding an endpoint
 
-1. Document it in `API_SPECIFICATION.md` first.
+1. Check it matches a requirement in `PRODUCT_REQUIREMENTS.md`.
 2. Define Zod validation schema(s) in the controller file.
 3. Implement: route → controller service → Prisma → audit log.
 4. Add integration test against `wannysnails_test` DB.

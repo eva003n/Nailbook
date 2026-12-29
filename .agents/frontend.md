@@ -22,6 +22,8 @@
 19. [Browser Support](#19-browser-support)
 20. [Testing](#20-testing)
 
+**Design first:** a new or changed screen is drawn in the Nailbook design artifact and approved before any UI code. See `.claude/CLAUDE.md`.
+
 ---
 
 ## 1. Project Structure
@@ -64,7 +66,7 @@ src/
 
 ### Tailwind v4 + CSS custom properties
 
-Use **Tailwind v4 utility classes** for layout and spacing. Use **CSS custom property tokens** for colours, shadows, and radii. Tokens are defined in `UI_UX_SPECIFICATION.md` and registered in `index.css` via Tailwind's `@theme` directive.
+Use **Tailwind v4 utility classes** for layout and spacing. Use **CSS custom property tokens** for colours, shadows, and radii. Token values are defined in `apps/web/src/index.css` via Tailwind's `@theme` directive; `UI_UX_SPECIFICATION.md` holds the design decisions behind them.
 
 ```css
 /* index.css */
@@ -501,35 +503,17 @@ const { data: permissions } = usePermissions();
 ## 8. Routing
 
 ### Route structure
-/login                          public
-
-/dashboard                      protected
-
-/bookings                       protected
-
-/bookings/new                   protected — modal over /bookings
-
-/bookings/:id                   protected
-
-/bookings/:id/reschedule        protected — modal over /bookings/:id
-
-/customers                      protected
-
-/customers/:id                  protected
-
-/payments                       protected
-
-/payments/:id                   protected
-
-/settings                       protected — OWNER only
-
-/settings/services              protected — OWNER only
-
-/settings/team                  protected — OWNER only
+```
+Public:     /  /faq  /book  /my-booking  /admin/login
+Staff:      /admin/dashboard  /admin/calendar  /admin/bookings  /admin/bookings/new
+            /admin/bookings/:id  /admin/bookings/:id/reschedule  /admin/customers  /admin/customers/:id
+            /admin/notifications  /admin/more  /admin/settings  /admin/settings/device
+Owner only: /admin/payments  /admin/settings/technicians/(new|:id)  /admin/settings/services/(new|:id)
+```
 
 ### Rules
 
-- **Route-based modals** — `/bookings/new`, `/bookings/:id/reschedule` are real routes rendered as bottom sheets/modals over the parent route. Never use component boolean state for modals that have their own URL. Browser back button and swipe-back dismiss them automatically.
+- **Creating and rescheduling a booking are full pages** with their own address, as in the approved design. Never use component boolean state for modals that have their own URL. Browser back button and swipe-back dismiss them automatically.
 - **Protected routes** wrapped in a single `<ProtectedRoute>` layout component that checks `isAuthenticated` from the auth store.
 - **Params validated immediately:**
 
@@ -816,7 +800,7 @@ Use `vite-plugin-pwa` (Workbox under the hood). Configure per-resource caching s
 ```typescript
 // vite.config.ts
 VitePWA({
-  registerType: "prompt",      // never "autoUpdate" — see update rule below
+  registerType: "prompt",      // shows nothing; useAutoUpdate picks the moment — see update flow below
   workbox: {
     runtimeCaching: [
       {
@@ -844,9 +828,10 @@ VitePWA({
 
 ### Update flow
 
-- `registerType: "prompt"` — **never** silently auto-update and reload underneath the user. A booking owner mid-action must not lose state to an unannounced reload.
-- On `onNeedRefresh`, dispatch to `ui.store`: show a non-dismissible-but-deferrable banner: *"Update available — tap to reload."* Reload only on explicit tap (`updateSW(true)`).
-- On `onOfflineReady`, show a one-time, dismissible toast confirming the app works offline — shown once per install, not every load (track via a flag in IndexedDB, not localStorage — see §7 on storage discipline).
+- Updates install silently: no banner, toast or dialog, neither for a new version nor for "ready to work offline".
+- `hooks/useAutoUpdate.ts` owns registration and updates. A new version waits in the background and is applied, with a reload, when the user next moves to another page, and never while a save is in progress. A half-filled form must not be lost.
+- Keep `registerType: "prompt"` and don't call `skipWaiting()` on install. Either change would reload mid-form or remove page files an open tab still needs.
+- Other open tabs reload on their own next page change. The app checks for new versions hourly and when it returns to the foreground.
 
 ### Installability
 

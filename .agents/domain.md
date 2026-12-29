@@ -4,22 +4,27 @@
 
 ### Slot availability
 ```
-available slots = business hours − blocked slots − non-cancelled bookings
+available slots (per technician) = working hours − active calendar entries
 ```
-- Slot boundaries: 30-minute intervals (configurable in settings).
-- All slot generation uses EAT (`Africa/Nairobi`). Convert to UTC before storing.
-- Re-validate availability server-side at the moment of booking creation — never trust client-sent slot data alone.
+- Calendar entries are bookings, walk-ins, breaks, time off and closures, including clean-up time.
+- Opening and working hours are EAT (`Africa/Nairobi`). Convert to UTC before storing.
+- Re-validate at the moment of booking creation — never trust client-sent slot data alone.
 
-### Double-booking prevention (two layers)
-1. Application: raw SQL overlap check before INSERT.
-2. Database: partial unique index on `appointment_at` where status not in `('CANCELLED', 'NO_SHOW')`.
+### Double-booking prevention
+1. Application check: gives a friendly error.
+2. Database: exclusion constraint on technician + time range over active calendar entries. **This is the guarantee.**
 
-Both must remain in place. Removing either layer creates a race condition.
+Built; see `DATABASE_DESIGN.md`. Every active booking needs a calendar entry, saved in the same transaction. Do not add a unique index on `appointment_at`: it blocks other technicians and misses partial overlaps. Do not use Redis for slot locks.
 
 ### Booking state changes
 - Every transition writes a row to `booking_status_history` and `audit_logs` in the same transaction.
-- Cancelling or rescheduling must cancel all `SCHEDULED` reminder jobs (fetch BullMQ job IDs from `reminders` table, call `reminderQueue.remove(jobId)`).
+- Cancelling or rescheduling a booking must cancel its scheduled SMS reminders. Rescheduling keeps the booking's status.
 - Rescheduling schedules new reminder jobs after cancelling the old ones.
+
+### Who sees a client
+- The owner and receptionist see every client (`seesAllClients`). The receptionist can record cash, but only the owner settles a payment in review.
+- Technicians see colleagues' bookings without the client's details. The rule lives in `bookings.access.ts`: pass bookings through `forViewer`, filter with `ownBookings`, and guard changes with `requireOwnBooking`.
+- Never send technicians the client's id on a colleague's booking. With it, they could book the client for themselves and see the rest.
 
 ## Payments
 
@@ -30,7 +35,8 @@ Both must remain in place. Removing either layer creates a race condition.
 
 ### Callback processing
 - Idempotency check on `mpesaReceiptNumber` before any DB write.
-- Verify `callbackAmount === booking.priceKes`. Amount mismatch → mark `DISPUTED`, alert owner, do not confirm booking.
+- Record the result whatever the booking's status. Never drop a payment.
+- Verify the callback amount against the payment's own amount. Mismatch → review list, alert owner, do not confirm booking. Never mark received money as failed.
 - All processing inside a single Prisma transaction: `PaymentTransaction` INSERT + `Payment` UPDATE + `Booking` UPDATE.
 
 ### payment_transactions

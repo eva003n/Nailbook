@@ -1,6 +1,6 @@
 # AGENTS.md — Nailbook
 
-WhatsApp booking + M-Pesa payments for a Kenyan nail salon — Node.js/Express API,
+Website booking + M-Pesa payments for a Kenyan nail salon — Node.js/Express API,
 React 19 PWA, BullMQ workers, and a shared packages library (pnpm monorepo).
 
 **Toolchain:** Node.js `22.21.1` (`.nvmrc`), pnpm `10.32.1`. Worktree defined in `pnpm-workspace.yaml`.
@@ -30,16 +30,17 @@ Run everything per-app with `pnpm --filter <app> <script>`; `apps/packages/core`
 ## Repo layout
 ```
 apps/api/src/
-  modules/    # auth | bookings | business-hours | customers | dashboard | events
+  modules/v1/ # auth | bookings | business-hours | calendar | technicians | customers | dashboard | events
               # health | notifications | payments | push-subscriptions | services
-              # slots | webhooks
+              # settings | slots | webhooks
   shared/     # middleware | lib | utils | types
 
 apps/packages/core/src/         # @nailbook/core — shared domain (booking), utils,
                            # notification schemas; Prisma schema + seed live here (prisma/)
 
 apps/web/src/
-  pages/      # dashboard | bookings | customers | payments | settings | notifications
+  pages/      # site (public website) | dashboard | calendar | bookings | customers
+              # payments | notifications | settings | more
   components/ # layout + ui (dumb components)
   hooks/      # useSSE, useOnline, usePushSubscription, data-hooks
   lib/        # api client, auth, schemas, sse, IndexedDB
@@ -47,13 +48,13 @@ apps/web/src/
   tests/      # unit | integration | e2e (Playwright)
 
 apps/worker/src/           # ONE background process, a BullMQ Worker per queue
-  index.ts       # entry — starts the three workers, one graceful shutdown
+  index.ts       # entry — starts the workers, one graceful shutdown
   lib/           # shared config, logger, redis, prisma, queues, shutdown
-  conversation/  # WhatsApp FSM + Gemini AI fallback (states/, engine, processors)
   payment/       # M-Pesa STK Push + callback + verification
-  notification/  # email / whatsapp / web-push senders
+  notification/  # SMS / email / web-push senders
+  booking/       # every minute: frees unpaid times, alerts about waiting approvals
 
-docs/         # All spec files
+docs/         # PRD, design, database and research; approved screens in docs/screenshots; page guide in UI_UX_SPECIFICATION.md
 ```
 
 ## Rules by area
@@ -62,25 +63,17 @@ docs/         # All spec files
 |---|---|
 | Backend architecture, DB, API design | [backend.md](./backend.md) |
 | PWA conventions, components, routing | [frontend.md](./frontend.md) |
-| WhatsApp FSM + Gemini AI fallback | [whatsapp.md](./whatsapp.md) |
 | Booking and payment logic | [domain.md](./domain.md) |
 | Testing and git workflow | [workflow.md](./workflow.md) |
 
 ## Spec docs (read before acting)
-**Ignore** the `RESEARCH.md` file
-
 | File | Read when |
 |---|---|
-| `TECHNICAL_SPECIFICATION.md` | Architecture questions |
-| `DATABASE_DESIGN.md` | Schema or query work |
-| `API_SPECIFICATION.md` | Adding/changing endpoints |
-| `BOOKING_WORKFLOW.md` | Booking logic, slot engine |
-| `PAYMENT_WORKFLOW.md` | Daraja STK Push, callbacks |
-| `WHATSAPP_AUTOMATION.md` | FSM states, AI fallback |
-| `SECURITY.md` | Auth, KDPA compliance |
+| `PRODUCT_REQUIREMENTS.md` | Any feature: scope, rules, salon policies, release order |
+| `PROPOSALS.md` | Suggesting or discussing new features. Ideas only: never build one until the owner approves it and it has a requirement number in the PRD. **Never move a proposal into the PRD yourself.** The owner must approve it by its number or name ("I approve PR-13"). A general request such as "write the PRD", "continue" or "build it" is not approval: list the proposals it would need and ask first. Once approved, move it to the PRD, **remove it from this file**, and add it to the PRD's "Approved proposals" table. Unanswered interview questions stay here, under the new requirement number |
+| `DATABASE_DESIGN.md` | Schema or query work, slots and double booking, payments |
 | `UI_UX_SPECIFICATION.md` | PWA screens, design tokens |
-| `PROGRESSIVE_WEB_APPS.md` | PWA setup, service worker, offline behaviour |
-| `DEPLOYMENT.md` | Env vars, Docker, CI/CD |
+| `RESEARCH.md` | Planning new features; Kenyan market, M-Pesa, tax and privacy background. Research, not a spec: the spec docs win on conflict, and its appendix holds older, partly outdated notes. Find topics in the table at the top |
 
 ## Git branches
 - **feature/`<name>`** - each feature get implemented in a new branch

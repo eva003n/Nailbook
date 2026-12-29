@@ -677,8 +677,8 @@ Centred vertically and horizontally in the content area. Never flush to the top.
 | Screen | Icon | Title | Description | CTA |
 |---|---|---|---|---|
 | Dashboard (no bookings) | `CalendarX` | "No appointments today" | — | — |
-| Bookings list | `Calendar` | "No bookings found" | "Customers book via WhatsApp" | "+ New Booking" |
-| Customers | `Users` | "No customers yet" | "Customers appear after their first WhatsApp booking" | — |
+| Bookings list | `Calendar` | "No bookings found" | "Share the website booking link with customers" | "+ New Booking" |
+| Customers | `Users` | "No customers yet" | "Customers appear after their first booking" | — |
 | Payments | `CreditCard` | "No transactions" | "No payments in this period" | — |
 | Customer history | `Clock` | "No past bookings" | — | — |
 | Search (no results) | `SearchX` | "No results for '…'" | "Try a different name or phone number" | — |
@@ -784,7 +784,6 @@ Always use `flex items-center gap-2` — never manual margin adjustments:
 - Test on a real mobile device or iOS Simulator before marking complete.
 - Use `min-h-11` on every interactive element.
 - Include `aria-label` on every icon-only button.
-- Show WhatsApp link (`wa.me/254...`) on customer detail screens.
 - Format all times in EAT 12-hour format ("2:00 PM").
 - Format all amounts as "KES 1,500" (not "KES1500", not "1,500 KES").
 
