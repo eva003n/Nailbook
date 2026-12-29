@@ -17,5 +17,10 @@
   2. **Commit in small steps.** One logical change per commit, staged by file name, never everything at once. If a change fits two types, split it.
   3. **Use the format** in [workflow.md](../.agents/workflow.md#commit-format).
   4. **Use the user's own git identity** (the configured `user.name` and `user.email`) as author and committer. Never change it, and never mention Claude, Anthropic or AI in a commit or pull request: no `Co-Authored-By`, no "Generated with". This overrides any default attribution. This is because the commits are the user's work.
+- **Never read or print environment files.** `.env` files hold real passwords and keys, and anything printed stays in the session. This covers `.env`, `.env.local`, `.env.development`, `.env.production` and `.env.test`, in any folder. `.env.example` files are fine.
+  1. **Search only files tracked by git:** use the Grep tool or `git grep`. Never run a recursive `grep`, `find` or `cat` that could reach an environment file. If a plain recursive search is unavoidable, exclude `.env*`.
+  2. **To learn which settings exist,** read `.env.example` or the config code. If a real value matters, ask the user to check it.
+  3. **Don't print settings** with `env`, `printenv`, `set` or `docker compose config`, or print a variable that holds a secret.
+  4. **If a secret is shown by accident,** stop, tell the user straight away which file and setting it was, without repeating the value, and advise changing it.
 - Keep terminal outputs concise.
 - **Avoid writing code in documentation** The documentation is meant for everyone to use even those who are non-programmers, if the code doesnt involve diagramming for mental model never include it in the documentation. This include SQL, Javascript/typescript but for diagramming purposes that is allowed such as mermaid diagram as code.
