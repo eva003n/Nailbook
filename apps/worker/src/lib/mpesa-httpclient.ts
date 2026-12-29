@@ -1,7 +1,7 @@
-import axios, { AxiosError, AxiosResponse } from "axios";
+import axios from "axios";
 import { _config as config } from "./config.js";
 import { log } from "./logger.js";
-import { createHttpClient, HttpClientError } from "@nailbook/core";
+import { createHttpClient } from "@nailbook/core";
 import { redis } from "./redis.js";
 
 import { z } from "zod";
@@ -11,64 +11,29 @@ const authResponseSchema = z.object({
   expires_in: z.coerce.number(),
 });
 
-type AuthResponse = z.infer<typeof authResponseSchema>;
-
 const MPESA_ACCESS_TOKEN_KEY = "mpesa:access_token";
 const TOKEN_TTL_BUFFER_SECONDS = 60; // refresh before actual expiry
 
-async function getAccessToken() {
-  const clientCredentials = Buffer.from(
+async function getAccessToken(): Promise<string> {
+  const existing = await redis.get(MPESA_ACCESS_TOKEN_KEY);
+  if (existing) return existing;
+
+  const credentials = Buffer.from(
     `${config.DARAJA_CONSUMER_KEY}:${config.DARAJA_CONSUMER_SECRET}`,
   ).toString("base64");
-
   try {
-    // avoid requesting a token on every request
-    const existingToken = await redis.get(MPESA_ACCESS_TOKEN_KEY);
-
-    if (existingToken) return existingToken;
-
-    const response = await axios.get<{}, AxiosResponse<AuthResponse>, {}>(
-      `${config.DARAJA_BASE_URL}/oauth/v1/generate`,
-      {
-        headers: {
-          Authorization: `Basic ${clientCredentials}`,
-        },
-        params: {
-          grant_type: "client_credentials",
-        },
-      },
-    );
-
-    const { data } = authResponseSchema.safeParse(response.data);
-
-    const token = data?.access_token;
-    const expiresIn = data?.expires_in;
-
-    // save token in redis for 1 hour
-
-    const expirySec = Number(expiresIn) - TOKEN_TTL_BUFFER_SECONDS; // prevent serving stale token
-    await redis.setex(MPESA_ACCESS_TOKEN_KEY, expirySec, token as string);
-
-    return token;
+    const response = await axios.get<unknown>(`${config.DARAJA_BASE_URL}/oauth/v1/generate`, {
+      headers: { Authorization: `Basic ${credentials}` },
+      params: { grant_type: "client_credentials" },
+      timeout: 30_000,
+    });
+    const { access_token, expires_in } = authResponseSchema.parse(response.data);
+    await redis.setex(MPESA_ACCESS_TOKEN_KEY, Math.max(1, expires_in - TOKEN_TTL_BUFFER_SECONDS), access_token);
+    return access_token;
   } catch (error) {
-    const err = error as unknown as {
-      response: {
-        status: number,
-        data: Record<string, unknown>
-      }
-    }
-    if(err instanceof AxiosError) {
-       log.error(
-         {
-           event: "mpesa.authorization.failed",
-           status: err.status,
-           data: err.response.data || err.request,
-           error: err.message,
-         },
-         "Mpesa access token generation failed",
-       );
-
-    }
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+    log.error({ event: "mpesa.authorization.failed", status }, "Mpesa access token generation failed");
+    throw new Error("Could not sign in to M-Pesa");
   }
 }
 
