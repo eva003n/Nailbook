@@ -1,75 +1,43 @@
-import type { Request, Response, NextFunction } from "express";
-import { _config } from "../../../shared/lib/config.js";
+import { randomUUID } from "node:crypto";
+import type { Request, Response } from "express";
+import type { PubSubEvent } from "@nailbook/core";
 import { logger, subscriber } from "../../../shared/lib/index.js";
-
+import { asyncHandler } from "../../../shared/utils/asyncHandler.js";
 
 const log = logger.child({ module: "events" });
-import { asyncHandler } from "../../../shared/utils/asyncHandler.js";
-import type { PubSubEvent } from "@nailbook/core";
 
-type SSEClient = {
-  id: string;
-  res: Response;
-};
+/** One entry per open connection: a person can have several tabs and devices. */
+const clients = new Map<string, { userId: string; res: Response }>();
 
-const clients: Map<string, SSEClient> = new Map();
-let clientIdCounter = 0;
-
-export function publishEvent(event: string, data: Record<string, unknown>) {
-  const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-  for (const [, client] of clients) {
-    client.res.write(payload);
-  }
-}
-
-subscriber.subscribe("events")
-
+void subscriber.subscribe("events");
 subscriber.on("message", (_channel, message) => {
-  const payload: PubSubEvent = JSON.parse(message)
-  publishEvent(payload.event, payload.data)
+  const { event, data } = JSON.parse(message) as PubSubEvent;
+  // Meant for us, not for the screens: this person was logged out.
+  if (event === "session.ended") {
+    const { userId } = data as { userId: string };
+    for (const client of clients.values()) if (client.userId === userId) client.res.end();
+    return;
+  }
+  for (const { res } of clients.values()) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+});
 
-})
-
-export const connectSse = asyncHandler(async (req: Request, res: Response, _next: NextFunction) => {
-// client will retry with default 3s
+export const connectSse = asyncHandler(async (req: Request, res: Response) => {
   res.writeHead(200, {
-    "Content-Type": "text/event-stream", // mime TYPE FOR sse
+    "Content-Type": "text/event-stream",
     "Cache-Control": "no-cache",
     Connection: "keep-alive",
-    "X-Accel-Buffering": "no", // if the app is behind a reverse proxy this tells the proxy not to buffer the response to enhance the real time effect no delays
+    "X-Accel-Buffering": "no", // stop reverse proxies from holding messages back
   });
+  res.write(`event: connected\ndata: {"userId":"${req.user.userId}"}\n\n`);
 
-  res.write(`event: connected\ndata: {"userId":"${req.user?.userId}"}\n\n`);
-
-  const clientId = req.session.id;
-  if(!req.session.isSseConnected) { 
-  const client: SSEClient = { id: clientId, res };
-  clients.set(clientId, client);
-  req.session.isSseConnected = true;
-  req.session.save((err) => {
-  log.warn(
-    { event: "session.error", err },
-    "Session saving failed",
-  );
-    
-  })
-  }
-
-  // PING THE CLIENT EVERY 30 SECONDS
-  const pingInterval = setInterval(() => {
-    try {
-      res.write(`event: ping\ndata: {}\n\n`);
-    } catch {
-      clearInterval(pingInterval);
-      clients.delete(clientId);
-    }
-  }, 30_000);
+  const id = randomUUID();
+  clients.set(id, { userId: req.user.userId, res });
+  const ping = setInterval(() => res.write("event: ping\ndata: {}\n\n"), 30_000);
+  log.debug({ event: "sse.client.connected", clients: clients.size }, "SSE client connected");
 
   req.on("close", () => {
-    clearInterval(pingInterval);
-    clients.delete(clientId);
-    log.debug({ event: "sse.client.disconnected", clientId }, "SSE client disconnected");
+    clearInterval(ping);
+    clients.delete(id);
+    log.debug({ event: "sse.client.disconnected", clients: clients.size }, "SSE client disconnected");
   });
-
-  log.debug({ event: "sse.client.connected", clientId, userId: clientId, clients: clients.size }, "SSE client connected");
 });

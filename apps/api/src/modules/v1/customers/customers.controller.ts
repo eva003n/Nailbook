@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { customersService } from "./customers.service.js";
+import { firstName, forViewer } from "../bookings/bookings.access.js";
 import {
   success,
   created,
@@ -27,6 +28,8 @@ export const updateCustomerSchema = z.object({
     .regex(/^254[17]\d{8}$/, "Invalid Kenyan phone number")
     .optional(),
 });
+
+export const lookupCustomerSchema = createCustomerSchema.pick({ phone: true });
 
 export const uuidParamSchema = z.object({
   id: z.string().uuid(),
@@ -63,8 +66,9 @@ export const listCustomers = asyncHandler(
     );
     const search = req.query.search as string | undefined;
 
-    const result = await customersService.list({ page, limit, sort, search });
-    paginated(res, result.customers, result.total, result.page, result.limit);
+    const result = await customersService.list({ page, limit, sort, search, viewer: req.user });
+    const customers = req.user.role === "OWNER" ? result.customers : result.customers.map(({ totalSpentKes: _, ...c }) => c);
+    paginated(res, customers, result.total, result.page, result.limit);
   },
 );
 
@@ -76,15 +80,28 @@ export const createCustomer = asyncHandler(
       phone: input.phone,
       email: input.email ?? undefined,
     });
-    created(res, customer);
+    // Adding a deleted client brings back their record. A technician gets only what they typed.
+    created(res, req.user.role === "OWNER"
+      ? customer
+      : { id: customer.id, name: input.name, phone: input.phone, email: input.email ?? null, createdAt: customer.createdAt });
+  },
+);
+
+/** Just enough to book someone who gave their number. Null when nobody has it. */
+export const lookupCustomer = asyncHandler(
+  async (req: Request, res: Response, _next: NextFunction) => {
+    const { phone } = req.validated!.body as z.infer<typeof lookupCustomerSchema>;
+    const customer = await customersService.getByPhone(phone);
+    success(res, customer && !customer.deletedAt ? { id: customer.id, name: firstName(customer.name) } : null);
   },
 );
 
 export const getCustomerById = asyncHandler(
   async (req: Request, res: Response, _next: NextFunction) => {
     const params = req.validated?.params as z.infer<typeof uuidParamSchema>;
-    const customer = await customersService.getById(params.id);
-    success(res, customer);
+    const { stats, ...customer } = await customersService.getById(params.id, req.user);
+    const { totalSpentKes: _spent, averageBookingValueKes: _average, ...shared } = stats;
+    success(res, { ...customer, stats: req.user.role === "OWNER" ? stats : shared });
   },
 );
 
@@ -120,8 +137,9 @@ export const getCustomerBookings = asyncHandler(
       page,
       limit,
       status,
+      viewer: req.user,
     });
-    paginated(res, result.bookings, result.total, result.page, result.limit);
+    paginated(res, await forViewer(result.bookings, req.user), result.total, result.page, result.limit);
   },
 );
 
@@ -137,6 +155,7 @@ export const getCustomerPayments = asyncHandler(
       page,
       limit,
       status,
+      viewer: req.user,
     });
     const isOwner = req.user?.role === "OWNER";
     const payments = isOwner

@@ -1,169 +1,79 @@
+import { addDays, fromNairobi, nairobiDate, nairobiDayBounds } from "@nailbook/core";
 import { prisma } from "../../../shared/lib/index.js";
-import { logger } from "../../../shared/lib/index.js";
 
+/** A prompt without an answer for this long is a delivery problem, not a client typing their PIN. */
+const STALE_PROMPT_MS = 10 * 60 * 1000;
 
-const log = logger.child({ module: "dashboard" });
+/** What every staff member may see. */
+async function getCounts() {
+  const { start, end } = nairobiDayBounds();
+  const [todayBookingsCount, pendingCount] = await Promise.all([
+    prisma.booking.count({
+      where: { deletedAt: null, appointmentAt: { gte: start, lt: end }, status: { notIn: ["CANCELLED", "NO_SHOW"] } },
+    }),
+    // Still waiting for a deposit means there is nothing to approve yet.
+    prisma.booking.count({ where: { deletedAt: null, status: "PENDING", holdExpiresAt: null } }),
+  ]);
+  return { todayBookingsCount, pendingCount };
+}
 
-export interface DashboardStats {
-  todayBookingsCount: number;
-  pendingCount: number;
-  todayRevenueKes: number;
-  unpaidKes: number;
-  weekRevenueKes: number;
-  monthRevenueKes: number;
-  reconciliation: {
-    stuckPaymentsCount: number;
-    oldestStuckPaymentAt: string | null;
+/** Money received in a period. Older cash payments have no payment time, so their appointment counts. */
+async function received(from: Date, to: Date, cashOnly = false): Promise<number> {
+  const range = { gte: from, lt: to };
+  const { _sum } = await prisma.payment.aggregate({
+    where: {
+      status: "SUCCESS",
+      OR: [{ completedAt: range }, { completedAt: null, booking: { appointmentAt: range } }],
+      ...(cashOnly ? { metadata: { path: ["method"], equals: "CASH" } } : {}),
+    },
+    _sum: { amountKes: true },
+  });
+  return _sum.amountKes ?? 0;
+}
+
+/** Salon income: owner only. */
+async function getMoney() {
+  const now = new Date();
+  const today = nairobiDate(now);
+  const { start, end } = nairobiDayBounds(today);
+  const weekday = new Date(`${today}T00:00:00.000Z`).getUTCDay();
+  const monday = fromNairobi(addDays(today, -((weekday + 6) % 7)));
+  const monthStart = fromNairobi(`${today.slice(0, 8)}01`);
+  const stale = {
+    status: "PENDING" as const, phoneNumber: { not: null }, updatedAt: { lt: new Date(now.getTime() - STALE_PROMPT_MS) },
+  };
+
+  const [todayRevenueKes, todayCashKes, weekRevenueKes, monthRevenueKes, unpaid, reviewCount, stuckPaymentsCount, oldest, refundsDue] = await Promise.all([
+    received(start, end),
+    received(start, end, true),
+    received(monday, end),
+    received(monthStart, end),
+    prisma.payment.aggregate({
+      where: {
+        status: { in: ["PENDING", "FAILED", "CANCELLED", "EXPIRED"] },
+        booking: { deletedAt: null, holdExpiresAt: null, status: { notIn: ["CANCELLED", "NO_SHOW"] } },
+      },
+      _sum: { amountKes: true },
+    }),
+    prisma.payment.count({ where: { status: "IN_REVIEW" } }),
+    prisma.payment.count({ where: stale }),
+    prisma.payment.findFirst({ where: stale, orderBy: { updatedAt: "asc" }, select: { updatedAt: true } }),
+    prisma.refund.aggregate({ where: { status: "DUE" }, _count: true, _sum: { amountKes: true } }),
+  ]);
+  return {
+    todayRevenueKes, todayCashKes, weekRevenueKes, monthRevenueKes,
+    unpaidKes: unpaid._sum.amountKes ?? 0,
+    reviewCount,
+    refundsDueCount: refundsDue._count,
+    refundsDueKes: refundsDue._sum.amountKes ?? 0,
+    reconciliation: { stuckPaymentsCount, oldestStuckPaymentAt: oldest?.updatedAt.toISOString() ?? null },
   };
 }
 
-// A payment stuck PENDING longer than this is a callback-delivery problem, not
-// a customer still typing their M-Pesa PIN — matches PAYMENT_WORKFLOW.md's
-// reconciliation sweep threshold.
-const RECONCILIATION_STALE_THRESHOLD_MINUTES = 10;
-
 export const dashboardService = {
-  async getStats(): Promise<DashboardStats> {
-    const now = new Date();
-
-    // Today's date range (EAT/UTC+3)
-    const todayStart = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate(),
-    );
-    const todayEnd = new Date(todayStart);
-    todayEnd.setDate(todayEnd.getDate() + 1);
-
-    // Week start (Monday)
-    const weekStart = new Date(now);
-    weekStart.setDate(
-      now.getDate() - now.getDay() + (now.getDay() === 0 ? -6 : 1),
-    );
-    weekStart.setHours(0, 0, 0, 0);
-
-    // Month start
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-
-    // 1. Today's bookings count
-    const todayBookingsCount = await prisma.booking.count({
-      where: {
-        appointmentAt: {
-          gte: todayStart,
-          lt: todayEnd,
-        },
-        status: { not: "CANCELLED" },
-      },
-    });
-
-    // 2. Pending count (all pending bookings, not just today)
-    const pendingCount = await prisma.booking.count({
-      where: {
-        status: "PENDING",
-      },
-    });
-
-    // 3. Today's revenue (SUCCESS payments for today's bookings)
-    const todayRevenue = await prisma.payment.aggregate({
-      where: {
-        status: "SUCCESS",
-        booking: {
-          appointmentAt: {
-            gte: todayStart,
-            lt: todayEnd,
-          },
-        },
-      },
-      _sum: {
-        amountKes: true,
-      },
-    });
-    const todayRevenueKes = todayRevenue._sum.amountKes ?? 0;
-
-    // 4. Unpaid amount (all PENDING payments)
-    const unpaidPayments = await prisma.payment.aggregate({
-      where: {
-        status: "PENDING",
-      },
-      _sum: {
-        amountKes: true,
-      },
-    });
-    const unpaidKes = unpaidPayments._sum.amountKes ?? 0;
-
-    // 5. Week revenue (SUCCESS payments since week start)
-    const weekRevenue = await prisma.payment.aggregate({
-      where: {
-        status: "SUCCESS",
-        booking: {
-          appointmentAt: {
-            gte: weekStart,
-            lt: now,
-          },
-        },
-      },
-      _sum: {
-        amountKes: true,
-      },
-    });
-    const weekRevenueKes = weekRevenue._sum.amountKes ?? 0;
-
-    // 6. Month revenue (SUCCESS payments since month start)
-    const monthRevenue = await prisma.payment.aggregate({
-      where: {
-        status: "SUCCESS",
-        booking: {
-          appointmentAt: {
-            gte: monthStart,
-            lt: now,
-          },
-        },
-      },
-      _sum: {
-        amountKes: true,
-      },
-    });
-    const monthRevenueKes = monthRevenue._sum.amountKes ?? 0;
-
-    // 7. Reconciliation snapshot (stuck-payments queue)
-    const staleThreshold = new Date(
-      now.getTime() - RECONCILIATION_STALE_THRESHOLD_MINUTES * 60 * 1000,
-    );
-    const [stuckPaymentsCount, oldestStuckPayment] = await Promise.all([
-      prisma.payment.count({
-        where: { status: "PENDING", createdAt: { lt: staleThreshold } },
-      }),
-      prisma.payment.findFirst({
-        where: { status: "PENDING", createdAt: { lt: staleThreshold } },
-        orderBy: { createdAt: "asc" },
-        select: { createdAt: true },
-      }),
-    ]);
-
-    log.debug(
-      {
-        event: "dashboard.stats.calculated",
-        todayBookingsCount,
-        pendingCount,
-        todayRevenueKes,
-        unpaidKes,
-        weekRevenueKes,
-        monthRevenueKes,
-      },
-      "Dashboard stats calculated",
-    );
-
-    return {
-      todayBookingsCount,
-      pendingCount,
-      todayRevenueKes,
-      unpaidKes,
-      weekRevenueKes,
-      monthRevenueKes,
-      reconciliation: {
-        stuckPaymentsCount,
-        oldestStuckPaymentAt: oldestStuckPayment?.createdAt.toISOString() ?? null,
-      },
-    };
+  async getStats(role: "OWNER" | "STAFF" | "RECEPTIONIST") {
+    if (role !== "OWNER") return getCounts();
+    const [counts, money] = await Promise.all([getCounts(), getMoney()]);
+    return { ...counts, ...money };
   },
 };

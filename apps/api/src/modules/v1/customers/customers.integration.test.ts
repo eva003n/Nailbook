@@ -9,6 +9,7 @@ import {
   createService,
   createTestApp,
   createUser,
+  linkStaffLogin,
 } from "../../../../test/helpers.js";
 
 describe("customers routes — integration (TESTING.md §4.3)", () => {
@@ -138,6 +139,14 @@ describe("customers routes — integration (TESTING.md §4.3)", () => {
       expect(res.status).toBe(204);
     });
 
+    it("refuses technicians, and keeps the client", async () => {
+      const customer = await createCustomer();
+      const url = `/api/v1/customers/${customer.id}`;
+
+      expect((await request(app).delete(url).set(authHeader("STAFF"))).status).toBe(403);
+      expect((await request(app).get(url).set(authHeader("OWNER"))).status).toBe(200);
+    });
+
     it("is idempotent-ish: second soft-delete returns 404 (already gone)", async () => {
       const customer = await createCustomer();
 
@@ -151,6 +160,40 @@ describe("customers routes — integration (TESTING.md §4.3)", () => {
 
       // soft-deleted rows are excluded by the global filter → 404
       expect(second.status).toBe(404);
+    });
+  });
+
+  describe("client list and returning clients", () => {
+    it("lists visits and spending; technicians don't see spending", async () => {
+      const customer = await createCustomer();
+      const service = await createService();
+      await createBooking({ customerId: customer.id, serviceId: service.id, status: "COMPLETED", paymentStatus: "SUCCESS" });
+      await linkStaffLogin();
+
+      const owner = await request(app).get("/api/v1/customers").set(authHeader("OWNER"));
+      expect(owner.body.data[0]).toMatchObject({ visits: 1, totalSpentKes: 1500 });
+      expect(owner.body.data[0].lastVisitAt).toBeTruthy();
+
+      const staff = await request(app).get("/api/v1/customers").set(authHeader("STAFF"));
+      expect(staff.body.data[0].visits).toBe(1);
+      expect(staff.body.data[0]).not.toHaveProperty("totalSpentKes");
+      const one = await request(app).get(`/api/v1/customers/${customer.id}`).set(authHeader("STAFF"));
+      expect(one.body.data.stats).not.toHaveProperty("totalSpentKes");
+    });
+
+    it("refuses a phone number already in use, and brings back a deleted client", async () => {
+      const customer = await createCustomer();
+      const add = (name: string) =>
+        request(app).post("/api/v1/customers").set(authHeader("OWNER")).send({ name, phone: customer.phone });
+
+      const taken = await add("Someone Else");
+      expect(taken.status).toBe(409);
+      expect(taken.body.error.code).toBe("PHONE_ALREADY_EXISTS");
+
+      await request(app).delete(`/api/v1/customers/${customer.id}`).set(authHeader("OWNER"));
+      const back = await add("Back Again");
+      expect(back.status).toBe(201);
+      expect(back.body.data).toMatchObject({ id: customer.id, name: "Back Again" });
     });
   });
 
@@ -180,6 +223,7 @@ describe("customers routes — integration (TESTING.md §4.3)", () => {
         status: "APPROVED",
         paymentStatus: "SUCCESS",
       });
+      await linkStaffLogin();
 
       const owner = await request(app)
         .get(`/api/v1/customers/${customer.id}/payments`)
