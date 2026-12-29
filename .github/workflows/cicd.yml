@@ -94,6 +94,7 @@ jobs:
       JWT_EXPIRES_IN: 15m
       JWT_REFRESH_EXPIRES_IN: 7d
       COOKIE_SECRET: ci-test-cookie-secret
+      PASSWORD_PEPPER: 00112233445566778899aabbccddeeff
       CORS_ORIGIN: http://localhost:5173
       DARAJA_CONSUMER_KEY: test-consumer-key
       DARAJA_CONSUMER_SECRET: test-consumer-secret
@@ -102,11 +103,6 @@ jobs:
       DARAJA_STK_PUSH_URL: https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest
       DARAJA_STK_QUERY_URL: https://sandbox.safaricom.co.ke/mpesa/stkpushquery/v1/query
       DARAJA_CALLBACK_URL: https://example.com/api/v1/webhooks/daraja
-      WHATSAPP_ACCESS_TOKEN: test-whatsapp-token
-      WHATSAPP_PHONE_NUMBER_ID: test-phone-number-id
-      WHATSAPP_BUSINESS_ACCOUNT_ID: test-ba-id
-      WHATSAPP_VERIFY_TOKEN: test-verify-token
-      META_APP_SECRET: test-meta-secret
       APP_NAME: Nailbook
       LOG_LEVEL: silent
     steps:
@@ -116,9 +112,9 @@ jobs:
       - name: Run database migrations
         run: pnpm --filter ./apps/packages/core exec prisma migrate deploy --config prisma/prisma.config.ts
 
-      # apps/api/src/vitest.config.ts matches both *.test.ts and
+      # apps/api/vitest.config.ts matches both *.test.ts and
       # *.integration.test.ts in one run (fileParallelism is off on purpose,
-      # per TESTING.md §8, to protect the shared test DB) — this single job
+      # to protect the shared test DB) — this single job
       # covers both tiers for the api.
       - name: Run API tests
         run: pnpm --filter ./apps/api test
