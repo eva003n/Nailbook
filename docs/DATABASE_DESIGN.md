@@ -9,6 +9,22 @@ This document explains what we store and the rules on it. It has no code. Exact 
 
 **State:** **Built** exists today. **Change** exists but must be altered. **New** is not built yet.
 
+**Find what you need**
+
+| Question | Section |
+|---|---|
+| What are the big choices, and why? | [1. Main decisions](#1-main-decisions) |
+| How do the pieces connect? | [2. How the data fits together](#2-how-the-data-fits-together) |
+| What do we store, and is it built? | [3. What we store](#3-what-we-store) |
+| How is double booking stopped? | [4. Calendar entries](#4-calendar-entries-the-no-double-booking-table) and [5. How double booking is prevented](#5-how-double-booking-is-prevented) |
+| How is money kept safe? | [6. Payment rules](#6-payment-rules) |
+| Which time zone? | [7. Time](#7-time) |
+| What does each status mean? | [8. Statuses](#8-statuses) |
+| What does the database refuse? | [9. Rules the database must enforce](#9-rules-the-database-must-enforce) |
+| What must be fast? | [10. Finding things quickly](#10-finding-things-quickly) |
+| How long is data kept? | [11. Keeping and removing data](#11-keeping-and-removing-data) |
+| How do we update the live database? | [12. Moving from today's database](#12-moving-from-todays-database) |
+
 ---
 
 ## 1. Main decisions
@@ -22,11 +38,26 @@ This document explains what we store and the rules on it. It has no code. Exact 
 | Money is stored in whole shillings | M-Pesa doesn't use cents, and it avoids rounding errors |
 | Stock and commission are lists of movements, not one total | Every difference can be explained |
 | Records are hidden, not erased | We need the history. Privacy requests are handled separately |
-| Times are stored in UTC | One clear standard. See section 7 |
+| Times are stored in UTC | One clear standard. See [Time](#7-time) |
 
 ---
 
 ## 2. How the data fits together
+
+```mermaid
+flowchart LR
+    Client --> Booking
+    Booking --> S[Booked services]
+    S --> C[Technician's calendar]
+    Booking --> Sale
+    Sale --> L[Lines]
+    Sale --> Payments
+    Payments --> Refunds
+    L --> St[Stock movement]
+    L --> Co[Commission entry]
+```
+
+Sales, stock and commission are not built yet. Until then, payments belong to the booking.
 
 1. A **client** makes a **booking**.
 2. A booking has one or more **booked services**.
@@ -41,16 +72,16 @@ This document explains what we store and the rules on it. It has no code. Exact 
 
 ## 3. What we store
 
-**Removed:** the WhatsApp chat tables (conversations, sessions and messages). Clients book on the website and get SMS, so nothing used them, and stored chats are personal data we would have to protect for no reason. `WHATSAPP` stays as a notification channel only so that old records can still be read.
-
 ### People
 
 | Table | Holds | Key decisions | State |
 |---|---|---|---|
 | Users | People who can log in | Owner, technician (`STAFF`) or receptionist. Email is unique, in small letters. The password is empty until the person chooses one. Holds a hash of their one-time link and when it expires, never the link. Turned off, not deleted, so history keeps their name | Built |
-| Technicians | People who do nails | Separate from users, because a technician may not need a login | Built |
-| Technician skills | Services each one can do | May have their own duration for a service | Built. A different duration per person is new |
+| Technicians | People who do nails | Separate from users, because a technician may not need a login. Holds the leave days they get each year | Built |
+| Technician skills | Services each one can do | The planned time belongs to the service, so it is the same for everyone | Built |
 | Working hours | Each technician's normal week | Nairobi times | Built |
+| Changed days | One date with different hours, an extra day, or not working | One per technician and date. Wins over the normal week | Built |
+| Time-off requests | Who asked, for when, the type, and the owner's answer | Waiting requests don't block time. An approved one creates a calendar entry. The type is shown only to the owner and that person | Built |
 | Clients | Name, contact and preferences | Phone is unique when given, but optional so walk-ins can decline | Change |
 | Client consents | What each person agreed to and when | Appointments, marketing, photos and health notes are separate. Never overwritten | New |
 | Client notes | Preferred shapes and colours, allergies | Allergies are kept apart with stricter access | New |
@@ -60,14 +91,28 @@ This document explains what we store and the rules on it. It has no code. Exact 
 | Table | Holds | Key decisions | State |
 |---|---|---|---|
 | Services | What the salon offers | Price, duration, category. Retired, never erased | Built |
-| Add-ons | Extras for a service | Add price and time | New |
-| Bookings | One client visit | Unique reference, status, and when an unpaid hold ends | Change |
+| Add-ons | Extras for a service, including removal of old nails | Add price and time. The price and time are copied onto the booking, like a service | New |
+| Bookings | One client visit | Unique reference and status. The other details are [listed below](#what-a-booking-remembers) | Built. The release 3 part is new |
 | Booked services | Services in the visit | Copies of name, price and duration | Built |
-| **Calendar entries** | Every block of a technician's time | **Protected against overlap.** See section 4 | Built |
+| **Calendar entries** | Every block of a technician's time | **Protected against overlap.** See [section 4](#4-calendar-entries-the-no-double-booking-table) | Built |
 | Booking history | Every status change | Only added to, never edited | Built |
+| Tool-cleaning checks | Who confirmed the tools were cleaned, for which visit, and when | Only added to, never edited. No record means not confirmed, never "not cleaned" | New |
 | Opening hours | The salon's normal week | Nairobi times | Built |
+| Salon rules | Deposit share, time to pay, free cancellation, shortest notice, days ahead, clean-up, pedicure chairs, automatic approval | One row. Every change goes in the audit log. Bookings copy the values they need, so a change never alters them | Built |
 | Walk-in queue | People waiting | Records those who leave without service | New |
-| Accepted policies | Deposit rules the client agreed to | Keeps the exact version | New |
+| Accepted policies | The rules the client agreed to | The exact wording and values, the booking and the time. Never edited | Built |
+
+#### What a booking remembers
+
+| Detail | State |
+|---|---|
+| The deposit due, and whether it was kept | Built |
+| When an unpaid hold ends | Built |
+| When free cancellation ends | Built |
+| Who created it: the website or staff | Built |
+| When staff were last alerted | Built |
+| The last delay the client was told about | Built |
+| What is on the client's nails | New, release 3 |
 
 ### Money
 
@@ -75,9 +120,9 @@ This document explains what we store and the rules on it. It has no code. Exact 
 |---|---|---|---|
 | Sales | One bill | For a booking, a walk-in or products only. Locked when completed | New |
 | Sale lines | What was sold | Service, add-on or product, with discount and technician | New |
-| Payments | Money received | Many per sale. Marked as deposit, balance or tip, and cash or M-Pesa | Change |
+| Payments | Money received | Release 2: several per booking, each marked as deposit, balance or full price. Release 3 moves them under a sale and adds tips. Old payments become "full price" | Built. The release 3 part is new |
 | Payment attempts | Every M-Pesa try | Only added to, never edited | Built |
-| Refunds | Money returned | Amount, reason and who approved it | New |
+| Refunds | Money returned, or due back | Amount, reason and who approved it. Starts as due when the salon rejects or cancels a paid booking, or the client cancels in time, and closes when the owner pays it | Built |
 | Payment review list | Money we couldn't match | Stays open until a person resolves it. Today this is a payment status, not its own table | Change |
 | Cash sessions | One day's cash | Opening amount, expected, counted, difference | New |
 | Tax invoices | eTIMS details per sale | A sale without one is easy to find | New |
@@ -99,6 +144,10 @@ This document explains what we store and the rules on it. It has no code. Exact 
 | Notifications | Every message sent, by SMS, email or push | A unique key stops duplicates. SMS is a new channel, and keeps its delivery result and cost | Built. SMS cost is new |
 | Notification preferences, push devices | How to reach people | One person can have several devices | Built |
 | Audit log | Who changed what | Saved together with the change itself | Built |
+
+### No longer stored
+
+We removed the WhatsApp chat tables (conversations, sessions and messages). Clients book on the website and get SMS, so nothing used them, and stored chats are personal data we would have to protect for no reason. `WHATSAPP` stays as a notification channel only so that old records can still be read.
 
 ---
 
@@ -126,9 +175,11 @@ This document explains what we store and the rules on it. It has no code. Exact 
 | Touching is allowed | One entry may start exactly when another stops being busy |
 | Freeing time | An entry is made inactive, not deleted, so the history remains |
 | Several entries | Saved together, or not at all |
-| Added by | A hand-written migration, because Prisma's schema can't describe this rule |
+| Added by | A hand-written migration, because Prisma's schema can't describe this rule. It was missing from 28 to 29 December 2026, see below |
 | Protected by | A test that fails if the rule is ever missing from the database |
 | No way around it | The database also refuses an active booking that has no calendar entry, and checks again when a cancelled booking is restored |
+
+> **Fixed on 29 December 2026.** On 28 December the migrations were replaced by one new file, made from the Prisma schema, which left this rule out. A new migration puts it back, and tests on a real database prove it. **Check the live database before the next release:** if it was built from the older migrations, the new files may fail or be skipped. Back it up and look for overlapping bookings first.
 
 **Why not "one booking per start time"?** That older idea has two faults. It would stop two technicians starting at 10:00, and it would miss a 10:30 booking that overlaps one from 10:00 to 11:00.
 
@@ -159,13 +210,15 @@ Layers 1 and 2 exist for comfort. Layer 3 must never be removed.
 | What is protected? | Each technician's time, not the salon's |
 | Does clean-up time count? | Yes. An entry stays busy until its buffer ends |
 | Can one booking follow another directly? | Yes. A slot may start at the moment the last one's buffer ends |
+| Is clean-up part of a service's duration? | No. They are kept apart, so either can change alone. The values are in the salon rules, see [Service times and slots](./PRODUCT_REQUIREMENTS.md#service-times-and-slots) |
 | What if a visit needs two technicians? | It has two entries, saved together or not at all |
 | When is "anyone available" decided? | When the booking is saved. If that technician was just taken, the next suitable one is tried |
 | Which entries block time? | Only active ones. Cancelled, rejected, expired and no-show entries don't |
 | What about breaks and days off? | They use the same table, so they can't clash with a booking either |
 | What about salon closures? | They create an entry for every technician |
-| What if working hours change? | Affected bookings are listed for the owner to sort out. None are moved silently |
-| Are stations protected? | Not yet. Technicians are the limit today. If stations run out first, the same rule can cover them |
+| What if working hours change? | Affected bookings are listed for the owner to sort out. None are rescheduled silently |
+| Are pedicure chairs protected? | Yes, once the owner sets how many there are. The rule needs a count, which an overlap rule can't do, so bookings with a pedicure wait their turn on one shared lock, and the chairs are counted before saving |
+| What about a changed day? | It replaces the normal hours for that date. Bookings that no longer fit are listed first |
 
 ### What happens when two clients want the same slot
 
@@ -177,7 +230,7 @@ Layers 1 and 2 exist for comfort. Layer 3 must never be removed.
 ### Holding a slot during payment
 
 1. The booking is saved at once, so the slot is already blocked.
-2. The client has 15 minutes to pay the deposit.
+2. The client has a limited time to pay the deposit. It is 15 minutes, and [the owner can change it](./PRODUCT_REQUIREMENTS.md#deposits-and-cancellations).
 3. If they pay, the slot stays blocked and the owner is asked to approve.
 4. If time runs out, the system first asks M-Pesa whether a payment is on its way.
 5. If there is no payment, the booking is cancelled and the slot is freed.
@@ -194,8 +247,10 @@ The hold is stored in the database, not in Redis, so there is only one source of
 | Two technicians at the same time | Both accepted |
 | A booking that overlaps only the clean-up time | Refused |
 | A booking and a break saved together | One accepted |
-| Moving a booking to a taken slot | Refused, and the old slot is kept |
+| Rescheduling a booking to a taken slot | Refused, and the old slot is kept |
 | A paid deposit just as the hold expires | The payment is kept, with no overlap |
+| 50 pedicures at one time with 2 chairs and 3 technicians | 2 bookings |
+| Time off approved while someone books the same time | One accepted |
 
 These run against a real PostgreSQL database. A fake one can't prove the rule.
 
@@ -240,7 +295,7 @@ These run against a real PostgreSQL database. A fake one can't prove the rule.
 | Cancelled | By client or salon, or the deposit wasn't paid. The reason is saved | No | Pending, only if a late deposit arrives and the slot is still free |
 | No-show | Client didn't come | No | — |
 
-Moving a booking keeps its current status and adds a line to its history. The existing "rescheduled" status is therefore kept only for old records.
+Rescheduling a booking keeps its current status and adds a line to its history. The existing "rescheduled" status is therefore kept only for old records.
 
 ### Payment
 
@@ -266,6 +321,8 @@ Moving a booking keeps its current status and adds a line to its history. The ex
 | M-Pesa receipt numbers are unique | Counting a payment twice |
 | M-Pesa request numbers are unique | Applying a result to the wrong payment |
 | Prices can't be negative, and payments must be above zero | Typing mistakes |
+| One changed day per technician and date | Two sets of hours for one day |
+| One salon rules row, with sensible limits | Deposits above the price, or a hold of no minutes |
 | Notification keys are unique | Sending a message twice |
 | A client phone is unique when given | Duplicate clients |
 
@@ -283,6 +340,8 @@ We keep fast look-ups for the questions asked most often:
 | Which bookings are waiting for approval? | Dashboard |
 | Which unpaid holds have run out? | Worker |
 | Which payments are still waiting? | Worker, review list |
+| Which paid bookings have waited too long for approval? | Worker, dashboard |
+| Which refunds are still due? | Dashboard, payments |
 | Who has this phone number or booking reference? | Look-up |
 | Which messages are due? | Worker |
 | What happened to this record? | Audit |
@@ -314,5 +373,15 @@ Each step can be released and checked by itself. **Steps 1 to 5 are built** and 
 | 5 | Switch on the no-overlap rule |
 | 6 | Turn each current payment into a sale with one payment |
 | 7 | Remove the old technician text field once nothing uses it |
+
+### Release 2 changes
+
+| Step | What happens | Risk |
+|---|---|---|
+| 1 | Put back the overlap rule and the calendar check | Fails if bookings already overlap. Run the read-only check first |
+| 2 | Add the salon rules with the first-draft values | None |
+| 3 | Add the new technician, booking and time-off details | None. Old rows get safe defaults |
+| 4 | Allow several payments per booking, and mark old ones as full price | Medium. Test on a copy |
+| 5 | Add refunds and accepted policies | None |
 
 **Take a backup and rehearse on a copy first.** A read-only check in the shared library lists bookings that overlap or fall outside opening hours. Step 5 fails if any overlap remains, which is what we want.
