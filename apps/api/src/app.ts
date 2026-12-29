@@ -16,6 +16,7 @@ import { logMiddleware } from "./shared/middleware/log.middleware.js";
 import { _config, sessionStore } from "./shared/lib/index.js";
 import { notFound } from "./shared/middleware/404.middleware.js";
 import { groupedBoard } from "./shared/lib/index.js";
+import { authenticate, requireRole } from "./shared/middleware/auth.middleware.js";
 
 /**
  * Create the Express application.
@@ -26,7 +27,6 @@ import { groupedBoard } from "./shared/lib/index.js";
  */
 export function createApp() {
   const app = express();
-  const SESSION_KEY = "session";
 
   // express app is behind a proxy(trust first proxy hoop)
   app.set("trust proxy", 1);
@@ -45,15 +45,7 @@ export function createApp() {
   // parse cookie
   app.use(cookieParser(_config.COOKIE_SECRET.split(",")));
 
-  // Raw body for webhook signature verification
-  app.use(
-    express.json({
-      limit: "16kb",
-      verify: (req, _res, buf) => {
-        (req as unknown as Record<string, unknown>).rawBody = buf;
-      },
-    }),
-  );
+  app.use(express.json({ limit: "16kb" }));
   app.use(express.urlencoded({ extended: true }));
 
   // serve static assets
@@ -90,8 +82,8 @@ export function createApp() {
   // check origin header
   app.use(originCheck);
 
-  // Bull mq queues UI
-  app.use("/api/v1/admin/queues", groupedBoard.getRouter());
+  // Queue admin page. Jobs hold phone numbers and can be retried or deleted, so it is owner only.
+  app.use("/api/v1/admin/queues", authenticate, requireRole("OWNER"), groupedBoard.getRouter());
 
   // v1 API routes (health, webhooks, and all authenticated routes)
   app.use("/api/v1", v1Routes);

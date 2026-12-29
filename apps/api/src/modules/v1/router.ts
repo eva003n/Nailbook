@@ -12,6 +12,10 @@ import { notificationsRoutes } from "./notifications/notifications.routes.js";
 import { pushSubscriptionsRoutes } from "./push-subscriptions/push-subscriptions.routes.js";
 import { businessHoursRoutes } from "./business-hours/business-hours.routes.js";
 import { eventsRoutes } from "./events/events.routes.js";
+import { techniciansRoutes } from "./technicians/technicians.routes.js";
+import { teamRoutes } from "./team/team.routes.js";
+import { calendarRoutes } from "./calendar/calendar.routes.js";
+import { settingsRoutes } from "./settings/settings.routes.js";
 import { publicRoutes } from "./public/public.routes.js";
 
 const router: ReturnType<typeof Router> = Router();
@@ -19,7 +23,7 @@ const router: ReturnType<typeof Router> = Router();
 // Health check endpoint (public, no auth)
 router.use("/health", healthRoutes);
 
-// Webhook endpoints (public, no JWT, use HMAC/IP validation)
+// Webhook endpoints (public, no JWT, results are confirmed with the provider)
 router.use("/webhooks", webhooksRoutes);
 
 // Customer website endpoints (public, rate-limited, reference + phone checks)
@@ -31,11 +35,15 @@ router.use("/services", servicesRoutes);
 router.use("/customers", customersRoutes);
 router.use("/slots", slotsRoutes);
 router.use("/bookings", bookingsRoutes);
+router.use("/technicians", techniciansRoutes);
+router.use("/team", teamRoutes);
+router.use("/calendar", calendarRoutes);
 router.use("/payments", paymentsRoutes);
 router.use("/dashboard", dashboardRoutes);
 router.use("/notifications", notificationsRoutes);
 router.use("/push-subscriptions", pushSubscriptionsRoutes);
 router.use("/business-hours", businessHoursRoutes);
+router.use("/settings", settingsRoutes);
 router.use("/events", eventsRoutes);
 
 export { router as v1Routes };
