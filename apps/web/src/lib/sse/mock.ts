@@ -10,8 +10,10 @@ export type SSEEventName =
   | "booking.deleted"
   | "booking.approved"
   | "booking.cancelled"
+  | "booking.updated"
   | "payment.completed"
   | "booking.rescheduled"
+  | "technicians.changed"
   | "notification.new";
 
 export type Listener = () => void;

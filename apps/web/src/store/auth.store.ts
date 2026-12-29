@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import api from "@/lib/api";
 import { validateOrThrow } from "@/lib/guards";
+import { queryClient } from "@/lib/queryClient";
 import { AuthResponseSchema, MeResponseSchema } from "@/lib/schemas";
 import type { User } from "@/lib/schemas";
 
@@ -36,11 +37,17 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       isLoading: false,
 
-      setUser: (user) =>
-        set({ user, status: "authenticated", isAuthenticated: true }),
+      // Loaded data depends on who is signed in, and salon phones are shared.
+      setUser: (user) => {
+        const previous = get().user;
+        if (previous && (previous.id !== user.id || previous.role !== user.role)) queryClient.clear();
+        set({ user, status: "authenticated", isAuthenticated: true });
+      },
 
-      clearAuth: () =>
-        set({ user: null, status: "unauthenticated", isAuthenticated: false }),
+      clearAuth: () => {
+        queryClient.clear();
+        set({ user: null, status: "unauthenticated", isAuthenticated: false });
+      },
 
       login: async (email: string, password: string) => {
         set({ isLoading: true });

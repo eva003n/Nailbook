@@ -6,7 +6,7 @@ import {
   ServiceSchema,
   UserSchema,
   PaymentSchema,
-  PaymentTransactionSchema,
+  PaymentRecordSchema,
   DashboardStatsSchema,
 } from '@/lib/schemas';
 import type { BookingStatus, PaymentStatus, UserRole, ServiceCategory } from '@/lib/schemas';
@@ -144,21 +144,20 @@ describe('PaymentSchema', () => {
   });
 });
 
-describe('PaymentTransactionSchema', () => {
-  it('accepts a valid transaction', () => {
+describe('PaymentRecordSchema', () => {
+  it('accepts a payment with its booking', () => {
     const tx = {
       id: '123e4567-e89b-12d3-a456-426614174000',
       bookingId: 'booking-1',
       phoneNumber: '254712345678',
-      booking: { id: 'booking-1', reference: 'BK-1', service: { id: '111e4567-e89b-12d3-a456-426614174003', name: 'S' } },
-      customer: { id: '222e4567-e89b-12d3-a456-426614174004', name: 'Jane', phone: '07' },
+      booking: { id: 'booking-1', reference: 'BK-1', appointmentAt: '2025-01-15T10:00:00Z', customer: { id: 'c1', name: 'Jane' } },
       amountKes: 1500,
       status: 'SUCCESS' as PaymentStatus,
       mpesaReceiptNumber: 'XYZ789',
-      method: 'MPESA',
+      metadata: { method: 'MPESA' },
       createdAt: '2025-01-15T10:00:00Z',
     };
-    expect(() => PaymentTransactionSchema.parse(tx)).not.toThrow();
+    expect(() => PaymentRecordSchema.parse(tx)).not.toThrow();
   });
 });
 

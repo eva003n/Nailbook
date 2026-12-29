@@ -13,34 +13,6 @@ export const NotificationStatusSchema = z.enum([
   "CANCELLED",
 ]);
 
-export const NotificationChannelSchema = z.enum([
-  "WHATSAPP",
-  "EMAIL",
-  "PUSH",
-]);
-
-export const NotificationTypeSchema = z.enum([
-  "BOOKING_CREATED",
-  "BOOKING_PENDING_CONFIRMATION",
-  "BOOKING_CONFIRMED",
-  "BOOKING_REJECTED",
-  "BOOKING_CANCELLED",
-  "BOOKING_RESCHEDULED",
-  "BOOKING_COMPLETED",
-  "BOOKING_NO_SHOW",
-  "APPOINTMENT_REMINDER",
-  "PAYMENT_REQUEST",
-  "PAYMENT_RECEIVED",
-  "PAYMENT_REFUNDED",
-  "PAYMENT_SUCCESS",
-  "PAYMENT_FAILED",
-  "PAYMENT_EXPIRED",
-  "REVIEW_RECEIPT",
-  "THANK_YOU",
-  "FEEDBACK_REQUEST",
-  "REVIEW_REQUEST",
-]);
-
 export const NotificationRecipientSchema = z.enum([
   "OWNER",
   "STAFF",
@@ -52,9 +24,10 @@ export const NotificationSchema = z.object({
   bookingId: z.string().uuid(),
   recipientId: z.string(),
   recipientType: NotificationRecipientSchema,
-  type: NotificationTypeSchema,
-  channel: NotificationChannelSchema,
-  payload: z.any(),
+  /** Plain text on purpose: a new kind of message must not empty the list. */
+  type: z.string(),
+  channel: z.string(),
+  payload: z.object({ subject: z.string(), text: z.string() }).partial().nullable().catch(null),
   metadata: z.any().nullable().optional(),
   status: NotificationStatusSchema,
   scheduledAt: z.string().datetime().nullable().optional(),
@@ -68,12 +41,12 @@ export const NotificationSchema = z.object({
   booking: z.object({
     id: z.string().uuid(),
     reference: z.string(),
+    appointmentAt: z.string().optional(),
+    customer: z.object({ name: z.string(), phone: z.string() }).optional(),
   }).optional(),
 });
 
 export type Notification = z.infer<typeof NotificationSchema>;
-export type NotificationType = z.infer<typeof NotificationTypeSchema>;
-export type NotificationChannel = z.infer<typeof NotificationChannelSchema>;
 export type NotificationStatus = z.infer<typeof NotificationStatusSchema>;
 
 export const NotificationListSchema = z.object({

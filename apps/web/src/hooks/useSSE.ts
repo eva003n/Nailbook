@@ -1,13 +1,21 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useUiStore } from "@/store/ui.store";
-import { subscribeSSE, disconnectSSE, connectSSE } from "@/lib/sse";
-import { bookingKeys } from "@/pages/bookings/hooks/useBookings";
-import { notificationKeys } from "@/pages/notifications/hooks/useNotifications";
+import { connectSSE, disconnectSSE, subscribeSSE } from "@/lib/sse";
+import type { SSEEventName } from "@/lib/sse/mock";
+import { refreshBookings } from "@/hooks/useBookings";
 import api from "@/lib/api";
 
-// Mirrors the production useSSE contract from frontend.md: subscribes to
-// booking/payment/notification events and invalidates the relevant query keys.
+const BOOKING_EVENTS: SSEEventName[] = [
+  "booking.created",
+  "booking.approved",
+  "booking.rescheduled",
+  "booking.updated",
+  "booking.cancelled",
+  "payment.completed",
+];
+
+/** Keeps open screens current when something changes on another device. */
 export function useSSE() {
   const queryClient = useQueryClient();
   const setSseBannerVisible = useUiStore((s) => s.setSseBannerVisible);
@@ -15,40 +23,21 @@ export function useSSE() {
   useEffect(() => {
     connectSSE(setSseBannerVisible);
 
-    const unsubs = [
-      subscribeSSE("ping", async() => {
-       await api.head(`${import.meta.env.VITE_API_URL}/events`);
+    const unsubscribe = [
+      subscribeSSE("ping", () => {
+        void api.head("/events").catch(() => undefined);
       }),
-      
-      subscribeSSE("booking.created", () => {
-        queryClient.invalidateQueries({ queryKey: bookingKeys.all });
-        queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      }),
-      subscribeSSE("booking.approved", () => {
-        queryClient.invalidateQueries({ queryKey: bookingKeys.all });
-        queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      }),
-      subscribeSSE("booking.cancelled", () => {
-        queryClient.invalidateQueries({ queryKey: bookingKeys.all });
-        queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      }),
-      subscribeSSE("payment.completed", () => {
-        queryClient.invalidateQueries({ queryKey: ["payments"] });
-        queryClient.invalidateQueries({ queryKey: bookingKeys.all });
-        queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      ...BOOKING_EVENTS.map((event) => subscribeSSE(event, () => refreshBookings(queryClient))),
+      subscribeSSE("technicians.changed", () => {
+        for (const key of ["technicians", "calendar", "slots"]) void queryClient.invalidateQueries({ queryKey: [key] });
       }),
       subscribeSSE("notification.new", () => {
-        queryClient.invalidateQueries({
-          queryKey: notificationKeys.unreadCount,
-        });
-        queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+        void queryClient.invalidateQueries({ queryKey: ["notifications"] });
       }),
     ];
 
-    // clean up
     return () => {
-      // remove all listeners free memory
-      unsubs.forEach((u) => u());
+      for (const stop of unsubscribe) stop();
       disconnectSSE();
     };
   }, [queryClient, setSseBannerVisible]);

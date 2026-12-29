@@ -7,7 +7,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
 import { validateOrThrow } from "@/lib/guards";
 import { CustomerSchema } from "@/lib/schemas";
-import { customerKeys } from "@/pages/customers/hooks/useCustomers";
+import { customerKeys } from "@/hooks/useCustomers";
 
 export function useCreateCustomer() {
   const queryClient = useQueryClient();

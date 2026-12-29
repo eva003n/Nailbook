@@ -7,15 +7,16 @@ import type { Service } from "@/lib/schemas";
 
 export const serviceKeys = {
   all: ["services"] as const,
-  list: () => ["services", "list"] as const,
+  list: (includeInactive: boolean) => ["services", "list", includeInactive] as const,
   detail: (id: string) => ["services", "detail", id] as const,
 };
 
-export function useServices() {
+/** `fresh` asks again on every visit. Forms need it, so they never start from old data. */
+export function useServices(includeInactive = false, fresh = false) {
   return useQuery<Service[]>({
-    queryKey: serviceKeys.list(),
+    queryKey: serviceKeys.list(includeInactive),
     queryFn: async () => {
-      const { data } = await api.get("/services");
+      const { data } = await api.get("/services", { params: includeInactive ? { includeInactive: true } : {} });
       const validated = validateOrThrow(
         z.array(ServiceSchema),
         data.data,
@@ -24,6 +25,7 @@ export function useServices() {
       return validated;
     },
     staleTime: 5 * 60_000,
+    refetchOnMount: fresh ? "always" : true,
   });
 }
 
@@ -43,6 +45,8 @@ export function useCreateService() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: serviceKeys.all });
+      // Who does what can change with the price list
+      queryClient.invalidateQueries({ queryKey: ["technicians"] });
     },
   });
 }
@@ -60,6 +64,8 @@ export function useUpdateService() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: serviceKeys.all });
+      // Who does what can change with the price list
+      queryClient.invalidateQueries({ queryKey: ["technicians"] });
     },
   });
 }
@@ -73,28 +79,29 @@ export function useDeleteService() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: serviceKeys.all });
+      // Who does what can change with the price list
+      queryClient.invalidateQueries({ queryKey: ["technicians"] });
     },
   });
 }
 
-export function useAvailableSlots(
-  serviceIds: string[],
-  date: string | undefined,
-) {
+export interface SlotQuery {
+  serviceIds: string[];
+  date: string;
+  /** Leave out for anyone who is free */
+  technicianId?: string;
+  /** The booking being rescheduled doesn't block itself */
+  excludeBookingId?: string;
+}
+
+export function useAvailableSlots({ serviceIds, ...query }: SlotQuery) {
   return useQuery({
-    queryKey: ["slots", serviceIds, date],
+    queryKey: ["slots", serviceIds, query],
     queryFn: async () => {
-      const { data } = await api.get("/slots/availability", {
-        params: { serviceIds: serviceIds.join(","), date },
-      });
-      const validated = validateOrThrow(
-        AvailableSlotsResponseSchema,
-        data.data,
-        "GET /slots/availability",
-      );
-      return validated.slots;
+      const { data } = await api.get("/slots/availability", { params: { serviceIds: serviceIds.join(","), ...query } });
+      return validateOrThrow(AvailableSlotsResponseSchema, data.data, "GET /slots/availability").slots;
     },
-    enabled: serviceIds.length > 0 && !!date,
+    enabled: serviceIds.length > 0 && Boolean(query.date),
     staleTime: 15_000,
   });
 }
