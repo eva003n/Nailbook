@@ -15,10 +15,10 @@ import {
 import { clientsClaim } from "workbox-core";
 import { offlineFallback } from "workbox-recipes";
 import { registerRoute, NavigationRoute } from "workbox-routing";
+import { alertUrl, readPush, vapidKey } from "./lib/push";
 
 // This tells TS this file runs in service worker context not DOM
 declare let self: ServiceWorkerGlobalScope & {
-  __VAPID_PUBLIC_KEY__: string;
   // __WB_MANIFEST: Array<{ url: string; revision: string | null }>;
 };
 
@@ -51,7 +51,7 @@ offlineFallback({
 
 self.addEventListener("install", () => {
   // No self.skipWaiting() here. The new worker installs and
-  // sits in "waiting" until the user explicitly triggers activation
+  // sits in "waiting" until useAutoUpdate activates it on a page change,
   // via the SKIP_WAITING message.
 });
 
@@ -60,146 +60,64 @@ self.addEventListener("activate", () => {
   // clientsClaim() lets this worker take control of already-open
   // tabs immediately after activation, without needing a hard reload
   // to "adopt" them. Combined with controllerchange + reload on the
-  // client side, this is what makes the update feel instant once
-  // the user clicks "Update now".
+  // client side (see useAutoUpdate), this moves the app to the new version.
   // (new service worker)Take control of all clients immediately(triggers controllerchange event on navigator.serviceWorker on affected clients)
   // event.waitUntil();
 });
 
-// 4. USER-TRIGGERED UPDATE (the SKIP_WAITING message contract)(prompts user)
+// ─── Activate the waiting version when useAutoUpdate asks ──────
 self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") {
     self.skipWaiting(); // activate immediately
   }
 });
 
-// ─── Push: display notification ────────────────────────────────
+// ─── Push: show the alert ──────────────────────────────────────
 self.addEventListener("push", (event) => {
-  if (!event.data) return;
-
-  const data = event.data.text() ?? {
-    title: "Nailbook",
-    body: "You have a new notification.",
-    icon: "/icons/192.png",
-    data: { url: "/admin/dashboard", notificationId: "" },
-    tag: Date.now().toString(),
-  };
-
-  // const options = {
-  //   body: data.body,
-  //   icon: data.icon || "/icons/192.png",
-  //   badge: "/icons/192.png",
-  //   data: data.data,
-  //   tag: data.tag || `notification-${Date.now()}`,
-  //   vibrate: [200, 100, 200],
-  //   requireInteraction: false,
-  //   // Collapse duplicate notifications with the same tag
-  //   renotify: false,
-  // };
-// simulate unread notifications
-  let unreadCount = 0;
-(async () => {
-  await self.navigator.setAppBadge(++unreadCount);
-})()
-
-  event.waitUntil(self.registration.showNotification(data));
+  const { title, options } = readPush(event.data?.text());
+  event.waitUntil(
+    Promise.all([
+      self.registration.showNotification(title, options),
+      // A dot on the app icon where that is supported. The open app sets the exact count.
+      "setAppBadge" in self.navigator ? self.navigator.setAppBadge().catch(() => undefined) : undefined,
+    ]),
+  );
 });
 
-// ─── Notification Click: navigate to URL ───────────────────────
-
+// ─── Alert tapped: open its page ───────────────────────────────
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-
-  const urlToOpen = event.notification.data?.url ?? "/admin/dashboard";
-
+  const url = alertUrl(event.notification.data, self.location.origin);
   event.waitUntil(
-    self.clients
-      .matchAll({
-        type: "window",
-        includeUncontrolled: true,
-      })
-      .then((windowClients) => {
-        // Focus an already-open tab if one matches, instead of
-        // always opening a new one
-        for (const client of windowClients) {
-          const clientUrl = new URL(client.url);
-          const targetUrl = new URL(urlToOpen, self.location.origin);
-
-          if (
-            clientUrl.origin === targetUrl.origin &&
-            clientUrl.pathname === targetUrl.pathname &&
-            "focus" in client
-          ) {
-            return client.focus();
-          }
-        }
-        (async () => {
-          await self.navigator.clearAppBadge();
-        })();
-
-        // Otherwise open a new window/tab
-        return self.clients.openWindow(urlToOpen);
-      }),
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      // Other open pages are left alone: someone may be halfway through a form.
+      const open = windows.find((w) => new URL(w.url).pathname === new URL(url).pathname);
+      await (open ? open.focus() : self.clients.openWindow(url));
+    })(),
   );
 });
 
-// ─── Push Subscription Change: notify the server ───────────────
-//  event fires in a Service Worker whenever a push subscription is invalidated, expired, or refreshed outside of the application's direct control
+// ─── The browser replaced this device's subscription ───────────
 self.addEventListener("pushsubscriptionchange", (event) => {
   event.waitUntil(
-    self.registration.pushManager
-      .subscribe(
-        event.oldSubscription?.options ?? {
+    (async () => {
+      const subscription =
+        event.newSubscription ??
+        (await self.registration.pushManager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(
-            self.__VAPID_PUBLIC_KEY__,
-          ),
-        },
-      )
-      .then((newSubscription) => {
-        // Send the old and new subscription to the server
-        return fetch("/api/v1/push-subscriptions/refresh", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            oldEndpoint: event.oldSubscription?.endpoint,
-            newSubscription: {
-              endpoint: newSubscription.endpoint,
-              p256dh: arrayBufferToBase64(newSubscription.getKey("p256dh")),
-              auth: arrayBufferToBase64(newSubscription.getKey("auth")),
-            },
-          }),
-        });
-      }),
+          applicationServerKey: vapidKey(import.meta.env.VITE_VAPID_PUBLIC_KEY),
+        }));
+      const { endpoint, keys } = subscription.toJSON();
+      await fetch(`${import.meta.env.VITE_API_URL}/push-subscriptions/refresh`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          oldEndpoint: event.oldSubscription?.endpoint,
+          newSubscription: { endpoint, p256dh: keys?.p256dh, auth: keys?.auth },
+        }),
+      });
+    })(),
   );
 });
-
-// ─── Utility: URL-safe Base64 to Uint8Array ────────────────────
-
-function urlBase64ToUint8Array(base64String: string) {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-
-  const rawData = atob(base64);
-  const outputArray = new Uint8Array(rawData.length);
-
-  for (let i = 0; i < rawData.length; ++i) {
-    outputArray[i] = rawData.charCodeAt(i);
-  }
-  return outputArray;
-}
-
-// ─── Utility: ArrayBuffer to Base64
-
-function arrayBufferToBase64(buffer: ArrayBuffer | null) {
-  if (!buffer) return "";
-  const bytes = new Uint8Array(buffer);
-  let binary = "";
-  for (let i = 0; i < bytes.byteLength; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  return btoa(binary);
-}
-
-// VAPID public key placeholder (set at build/deploy time)
-self.__VAPID_PUBLIC_KEY__ = "";

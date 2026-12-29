@@ -1,6 +1,7 @@
 // src/hooks/usePushSubscription.ts
 import api, { unwrap } from "@/lib/api";
 import { useCallback } from "react";
+import { vapidKey } from "@/lib/push";
 import { useServiceWorkerContext } from "@/hooks/useServiceWorkerContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -46,19 +47,22 @@ export function usePushSubscription() {
 
   // ── Server-side truth via TanStack Query ───────────────────────
   const {
-    data: subscriptions = [],
+    data: onThisDevice = [],
     isLoading: initializing,
     isError: queryError,
   } = useQuery({
-    queryKey: PUSH_SUBSCRIPTIONS_KEY,
-    queryFn: fetchSubscriptions,
+    queryKey: [...PUSH_SUBSCRIPTIONS_KEY, Boolean(registration)],
+    queryFn: async () => {
+      const [saved, local] = await Promise.all([fetchSubscriptions(), registration?.pushManager.getSubscription()]);
+      // The account may also have other devices. This switch is only about this one.
+      return saved.filter((s) => s.endpoint === local?.endpoint);
+    },
     enabled: browserStatus !== "unsupported",
     staleTime: 30_000,
     retry: 1,
   });
 
-  const latestSubscription = subscriptions.length > 0 ? subscriptions[0] : null;
-  const isSubscribed = subscriptions.length > 0;
+  const isSubscribed = onThisDevice.length > 0;
 
   const status: PushStatus = (() => {
     if (browserStatus === "unsupported") return "unsupported";
@@ -89,9 +93,7 @@ export function usePushSubscription() {
 
       const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(
-          import.meta.env.VITE_VAPID_PUBLIC_KEY,
-        ),
+        applicationServerKey: vapidKey(import.meta.env.VITE_VAPID_PUBLIC_KEY),
       });
 
       const sub = subscription.toJSON();
@@ -157,15 +159,7 @@ export function usePushSubscription() {
     initializing,
     error,
     isSubscribed,
-    subscriptionInfo: latestSubscription,
     subscribe,
     unSubscribe,
   };
-}
-
-function urlBase64ToUint8Array(base64String: string): ArrayBuffer {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const rawData = atob(base64);
-  return Uint8Array.from([...rawData].map((c) => c.charCodeAt(0))).buffer;
 }
