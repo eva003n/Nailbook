@@ -1,6 +1,6 @@
 # Research — Nailbook
 
-**Last updated:** 29 December 2026
+**Last updated:** 30 December 2026
 
 The facts behind our decisions: Kenyan nail salons, competitors, M-Pesa, tax and privacy. **This is research, not a spec.** Where it disagrees with [the requirements](./PRODUCT_REQUIREMENTS.md), the requirements win. It is not legal or tax advice.
 
@@ -341,7 +341,7 @@ The same pay guide tells technicians what to ask before accepting a job: the gua
 
 ### Sharing work fairly
 
-FR-TS-03 gives "anyone available" bookings to the person with the lightest day. That is fair on hours, but not always on money. When people earn commission, one long, cheap service can count as a "full" day. Zenoti, a salon software vendor, says nail salons often give walk-ins in turn, so each technician gets the next client. It warns that online bookings can quietly break that fairness ([Zenoti](https://www.zenoti.com/thecheckin/nail-salon-software-guide)) **[S]**. I found no Kenyan source on this. Ask the technicians what feels fair before building anything.
+FR-TS-03 gives "anyone available" bookings to the person with the lightest day. That is fair on hours, but not always on money. When people earn commission, one long, cheap service can count as a "full" day. Zenoti, a salon software vendor, says nail salons often give walk-ins in turn, so each technician gets the next client. It warns that online bookings can quietly break that fairness ([Zenoti](https://www.zenoti.com/thecheckin/nail-salon-software-guide)) **[S]**. The usual rules, and where they differ, are in [the turn system](#sharing-walk-ins-the-turn-system). I found no Kenyan source on this. Ask the technicians what feels fair before building anything.
 
 ### Payroll
 
@@ -493,14 +493,93 @@ These need the salon, not more reading. The questions are in the [interviews](./
 
 ## 7. Walk-ins
 
-These are recommendations **[R]**, not researched facts yet. Walk-ins are the next topic to research.
+**Researched:** 30 December 2026. Facts come first, then our ideas, marked **[R]**. A walk-in is someone who arrives without a booking.
 
-1. Reception records name, services and, optionally, phone.
-2. The system suggests whoever can finish **before their next booking**, not just whoever is idle.
-3. If nobody is free, the client joins a queue with an estimated wait.
-4. Starting the service creates a segment, so online slots update at once.
+### Three things called "walk-in"
 
-Track `WAITING → IN_SERVICE → DONE`, or `LEFT`. The `LEFT` count shows how much business is lost on busy days. Let a walk-in give no phone number: `customers.phone` is currently required.
+| Model | How it works | Who does it |
+|---|---|---|
+| **1. An appointment with no named client** | Staff add it to the calendar and choose "Walk-in" instead of a client | [Fresha](https://www.fresha.com/help-center/knowledge-base/calendar/101221-create-appointments-1) **[S]** |
+| **2. A waitlist for openings** | The client wants a time that is full, and hears if one opens. It isn't a line of people in the salon | [Fresha](https://www.fresha.com/help-center/knowledge-base/calendar/101629-manage-waitlist-entries-1), [Square](https://squareup.com/help/us/en/article/7923), [Booksy](https://biz.booksy.com/blog/waitlist-for-salon) **[S]** |
+| **3. A live queue** | People waiting now, in order, each with an estimated wait | [MyTime](https://help.mytime.com/en/support/solutions/articles/31000174478), [Waitwhile](https://help.waitwhile.com/en/articles/8016100-managing-the-waitlist), [Zenoti](https://www.zenoti.com/thecheckin/nail-salon-software-guide) **[S]** |
+
+FR-BK-11 asks us to record, queue and assign walk-ins, so it needs models 1 and 3. Model 2 is a different feature **[R]**. The rules we agreed since are in [the requirements](./PRODUCT_REQUIREMENTS.md#walk-ins).
+
+### The whole flow
+
+This combines the steps below. No single product documents all of it **[R]**.
+
+```mermaid
+flowchart TD
+    A[Client arrives] --> B[Choose services, and a technician or anyone]
+    B --> C{Can someone suitable finish before their next booking?}
+    C -->|Yes| D[Start now]
+    C -->|No| E[Tell them the wait]
+    E --> F{Will they wait?}
+    F -->|No| G[Record as left]
+    F -->|Yes| H[Join the queue]
+    H --> I[Their turn: call them]
+    I -->|Here| D
+    I -->|Gone| G
+    D --> J[Service, checkout and payment]
+```
+
+| Step | What platforms do **[S]** |
+|---|---|
+| **Arrive** | Staff add the client, or clients add themselves at a [kiosk](https://help.mytime.com/en/support/solutions/articles/31000174793) or through a [link](https://help.waitwhile.com/en/articles/8016100-managing-the-waitlist). Square said in 2025 that it has [no self check-in](https://community.squareup.com/ideas/manual-client-check-in-option-130351) |
+| **Give details** | Fresha needs no client for a walk-in appointment, but [needs one for its waitlist](https://www.fresha.com/help-center/knowledge-base/calendar/101629-manage-waitlist-entries-1). MyTime's kiosk asks for [a phone number or email, the service, and a person or "Next Available"](https://help.mytime.com/en/support/solutions/articles/31000174793) |
+| **Get a technician** | MyTime's "next available" rule picks [who can start soonest, then who is least busy, then who was assigned least recently](https://help.mytime.com/en/support/solutions/articles/31000174478). Nail salons often [take turns](#sharing-walk-ins-the-turn-system) instead |
+| **Hear the wait** | MyTime takes [the next available start and subtracts the time now](https://help.mytime.com/en/support/solutions/articles/31000174478). Waitwhile uses [the queue, the client's position, who is available and service times](https://help.waitwhile.com/en/articles/6762645-how-wait-time-is-estimated). Learning from past visits works best [from 50 visits](https://help.waitwhile.com/en/articles/10048839-custom-configuration-wait-time-estimation) |
+| **Wait** | MyTime shows the client as a striped block that [doesn't stop anyone booking that time](https://help.mytime.com/en/support/solutions/articles/31000174619). It moves later if someone does, and earlier after a cancellation. Staff can change the order |
+| **Get updates** | Waitwhile gives clients [a live page with their wait and position](https://help.waitwhile.com/en/articles/9949637-the-customer-status-page-real-time-updates-for-your-customers), where they can say they are late or leave the queue. MyTime [sends nothing](https://help.mytime.com/en/support/solutions/articles/31000174478) when someone joins or is removed |
+| **Be called** | Waitwhile has buttons to [alert the client, serve them, or mark a no-show](https://help.waitwhile.com/en/articles/8016100-managing-the-waitlist). MyTime's Start button [turns green](https://help.mytime.com/en/support/solutions/articles/31000174478) once the wait they were told has passed |
+| **Start** | In MyTime, the client [leaves the queue and becomes a checked-in appointment](https://help.mytime.com/en/support/solutions/articles/31000174619) |
+| **Pay** | In Fresha, [checkout marks the appointment completed](https://www.fresha.com/help-center/knowledge-base/calendar/101225-complete-appointments). No page read describes a separate checkout for walk-ins |
+| **Or leave** | MyTime reports [how many joined, how many were removed, and the average and longest wait](https://help.mytime.com/en/support/solutions/articles/31000174998). The pages read don't mention recording why |
+
+**No page read says how long to hold a place** when a called client doesn't answer.
+
+### Sharing walk-ins: the turn system
+
+Many nail salons give walk-ins to technicians in turn. **All four sources sell turn software**, and they don't agree **[S]**:
+
+| Question | Answers |
+|---|---|
+| Who goes first? | Usually whoever arrived first ([GetSpaPOS](https://getspapos.com/blog/how-to-run-a-turn-list/), [Fair Flow](https://www.fairflowapp.com/post/nail-salon-walk-in-rush-fair-turns)). Pemma puts [the fewest turns first](https://pemma.com/turns/) |
+| Does a small service use a whole turn? | Often half, such as a polish change ([GetSpaPOS](https://getspapos.com/blog/how-to-run-a-turn-list/), [Pemma](https://pemma.com/turns/)). [Fair Flow](https://www.fairflowapp.com/post/nail-salon-walk-in-rush-fair-turns) has no half turns |
+| What if the client asks for someone? | That person serves them. The salon chooses whether it counts as [a full turn, half or none](https://pionails.com/en-us/nail-techs/nail-salon-turn-system/) |
+| What about breaks? | The person keeps their place ([GetSpaPOS](https://getspapos.com/blog/how-to-run-a-turn-list/), [Fair Flow](https://www.fairflowapp.com/post/nail-salon-walk-in-rush-fair-turns)). Pionails leaves it to the salon |
+| What if a technician refuses? | GetSpaPOS says [most salons count it as a turn taken](https://getspapos.com/blog/how-to-run-a-turn-list/) |
+| What if they have a booking soon? | Don't give them [a long walk-in that would make them late](https://getspapos.com/blog/how-to-run-a-turn-list/) |
+
+When people earn commission, a turn is money. So the rule must be agreed and written down before anything is built **[R]**.
+
+### What Kenyan salons say
+
+These are the salons' own pages. They show that walk-ins are accepted, not how many come or how they are handled.
+
+| Salon | Walk-ins **[S]** | Booking |
+|---|---|---|
+| [Timiza](https://timizasalon.com/), Nairobi CBD | "Walk-ins are welcome" | Advises 24 hours ahead for a guaranteed time |
+| [Posh](https://www.poshsalon.co.ke/), Kiambu County | Welcome "whenever a chair is free" | Recommended, especially on Saturdays |
+| Urban Glam House, Nairobi CBD | [Its blog](https://urbanglamhousekenya.com/blog/best-nail-salon-nairobi-cbd) welcomes them at any time | [Its policy](https://urbanglamhousekenya.com/policy) says all appointments are reserved on the website |
+
+### What this suggests for Nailbook [R]
+
+1. **Staff add walk-ins. No kiosk.** One small salon has staff there to do it.
+2. **Ask for services first.** Name and phone are optional. Without a phone number, staff call the client in person.
+3. **Check that the whole visit fits, not just who is idle.** At 14:00, a 1-hour manicure with 15 minutes of clean-up doesn't fit before a 15:00 booking.
+4. **Waiting doesn't block the calendar. Starting does.** The 2-hour notice online already protects most of the times a waiting client could get. A staff booking could still take one.
+5. **Count the people ahead when giving a wait.** Round it up, and work it out again whenever something changes.
+6. **Record who left and why:** the wait was too long, they didn't answer, or another reason. This shows the owner how much business is lost, and what to fix.
+7. **Don't build turns yet.** First ask the technicians [how walk-ins are shared today](./PROPOSALS.md#questions-for-technicians).
+
+**To fix when this is built [C]:** the design says a client's phone number is optional, but on 30 December the database still required one.
+
+### What we couldn't check
+
+- **Vagaro and Squire** blocked our reading, so nothing here describes them.
+- **Zenoti's** help pages on queues were missing, and **Booksy's** help page was blocked. We read only their marketing pages.
 
 ---
 
@@ -821,6 +900,8 @@ The current list is in [Questions for the owner](./PRODUCT_REQUIREMENTS.md#11-qu
 | Deposit wording, marketing consent, minors | Kenyan advocate |
 | How technicians are really paid, and what feels fair when sharing clients | The owner and each technician, separately |
 | Whether commission-only or daily technicians count as employees | Kenyan advocate |
+| How many walk-ins come, how long they wait and how many leave | Counting them at the salon for two weeks |
+| How long to hold a place when a called client doesn't answer | The owner and receptionist |
 | Real no-show rate and service prices | The salon's last 2–3 months of records |
 
 Published Nairobi prices vary too much to use as defaults: gel manicures run about KSh 1,000–2,500 and basic acrylics KSh 1,500–8,000 across the listings found **[S]**.
