@@ -39,7 +39,7 @@ export function NotesPanel({ booking }: { booking: Booking }) {
           </div>
         </div>
       )}
-      <TextLink to={`/admin/customers/${booking.customer.id}`} className="mt-2">Open client</TextLink>
+      {booking.customer.id && <TextLink to={`/admin/customers/${booking.customer.id}`} className="mt-2">Open client</TextLink>}
     </Panel>
   );
 }

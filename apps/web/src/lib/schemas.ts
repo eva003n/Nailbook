@@ -167,6 +167,9 @@ export const BookingSchema = z.object({
   holdExpiresAt: z.string().nullable().default(null),
   freeCancelUntil: z.string().nullable().default(null),
   acceptedPolicy: z.object({ acceptedAt: z.string() }).nullable().optional(),
+  source: z.string().default("STAFF"),
+  /** When the client came. A walk-in is here from the start */
+  arrivedAt: z.string().nullable().default(null),
   /** Paid, today, and nobody has approved it */
   approvalUrgent: z.boolean().default(false),
   notes: z.string().nullable(),
@@ -268,7 +271,7 @@ export const PaymentRecordSchema = z.object({
     id: z.string(),
     reference: z.string(),
     appointmentAt: z.string(),
-    customer: z.object({ id: z.string(), name: z.string() }),
+    customer: z.object({ id: z.string().nullable(), name: z.string() }),
   }),
 });
 export type PaymentRecord = z.infer<typeof PaymentRecordSchema>;
@@ -284,7 +287,7 @@ export const RefundSchema = z.object({
     id: z.string(),
     reference: z.string(),
     appointmentAt: z.string(),
-    customer: z.object({ id: z.string(), name: z.string(), phone: z.string() }),
+    customer: z.object({ id: z.string().nullable(), name: z.string(), phone: z.string().nullable() }),
   }),
 });
 export type Refund = z.infer<typeof RefundSchema>;
@@ -470,7 +473,7 @@ export const CoverSchema = z.object({
       reference: z.string(),
       appointmentAt: z.string(),
       durationMinutes: z.number(),
-      customer: z.object({ id: z.string(), name: z.string(), phone: z.string() }),
+      customer: z.object({ id: z.string().nullable(), name: z.string(), phone: z.string().nullable() }),
       services: z.array(z.string()),
       freeTechnicians: z.array(z.object({ id: z.string(), name: z.string() })),
     }),
@@ -516,7 +519,7 @@ export type NewLink = z.infer<typeof NewLinkSchema>;
 
 export const CalendarEntrySchema = z.object({
   id: z.string(),
-  kind: z.enum(["BOOKING", "TIME_OFF"]),
+  kind: z.enum(["BOOKING", "WALK_IN", "TIME_OFF"]),
   startsAt: z.string(),
   endsAt: z.string(),
   /** End of clean-up time */
@@ -533,6 +536,7 @@ export const CalendarEntrySchema = z.object({
       depositPaid: z.boolean().default(false),
       awaitingDeposit: z.boolean().default(false),
       limited: z.boolean().default(false),
+      arrivedAt: z.string().nullable().default(null),
       customer: CustomerRefSchema,
       services: z.array(z.object({ name: z.string(), category: z.string() })),
     })
@@ -557,6 +561,62 @@ export const CalendarDaySchema = z.object({
 });
 export type CalendarDay = z.infer<typeof CalendarDaySchema>;
 export type CalendarTechnician = CalendarDay["technicians"][number];
+
+/** When free time ends: at a booking or break, or because the technician finishes for the day. */
+const FreeUntilSchema = z.object({ at: z.string(), closes: z.boolean() });
+
+export const WalkInListSchema = z.object({
+  counts: z.object({ came: z.number(), served: z.number(), waiting: z.number(), left: z.number() }),
+  /** In the order they came */
+  waiting: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string().nullable(),
+      cameAt: z.string(),
+      calledAt: z.string().nullable(),
+      services: z.array(z.object({ id: z.string(), name: z.string() })),
+      priceKes: z.number(),
+      hasPhone: z.boolean(),
+      sms: z.string().nullable(),
+      /** Null when there is no time left today */
+      turn: z
+        .object({ technicianId: z.string(), technicianName: z.string(), start: z.string(), isNow: z.boolean(), freeUntil: FreeUntilSchema.nullable() })
+        .nullable(),
+    }),
+  ),
+});
+export type WaitingPerson = z.infer<typeof WalkInListSchema>["waiting"][number];
+
+/** Who could take someone who just came, and when. */
+export const WalkInOptionsSchema = z.object({
+  minutes: z.number(),
+  priceKes: z.number(),
+  cleanUpMinutes: z.number(),
+  waiting: z.number(),
+  isOpen: z.boolean(),
+  suggestedId: z.string().nullable(),
+  technicians: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      start: z.string().nullable(),
+      canStartNow: z.boolean(),
+      until: FreeUntilSchema.nullable(),
+      gap: z.object({ from: z.string(), until: z.string(), closes: z.boolean() }).nullable(),
+      /** Someone on the waiting list who is due in that gap */
+      ahead: z.object({ name: z.string().nullable() }).nullable(),
+      closes: z.string(),
+    }),
+  ),
+});
+export type WalkInOptions = z.infer<typeof WalkInOptionsSchema>;
+export type WalkInTechnician = WalkInOptions["technicians"][number];
+
+/** What marking a late client as a no-show would free. */
+export const IfFreedSchema = z.object({
+  free: z.object({ until: z.string(), closes: z.boolean() }).nullable(),
+  next: z.object({ id: z.string(), name: z.string().nullable(), services: z.array(z.string()), doneAt: z.string() }).nullable(),
+});
 
 export const BusinessHoursSchema = z.object({
   dayOfWeek: z.number().int().min(0).max(6),

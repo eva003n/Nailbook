@@ -14,6 +14,7 @@ export type SSEEventName =
   | "payment.completed"
   | "booking.rescheduled"
   | "technicians.changed"
+  | "walk-ins.changed"
   | "notification.new";
 
 export type Listener = () => void;

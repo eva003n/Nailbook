@@ -24,17 +24,19 @@ export function RefundsDue() {
     <Panel title="Refunds due" action={<Badge variant="warning">{data.length} to pay</Badge>}>
       <p className="mb-3 text-[0.9375rem] text-ink-2">Send the money from M-Pesa first, then record it here.</p>
       <ul className="lg:grid lg:grid-cols-2 lg:gap-x-8">
-        {data.map((r) => (
+        {data.map((r) => {
+          const phone = r.payment.phoneNumber ?? r.booking.customer.phone;
+          return (
           <li key={r.id} className="border-t border-line py-3.5">
             <p className="font-semibold">{r.booking.customer.name}, {formatKes(r.amountKes)}</p>
             <p className="text-[0.9375rem] text-ink-2">{r.reason}, {formatWhen(r.createdAt)}</p>
             <p className="text-[0.9375rem] text-ink-2">
-              {formatPhone(r.payment.phoneNumber ?? r.booking.customer.phone)}
-              {r.payment.mpesaReceiptNumber ? `, paid with ${r.payment.mpesaReceiptNumber}` : ""}
+              {[phone && formatPhone(phone), r.payment.mpesaReceiptNumber && `paid with ${r.payment.mpesaReceiptNumber}`].filter(Boolean).join(", ") || "No phone number"}
             </p>
             <Button variant="secondary" className="mt-2.5" aria-label={`Record the refund to ${r.booking.customer.name}`} onClick={() => setPaying(r)}>Record refund</Button>
           </li>
-        ))}
+          );
+        })}
       </ul>
       <RefundDialog
         payment={paying && { id: paying.payment.id, amountKes: paying.amountKes }}

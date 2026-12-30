@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarHeart } from "lucide-react";
 import PageHeader, { StaffPage } from "@/components/layout/PageHeader";
+import { AppointmentRow } from "@/components/AppointmentRow";
 import { RunningLateSheet } from "@/components/RunningLateSheet";
-import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
@@ -13,9 +13,9 @@ import { TextLink } from "@/components/ui/TextButton";
 import { useCalendarDay } from "@/hooks/useTechnicians";
 import { useNow } from "@/hooks/useNow";
 import { useAuthStore } from "@/store/auth.store";
-import { bookedEntries, closedBlocks, inChair } from "@/lib/day";
+import { bookedEntries, closedBlocks, inChair, minutesLate } from "@/lib/day";
 import { formatDateShort, formatTime, plural } from "@/lib/format";
-import { badgeStatuses, isConfirmed } from "@/lib/status";
+import { isConfirmed } from "@/lib/status";
 import { nairobiDay, nairobiTime } from "@/lib/time";
 
 function clockOf(minutes: number): string {
@@ -68,8 +68,8 @@ export function MyDay() {
 
   const current = inChair(me, now);
   const bookings = bookedEntries(me);
-  // Whoever comes next is the one who has to wait.
-  const next = bookings.find((e) => isConfirmed(e.booking.status) && Date.parse(e.startsAt) > now.getTime() - 30 * 60_000 && e !== current);
+  // Whoever comes next is the one who has to wait. A late client isn't waiting for anyone.
+  const next = bookings.find((e) => isConfirmed(e.booking.status) && Date.parse(e.startsAt) > now.getTime() - 30 * 60_000 && e !== current && minutesLate(e, now) === null);
   const breaks = closedBlocks(me, date, 0, 1440).filter((b) => !["before", "after", "off"].includes(b.key));
   const rows = [
     ...bookings.map((entry) => ({ key: entry.id, at: entry.startsAt, entry, label: "", until: entry.endsAt })),
@@ -122,19 +122,7 @@ export function MyDay() {
           <ul>
             {rows.map((row) =>
               row.entry ? (
-                <li key={row.key} className="border-t border-line">
-                  <Link to={`/admin/bookings/${row.entry.booking.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5 hover:bg-paper sm:flex-nowrap">
-                    <span className="w-19 shrink-0 font-semibold tabular-nums">{formatTime(row.at)}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{row.entry.booking.customer.name}</span>
-                      <span className="block truncate text-[0.9375rem] text-ink-2">{row.entry.booking.services.map((s) => s.name).join(", ")}</span>
-                    </span>
-                    <span className="flex w-full flex-wrap gap-1.5 sm:w-auto">
-                      <Badge kind="booking" status={badgeStatuses(row.entry.booking).booking} />
-                      <Badge kind="payment" status={badgeStatuses(row.entry.booking).payment} />
-                    </span>
-                  </Link>
-                </li>
+                <AppointmentRow key={row.key} entry={row.entry} details={row.entry.booking.services.map((s) => s.name).join(", ")} now={now} />
               ) : (
                 <li key={row.key} className="flex items-center gap-4 border-t border-line py-3.5 text-ink-2">
                   <span className="w-19 shrink-0 font-semibold tabular-nums">{formatTime(row.at)}</span>
