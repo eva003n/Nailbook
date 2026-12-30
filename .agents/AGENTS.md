@@ -3,7 +3,7 @@
 Website booking + M-Pesa payments for a Kenyan nail salon — Node.js/Express API,
 React 19 PWA, BullMQ workers, and a shared packages library (pnpm monorepo).
 
-**Toolchain:** Node.js `22.21.1` (`.nvmrc`), pnpm `10.32.1`. Worktree defined in `pnpm-workspace.yaml`.
+**Toolchain:** Node.js `22.21.1` (`.nvmrc`), pnpm `12.16.1`. Worktree defined in `pnpm-workspace.yaml`.
 
 ## Coding styles
 - TypeScript strict mode, no `any` types
