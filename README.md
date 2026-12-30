@@ -277,10 +277,54 @@ pnpm --filter ./apps/worker dev     # Background worker
 - **If the owner forgets their password**, run `pnpm --filter ./apps/packages/core db:owner-link` on the server and send them the new link. Set `OWNER_EMAIL` if there is more than one owner.
 - **The link is printed in the log**, so send it soon. It stops working once used.
 
-For M-Pesa local testing, use ngrok to expose the webhook endpoint:
+---
 
-```bash
-ngrok http 8000
-# Copy the https URL
-# Set DARAJA_CALLBACK_URL in apps/api/.env and apps/worker/.env.development
-```
+## Connecting SMS, email and M-Pesa
+
+The background worker does all the sending, so **these settings go in the worker**: `apps/worker/.env.development` on your computer, or the host's settings on staging and live. Restart the worker after changing them. `apps/worker/.env.example` lists them all.
+
+| Service | Provider | Settings | If it isn't set up |
+|---|---|---|---|
+| SMS | [Africa's Talking](https://africastalking.com) | `AT_USERNAME`, `AT_API_KEY`, `AT_SENDER_ID` | The app works, and messages are marked as not ]sent |
+| Email | [Resend](https://resend.com) | `RESEND_API_KEY`, `EMAIL_FROM` | Same |
+| Staff alerts | Web push, no account needed | `VAPID_SUBJECT`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Same |
+| Payments | [M-Pesa Daraja](https://developer.safaricom.co.ke) | The `DARAJA_` settings below | **The worker won't start**, so nothing is sent |
+
+Never put real keys in a file that git tracks. This repository is public.
+
+### SMS
+
+1. **To test:** create an account, switch to the sandbox and create an API key there. Set `AT_USERNAME` to `sandbox` and leave `AT_SENDER_ID` empty. Messages go to their simulator, a pretend phone in your browser, not to real phones. Open it from the sandbox dashboard, enter the same phone number as the client in your test booking, and keep it open while you test.
+2. **To go live:** create a live app and add credit. Set `AT_USERNAME` to that app's username, not your login name or email address, and `AT_API_KEY` to a key created inside the same app.
+3. **Apply early for a sender name** (an alphanumeric sender ID), such as `NAILBOOK`. Clients see it instead of a number, but can't reply to it. Reported approval times range from a day to four weeks. Put the approved name in `AT_SENDER_ID`.
+4. **A shortcode is different:** it is a short number, such as `20880`, that clients can reply to. `AT_SENDER_ID` accepts one too, but Nailbook doesn't read replies, so a sender name is enough. It has nothing to do with `DARAJA_SHORTCODE`, which is your M-Pesa number.
+
+### Email
+
+1. **To test:** create an API key and set `EMAIL_FROM` to `onboarding@resend.dev`. It [sends only to your own Resend address](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain).
+2. **To go live:** [add your domain](https://resend.com/docs/add-a-domain) in Resend and copy its records to wherever your domain is managed. Checking them often takes 15 minutes, but can take up to 72 hours.
+3. Set `EMAIL_FROM` to an address on that domain, such as `Nailbook <bookings@example.com>`.
+
+### M-Pesa
+
+| Setting | Testing | Live |
+|---|---|---|
+| `DARAJA_BASE_URL` | `https://sandbox.safaricom.co.ke` | `https://api.safaricom.co.ke` |
+| `DARAJA_CONSUMER_KEY`, `DARAJA_CONSUMER_SECRET` | From your sandbox app on the Daraja website | From your live app |
+| `DARAJA_SHORTCODE`, `DARAJA_PASSKEY` | The test values shown there | Your paybill number and its passkey |
+| `DARAJA_CALLBACK_URL` | Your ngrok address, as below | Your API's address |
+
+- **The callback address is where M-Pesa sends each result.** It must start with `https://`, be reachable from the 'internet, and end with `/api/v1/webhooks/daraja`.
+- **On your computer,** ngrok gives the API a public address. Run `ngrok http 8000`, copy the https address and add the ending above. If the address changes, update the setting.
+- **Only a paybill number works today.** A till number needs a small code change first.
+- **To go live,** apply on the Daraja website with your paybill number. Then make one small real payment and refund it before opening to clients.
+
+### Staff alerts
+
+Run `pnpm --filter ./apps/worker exec web-push generate-vapid-keys` once for each environment. Give the worker both keys. Set `VAPID_SUBJECT` to a contact for whoever runs the app, such as `mailto:you@example.com`, so Google, Apple or Mozilla can reach you if the alerts cause a problem. Staff never see it. The web app needs the same public key as `VITE_VAPID_PUBLIC_KEY`. Changing the keys later means staff must turn alerts on again.
+
+### Check that it works
+
+1. Make a booking with your own phone number and email address, then approve it. You should get the SMS and the email, or see the SMS in the simulator.
+2. Send an M-Pesa prompt from the booking. Its payment should change to paid within a minute or so.
+3. If something doesn't arrive, look in the worker's log. It says which message failed and why, or that M-Pesa sign-in failed.
