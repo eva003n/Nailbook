@@ -1,4 +1,5 @@
-ARG NODE_VERSION=24.22.2
+# Keep the same as .nvmrc, the version the tests run on
+ARG NODE_VERSION=22.21.1
 ARG PNPM_VERSION=12.16.1
 
 FROM node:${NODE_VERSION}-alpine AS base

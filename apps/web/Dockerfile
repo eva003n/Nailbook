@@ -36,9 +36,9 @@ COPY --from=builder /app/apps/web/dist /usr/share/nginx/html
 # Graceful shutdown
 STOPSIGNAL SIGQUIT
 
-# Healthcheck
+# Healthcheck. 127.0.0.1, because "localhost" can mean an IPv6 address, which nginx doesn't listen on
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost/ || exit 1
+    CMD wget --no-verbose --tries=1 --spider http://127.0.0.1/ || exit 1
 
 EXPOSE 80
 
