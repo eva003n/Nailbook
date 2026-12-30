@@ -32,14 +32,14 @@ Run everything per-app with `pnpm --filter <app> <script>`; `apps/packages/core`
 apps/api/src/
   modules/v1/ # auth | bookings | business-hours | calendar | technicians | customers | dashboard | events
               # health | notifications | payments | push-subscriptions | services
-              # settings | slots | webhooks
+              # settings | slots | walk-ins | webhooks
   shared/     # middleware | lib | utils | types
 
-apps/packages/core/src/         # @nailbook/core — shared domain (booking), utils,
+apps/packages/core/src/         # @nailbook/core — shared domain (booking, walkins), utils,
                            # notification schemas; Prisma schema + seed live here (prisma/)
 
 apps/web/src/
-  pages/      # site (public website) | dashboard | calendar | bookings | customers
+  pages/      # site (public website) | dashboard | calendar | bookings | walk-ins | customers
               # payments | notifications | settings | more
   components/ # layout + ui (dumb components)
   hooks/      # useSSE, useOnline, usePushSubscription, data-hooks
@@ -52,7 +52,7 @@ apps/worker/src/           # ONE background process, a BullMQ Worker per queue
   lib/           # shared config, logger, redis, prisma, queues, shutdown
   payment/       # M-Pesa STK Push + callback + verification
   notification/  # SMS / email / web-push senders
-  booking/       # every minute: frees unpaid times, alerts about waiting approvals
+  booking/       # every minute: frees unpaid times, alerts about waiting approvals, marks whose walk-in turn it is
 
 docs/         # PRD, design, database and research; approved screens in docs/screenshots; page guide in UI_UX_SPECIFICATION.md
 ```

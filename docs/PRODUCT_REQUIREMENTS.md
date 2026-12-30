@@ -546,8 +546,10 @@ flowchart TD
 | FR-WK-10 | After 10 minutes with no answer, the app suggests marking them as left. It never removes anyone by itself | 3 |
 | FR-WK-11 | People who leave are counted with one tap: wait too long, no answer, or another reason. This includes those who never joined the list | 3 |
 | FR-WK-12 | No deposit. They pay at checkout, in cash or by M-Pesa | 3 |
-| FR-WK-13 | A phone number is saved as a client record only if the client agrees. Otherwise, name and number are removed after the day ends, and only the count is kept | 3 |
+| FR-WK-13 | They are saved as a client only if they agree, and give a name and phone number. Otherwise, name and number are removed after the day ends, and only the count is kept | 3 |
 | FR-WK-14 | **A late client's chair is kept until they agree to move, or staff mark a no-show after 30 minutes.** The app then offers that time to the waiting list | 3 |
+
+**State:** built, on the server and on the screens. Not built yet: a report of walk-ins by day and hour. The numbers for it are already saved.
 
 These rules are a **first draft**. Few come from salon facts, and no Kenyan source shows how many walk-ins come, wait or leave. The [interviews](./PROPOSALS.md#interviews) and a two-week count at the salon will confirm or change them.
 

@@ -82,7 +82,7 @@ Sales, stock and commission are not built yet. Until then, payments belong to th
 | Working hours | Each technician's normal week | Nairobi times | Built |
 | Changed days | One date with different hours, an extra day, or not working | One per technician and date. Wins over the normal week | Built |
 | Time-off requests | Who asked, for when, the type, and the owner's answer | Waiting requests don't block time. An approved one creates a calendar entry. The type is shown only to the owner and that person | Built |
-| Clients | Name, contact and preferences | Phone is unique when given, but optional so walk-ins can decline. Today the database still requires it | Change |
+| Clients | Name, contact and preferences | Phone is unique and required. A walk-in who gives no number is served without a client record | Built. Preferences are new |
 | Client consents | What each person agreed to and when | Appointments, marketing, photos and health notes are separate. Never overwritten | New |
 | Client notes | Preferred shapes and colours, allergies | Allergies are kept apart with stricter access | New |
 
@@ -92,14 +92,14 @@ Sales, stock and commission are not built yet. Until then, payments belong to th
 |---|---|---|---|
 | Services | What the salon offers | Price, duration, category. Retired, never erased | Built |
 | Add-ons | Extras for a service, including removal of old nails | Add price and time. The price and time are copied onto the booking, like a service | New |
-| Bookings | One client visit, including a walk-in once it starts | Unique reference and status. Every booking has a client, except a walk-in who didn't agree to be saved. The other details are [listed below](#what-a-booking-remembers) | Built. The release 3 part is new |
+| Bookings | One client visit, including a walk-in once it starts | Unique reference and status. Every booking has a client, except a walk-in who didn't agree to be saved. The other details are [listed below](#what-a-booking-remembers) | Built. What is on the client's nails is new |
 | Booked services | Services in the visit | Copies of name, price and duration | Built |
 | **Calendar entries** | Every block of a technician's time | **Protected against overlap.** See [section 4](#4-calendar-entries-the-no-double-booking-table) | Built |
 | Booking history | Every status change | Only added to, never edited | Built |
 | Tool-cleaning checks | Who confirmed the tools were cleaned, for which visit, and when | Only added to, never edited. No record means not confirmed, never "not cleaned" | New |
 | Opening hours | The salon's normal week | Nairobi times | Built |
 | Salon rules | Deposit share, time to pay, free cancellation, shortest notice, days ahead, clean-up, pedicure chairs, automatic approval | One row. Every change goes in the audit log. Bookings copy the values they need, so a change never alters them | Built |
-| Walk-in queue | Everyone who walks in, whether they start, wait or leave | Never holds a technician's time. The details are [listed below](#what-a-walk-in-remembers) | New |
+| Walk-in queue | Everyone who walks in, whether they start, wait or leave | Never holds a technician's time. The details are [listed below](#what-a-walk-in-remembers) | Built |
 | Accepted policies | The rules the client agreed to | The exact wording and values, the booking and the time. Never edited | Built |
 
 #### What a booking remembers
@@ -109,17 +109,16 @@ Sales, stock and commission are not built yet. Until then, payments belong to th
 | The deposit due, and whether it was kept | Built |
 | When an unpaid hold ends | Built |
 | When free cancellation ends | Built |
-| Who created it: the website or staff | Built. "Walk-in" is new, release 3 |
+| Who created it: the website or staff | Built |
 | When staff were last alerted | Built |
 | The last delay the client was told about | Built |
 | What is on the client's nails | New, release 3 |
-| When the client arrived | New, release 3. While it is empty after the start time, the client counts as late |
-| When staff were reminded about a late client | New, release 3. Stops the same reminder being sent twice |
-| When the service really started and ended | New, release 3. An early finish frees the rest of the time |
+| When the client arrived | Built. While it is empty after the start time, the client counts as late |
+| When the service really ended | Built. An early finish frees the rest of the time |
 
 #### What a walk-in remembers
 
-All of this is new, for release 3. The rules are in [Walk-ins](./PRODUCT_REQUIREMENTS.md#walk-ins).
+All of this is built. The rules are in [Walk-ins](./PRODUCT_REQUIREMENTS.md#walk-ins).
 
 | Detail | Why |
 |---|---|
@@ -134,6 +133,8 @@ All of this is new, for release 3. The rules are in [Walk-ins](./PRODUCT_REQUIRE
 | The booking, once they start | Links the wait to the visit and its payment |
 
 **The current wait isn't stored.** It is worked out from the calendar and the people ahead each time it is shown, so it can't be out of date.
+
+**The reminder about a late client isn't stored either.** The screens work it out from the start time and the arrival, and no message is sent.
 
 **Starting a walk-in** saves the booking, its calendar entry and the queue change together, or not at all. If someone else has just taken that technician, the database refuses it and the client keeps their place in the queue.
 
@@ -362,7 +363,7 @@ Someone who can start at once goes straight to started. A client who books for l
 | One changed day per technician and date | Two sets of hours for one day |
 | One salon rules row, with sensible limits | Deposits above the price, or a hold of no minutes |
 | Notification keys are unique | Sending a message twice |
-| A client phone is unique when given | Duplicate clients |
+| A client phone is unique | Duplicate clients |
 | A booking without a client must be a walk-in | Bookings nobody can be contacted about |
 | A started walk-in has a booking, and each booking belongs to one walk-in at most | Counting a visit twice |
 | A walk-in who left has a reason | Lost work that can't be explained |
@@ -434,11 +435,11 @@ Each step can be released and checked by itself. **Steps 1 to 5 are built** and 
 | Step | What happens | Risk |
 |---|---|---|
 | 1 | Check that the overlap rule is in the database | **Stop if it is missing.** Walk-ins depend on it |
-| 2 | Make the client's phone optional, and allow a walk-in booking without a client | Medium. Every screen and message that expects a client must cope without one |
-| 3 | Add the arrival, reminder, start and end times to bookings | Low. Old bookings stay empty, and only today's bookings are checked for lateness |
+| 2 | Allow a booking without a client, only for walk-ins | Medium. Every screen and message that expects a client must cope without one |
+| 3 | Add the arrival and end times to bookings | Low. Old bookings stay empty, and only today's bookings are checked for lateness |
 | 4 | Add the walk-in queue | None |
 | 5 | Add the daily job that removes names and phones | Medium. It can't be undone, so test it on a copy |
 
-These changes must be added by hand-checked migrations that keep the overlap rule. See [section 4](#4-calendar-entries-the-no-double-booking-table).
+**State:** built on 30 December 2026 as two new migrations. These changes must be added by hand-checked migrations that keep the overlap rule. See [section 4](#4-calendar-entries-the-no-double-booking-table).
 
 **Take a backup and rehearse on a copy first.** A read-only check in the shared library lists bookings that overlap or fall outside opening hours. Step 5 fails if any overlap remains, which is what we want.
