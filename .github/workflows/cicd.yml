@@ -94,14 +94,14 @@ jobs:
       JWT_EXPIRES_IN: 15m
       JWT_REFRESH_EXPIRES_IN: 7d
       COOKIE_SECRET: ci-test-cookie-secret
-      PASSWORD_PEPPER: 00112233445566778899aabbccddeeff
+      PASSWORD_PEPPER: password_pepper
       CORS_ORIGIN: http://localhost:5173
       DARAJA_CONSUMER_KEY: test-consumer-key
       DARAJA_CONSUMER_SECRET: test-consumer-secret
       DARAJA_SHORTCODE: "174379"
       DARAJA_PASSKEY: test-passkey
-      DARAJA_STK_PUSH_URL: https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest
-      DARAJA_STK_QUERY_URL: https://sandbox.safaricom.co.ke/mpesa/stkpushquery/v1/query
+      DARAJA_STK_PUSH_URL: daraja_url
+      DARAJA_STK_QUERY_URL: daraja_url
       DARAJA_CALLBACK_URL: https://example.com/api/v1/webhooks/daraja
       APP_NAME: Nailbook
       LOG_LEVEL: silent
