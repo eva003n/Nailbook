@@ -285,7 +285,7 @@ The background worker does all the sending, so **these settings go in the worker
 
 | Service | Provider | Settings | If it isn't set up |
 |---|---|---|---|
-| SMS | [Africa's Talking](https://africastalking.com) | `AT_USERNAME`, `AT_API_KEY`, `AT_SENDER_ID` | The app works, and messages are marked as not ]sent |
+| SMS | [Africa's Talking](https://africastalking.com) | `AT_USERNAME`, `AT_API_KEY`, `AT_SENDER_ID` | The app works, and messages are marked as not sent |
 | Email | [Resend](https://resend.com) | `RESEND_API_KEY`, `EMAIL_FROM` | Same |
 | Staff alerts | Web push, no account needed | `VAPID_SUBJECT`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Same |
 | Payments | [M-Pesa Daraja](https://developer.safaricom.co.ke) | The `DARAJA_` settings below | **The worker won't start**, so nothing is sent |
@@ -314,7 +314,7 @@ Never put real keys in a file that git tracks. This repository is public.
 | `DARAJA_SHORTCODE`, `DARAJA_PASSKEY` | The test values shown there | Your paybill number and its passkey |
 | `DARAJA_CALLBACK_URL` | Your ngrok address, as below | Your API's address |
 
-- **The callback address is where M-Pesa sends each result.** It must start with `https://`, be reachable from the 'internet, and end with `/api/v1/webhooks/daraja`.
+- **The callback address is where M-Pesa sends each result.** It must start with `https://`, be reachable from the internet, and end with `/api/v1/webhooks/daraja`.
 - **On your computer,** ngrok gives the API a public address. Run `ngrok http 8000`, copy the https address and add the ending above. If the address changes, update the setting.
 - **Only a paybill number works today.** A till number needs a small code change first.
 - **To go live,** apply on the Daraja website with your paybill number. Then make one small real payment and refund it before opening to clients.
