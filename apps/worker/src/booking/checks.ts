@@ -1,5 +1,5 @@
-/** Runs every minute: frees unpaid times, and chases paid bookings nobody has approved. */
-import { BookingApplicationService, claimLateApprovals } from "@nailbook/core";
+/** Runs every minute: frees unpaid times, chases paid bookings nobody has approved, and keeps the waiting list right. */
+import { BookingApplicationService, claimLateApprovals, WalkInService } from "@nailbook/core";
 import { log as logger, prisma } from "../lib/index.js";
 import { publishEvent } from "../lib/events.js";
 import { notifications } from "../notification/service.js";
@@ -8,6 +8,7 @@ import { saveResult } from "../payment/record.js";
 
 const log = logger.child({ module: "job:booking-checks" });
 const bookings = new BookingApplicationService(prisma);
+const walkIns = new WalkInService(prisma);
 
 export async function runBookingChecks(): Promise<void> {
   // The client may have paid a moment ago, so M-Pesa is asked before a time is freed.
@@ -26,4 +27,7 @@ export async function runBookingChecks(): Promise<void> {
   }
 
   for (const bookingId of await claimLateApprovals(prisma)) await notifications.notify("APPROVAL_WAITING", bookingId);
+
+  await walkIns.closeDays();
+  if (await walkIns.syncTurns()) await publishEvent("walk-ins.changed", {});
 }

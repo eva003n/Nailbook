@@ -128,7 +128,7 @@ export class BookingApplicationService {
         // Only if nobody cancelled or rescheduled it since we read it.
         const claimed = await tx.booking.updateMany({
           where: { id: booking.id, status: booking.status, appointmentAt: booking.appointmentAt },
-          data: { appointmentAt: start, freeCancelUntil },
+          data: { appointmentAt: start, freeCancelUntil, arrivedAt: null },
         });
         if (claimed.count === 0) throw new BookingConflictError();
         await tx.calendarEntry.updateMany({
@@ -277,26 +277,36 @@ export class BookingApplicationService {
     }
 
     for (const technician of technicians) {
-      for (let attempt = 1; ; attempt++) {
-        try {
-          return await this.db.$transaction(async (tx) => {
-            // Queue behind anyone else booking this technician. This only avoids
-            // deadlocks: the exclusion constraint is what prevents the overlap.
-            await tx.$queryRaw`SELECT "id" FROM "technicians" WHERE "id" = ${technician.id} FOR NO KEY UPDATE`;
-            if (options.needsChair && pedicureChairs !== null) {
-              const busyUntil = new Date(start.getTime() + (minutes + cleanUpMinutes) * MINUTE);
-              await assertChairFree(tx, pedicureChairs, start, busyUntil, options.excludeBookingId);
-            }
-            return save(tx, technician.id);
-          }, { maxWait: 15_000, timeout: 20_000 });
-        } catch (error) {
-          if (isOverlapError(error)) break;
-          if (attempt < MAX_ATTEMPTS && (isRetryableError(error) || isDuplicateReferenceError(error))) continue;
-          throw error;
-        }
+      try {
+        return await saveWithTechnician(this.db, technician.id, async (tx) => {
+          if (options.needsChair && pedicureChairs !== null) {
+            const busyUntil = new Date(start.getTime() + (minutes + cleanUpMinutes) * MINUTE);
+            await assertChairFree(tx, pedicureChairs, start, busyUntil, options.excludeBookingId);
+          }
+          return save(tx, technician.id);
+        });
+      } catch (error) {
+        if (!isOverlapError(error)) throw error;
       }
     }
     throw new BookingConflictError();
+  }
+}
+
+/** Saves something in one technician's calendar, trying again when the database asks for it. */
+export async function saveWithTechnician<T>(db: Database, technicianId: string, save: (tx: DatabaseTransaction) => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await db.$transaction(async (tx) => {
+        // Queue behind anyone else booking this technician. This only avoids
+        // deadlocks: the exclusion constraint is what prevents the overlap.
+        await tx.$queryRaw`SELECT "id" FROM "technicians" WHERE "id" = ${technicianId} FOR NO KEY UPDATE`;
+        return save(tx);
+      }, { maxWait: 15_000, timeout: 20_000 });
+    } catch (error) {
+      if (attempt < MAX_ATTEMPTS && (isRetryableError(error) || isDuplicateReferenceError(error))) continue;
+      throw error;
+    }
   }
 }
 
@@ -310,14 +320,14 @@ export async function assertChairFree(tx: DatabaseTransaction, chairs: number, s
   if (!hasFreeChair(inUse, chairs, { start: start.getTime(), end: busyUntil.getTime() })) throw new BookingConflictError();
 }
 
-function times(start: Date, minutes: number, cleanUpMinutes: number) {
+export function times(start: Date, minutes: number, cleanUpMinutes: number) {
   const endsAt = new Date(start.getTime() + minutes * MINUTE);
   return { startsAt: start, endsAt, busyUntil: new Date(endsAt.getTime() + cleanUpMinutes * MINUTE) };
 }
 
 type AuditValue = Record<string, string | null>;
 
-async function audit(
+export async function audit(
   tx: DatabaseTransaction,
   bookingId: string,
   action: string,
