@@ -162,9 +162,15 @@ We never show a time as booked before the server confirms it.
 
 ### Walk-ins
 
-- Asks for as little as possible: services first, name if offered, phone optional.
-- Shows who is free, and until when.
-- If nobody is free, gives a waiting time to tell the client.
+The rules are in [the requirements](./PRODUCT_REQUIREMENTS.md#walk-ins).
+
+- Asks for as little as possible: services and any old set to remove first, then name if offered. Phone is optional, and saving them as a client is a separate, unticked choice.
+- Shows who is free and until when, and suggests who can start soonest without delaying a booking.
+- If nobody is free, gives a waiting time to tell the client, and says who is ahead.
+- Choosing someone other than the suggestion asks why, with one tap.
+- The waiting list puts the person whose turn it is first, with one main button to start.
+- Anyone who leaves is recorded with a reason, even if they never joined the list.
+- A booked client who is late shows first under "Needs attention" on Today, and at the top of the waiting list, from 15 minutes. "They're here" records that they arrived and ends the reminder. "Mark a no-show" appears only after 30, and the pop-up says what happens to the deposit and the chair. "Keep waiting" is the main button, because a no-show can't be undone.
 
 ### Checkout
 
@@ -456,6 +462,7 @@ The client checks the status, pays the deposit or what is left, reschedules or c
 | [Reschedule a booking](#reschedule-a-booking) | Built |
 | [New booking](#new-booking) | Built |
 | [Walk-in](#walk-in) | Planned (release 3) |
+| [Waiting list](#waiting-list) | Planned (release 3) |
 | [Checkout](#checkout-1) | Planned (release 3) |
 | [Closing the day](#closing-the-day-1) | Planned (release 3) |
 | [Receipt](#receipt) | Planned (release 3) |
@@ -472,9 +479,9 @@ The first screen for the owner and receptionist: today's numbers, who is in the 
 | **State** | Built, with urgent approvals and refunds due. Walk-ins (release 3) and low stock (release 4) are planned |
 | **Who can open it** | Owner and receptionist. The receptionist doesn't see money received, money to collect or payments to review |
 | **Address** | `/admin/dashboard` |
-| **Main actions** | Approve, open a booking, New booking |
-| **Other states** | Nothing to approve; closed; offline |
-| **Picture** | `16-staff-today` |
+| **Main actions** | Approve, open a booking, New booking. Planned: call a late client, They're here |
+| **Other states** | Nothing to approve; closed; offline. Planned: a booked client is late (release 3, design approved on 30 December 2026) |
+| **Picture** | `16-staff-today`, `61-staff-today-client-late` |
 
 #### My day
 
@@ -556,16 +563,29 @@ Staff book for someone who called or came in. The owner and receptionist search 
 
 #### Walk-in
 
-Seats someone who has no booking, or gives a waiting time.
+Starts someone who has no booking, or gives a waiting time.
 
 | | |
 |---|---|
-| **State** | Planned (release 3) |
+| **State** | Planned (release 3). Design approved on 30 December 2026 |
 | **Who can open it** | Everyone on the staff |
 | **Address** | Not decided |
-| **Main actions** | Start now, add to the queue |
-| **Other states** | Nobody free |
-| **Picture** | `23-staff-walk-in` |
+| **Main actions** | Start now, add to the waiting list, they didn't stay |
+| **Other states** | Nobody free yet; someone free now; choosing someone else; no time left today; offline |
+| **Picture** | `23-staff-walk-in`, `55-staff-walk-in-start`, `56-staff-walk-in-choose-other` |
+
+#### Waiting list
+
+Who is waiting, whose turn it is, and whether a late client's chair may soon be free.
+
+| | |
+|---|---|
+| **State** | Planned (release 3). Design approved on 30 December 2026 |
+| **Who can open it** | Everyone on the staff. Technicians see only the first name of a colleague's client, and can mark a no-show only on their own bookings |
+| **Address** | Not decided |
+| **Main actions** | Start, Send SMS, They left, Call a late client, They're here, Mark a no-show |
+| **Other states** | Nobody waiting; someone called with no answer; a booked client is late; offline |
+| **Picture** | `57-staff-waiting-list`, `58-staff-walk-in-left`, `59-staff-client-late`, `60-staff-client-no-show` |
 
 #### Checkout
 
