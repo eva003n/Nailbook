@@ -28,6 +28,8 @@ New to the project? Read these in order.
 | 5 | [RESEARCH.md](docs/RESEARCH.md) | The evidence behind the decisions. Read it when you need to know why |
 | 6 | [PROPOSALS.md](docs/PROPOSALS.md) | Ideas waiting for a decision, and the interview questions. Approved ideas move to the product requirements |
 
+To release a new version, or when a check fails on GitHub, use [RELEASE_GUIDE.md](docs/RELEASE_GUIDE.md).
+
 Steps 2 to 4 hold decisions, not code. The research is background: the decisions win if they differ.
 
 ---
@@ -232,7 +234,7 @@ wanny-s-nails/
 1. **Documentation first** — All features are specified in docs before any code is written.
 2. **Schema first** — Database schema is finalised before writing service logic.
 3. **API contract first** — API shapes are agreed before frontend work begins.
-4. **Feature branches** — `feature/`, `fix/` and `chore/` branches start from `dev` and are squashed back into it. Releases go `dev` → `staging` → `main`. See [Branches](.agents/workflow.md#branches).
+4. **Feature branches** — `feature/`, `fix/` and `chore/` branches start from `dev` and are squashed back into it. Releases go `dev` → `staging` → `main`. See [Branches](.agents/workflow.md#branches) for the rules and the [release guide](docs/RELEASE_GUIDE.md) for the steps.
 5. **CI gates** — Tests, linting, and type-check must pass before merge.
 6. **Staging before production** — Every release is deployed to staging and smoke-tested first.
 

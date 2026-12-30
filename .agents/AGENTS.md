@@ -74,6 +74,7 @@ docs/         # PRD, design, database and research; approved screens in docs/scr
 | `DATABASE_DESIGN.md` | Schema or query work, slots and double booking, payments |
 | `UI_UX_SPECIFICATION.md` | PWA screens, design tokens |
 | `RESEARCH.md` | Planning new features; Kenyan market, M-Pesa, tax and privacy background. Research, not a spec: the spec docs win on conflict, and its appendix holds older, partly outdated notes. Find topics in the table at the top |
+| `RELEASE_GUIDE.md` | Releases, failed CI checks, CI settings, Node or pnpm upgrades, branch protection. Update it when any of these change |
 
 ## Git branches
 Work goes `feature/…` → `dev` → `staging` → `main`. The full rules are in [workflow.md](./workflow.md#branches).
