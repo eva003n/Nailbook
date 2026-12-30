@@ -76,7 +76,9 @@ docs/         # PRD, design, database and research; approved screens in docs/scr
 | `RESEARCH.md` | Planning new features; Kenyan market, M-Pesa, tax and privacy background. Research, not a spec: the spec docs win on conflict, and its appendix holds older, partly outdated notes. Find topics in the table at the top |
 
 ## Git branches
-- **feature/`<name>`** - each feature get implemented in a new branch
-- **dev** = for development related tasks 
-- **staging** - staging environment that similar to production,
-- **main** - live code in production
+Work goes `feature/…` → `dev` → `staging` → `main`. The full rules are in [workflow.md](./workflow.md#branches).
+- **feature/`<name>`**, **fix/`<name>`**, **chore/`<name>`** - one piece of work each, started from `dev`
+- **dev** - finished work, ready to be tried together
+- **staging** - like production, for trying a release
+- **main** - live code in production. Merging here is a release
+- **hotfix/`<name>`** - an urgent fix, started from `main`

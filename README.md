@@ -232,7 +232,7 @@ wanny-s-nails/
 1. **Documentation first** — All features are specified in docs before any code is written.
 2. **Schema first** — Database schema is finalised before writing service logic.
 3. **API contract first** — API shapes are agreed before frontend work begins.
-4. **Feature branches** — `feat/`, `fix/`, `chore/` prefixes; squash-merge to `main`.
+4. **Feature branches** — `feature/`, `fix/` and `chore/` branches start from `dev` and are squashed back into it. Releases go `dev` → `staging` → `main`. See [Branches](.agents/workflow.md#branches).
 5. **CI gates** — Tests, linting, and type-check must pass before merge.
 6. **Staging before production** — Every release is deployed to staging and smoke-tested first.
 

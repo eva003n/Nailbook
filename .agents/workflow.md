@@ -17,12 +17,26 @@
 
 ## Git workflow
 
-### Branch naming
+### Branches
+
+```mermaid
+flowchart LR
+  F["feature/… fix/… chore/…"] -->|"squash"| D[dev]
+  D -->|"merge commit"| S[staging]
+  S -->|"merge commit"| M["main (live)"]
+  H["hotfix/…"] -->|"urgent fix, merge commit"| M
+  M -.->|"bring the fix back"| D
 ```
-feat/bookings-reschedule
-fix/payments-duplicate-callback
-chore/db-reminder-index
-```
+
+| Branch | What it is for | Starts from | Merges into |
+|---|---|---|---|
+| `feature/…`, `fix/…`, `chore/…` | One piece of work. Short-lived, deleted after merging | `dev` | `dev` |
+| `dev` | Finished work, ready to be tried together | | `staging` |
+| `staging` | Trying a release before clients see it, with test payments | | `main` |
+| `main` | What clients use. The website and API go live automatically from here, so every merge is a release | | |
+| `hotfix/…` | A fix that can't wait for the next release | `main` | `main`, then `main` into `dev` |
+
+Name a branch after the work: `feature/bookings-reschedule`, `fix/payments-duplicate-callback`, `chore/db-reminder-index`. Commit types stay short (`feat`, `fix`), as below.
 
 ### Commit format
 [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `type(scope): description`, then an optional body and optional footers, each after a blank line.
@@ -44,9 +58,10 @@ Scope = module name (`bookings`, `payments`, `web`, `db`, etc.).
 - **No AI attribution.** The author is the person whose git identity is configured.
 
 ### Rules
-- No WIP commits to `main`.
-- Squash-merge PRs.
-- CI must pass (typecheck + lint + tests) before merge.
+- Change `staging` and `main` only through a pull request.
+- Squash pull requests into `dev`. Everywhere else, use a merge commit: squashing between long-lived branches makes them drift apart and conflict again and again.
+- CI must pass (typecheck + lint + tests) before merge. It runs on `dev`, `staging` and `main`, and on pull requests to them.
+- No unfinished work on `dev`, `staging` or `main`.
 
 ## Adding a new feature — checklist
 1. Update the relevant spec doc in `docs/`.
