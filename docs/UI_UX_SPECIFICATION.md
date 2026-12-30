@@ -261,8 +261,22 @@ Payment has its own label: **Unpaid**, **Deposit paid**, **Paid**, **In review**
 | Colour | Never the only sign of status |
 | Keyboard | Everything can be reached, and the focus is visible |
 | Forms | Every field has a visible label, and errors sit beside the field |
+| Phone numbers | The same field everywhere, as below |
 | Screen readers | Payment results and "time taken" messages are announced |
 | Text size | Layouts still work when text is enlarged |
+
+### Phone number field
+
+**State:** approved, not built. Picture: `66-phone-field`.
+
+"+254" is fixed in front, so people type only the 9 digits after it. This is because a mistyped number means no M-Pesa prompt and no SMS.
+
+- **Fixed for them:** a first 0 is dropped, a second country code is removed, and spaces are added. Typing or pasting 0712 345 678 still works.
+- **Explained beside the field:** too few or too many digits, a number that doesn't start with 7 or 1, or a number from another country. The message shows when they leave the field, not while they are still typing.
+- **Never cut short:** a number that is too long stays as typed, so nobody saves a wrong one without noticing.
+- **Used on:** Your details, Find your booking, paying from My booking, New booking, the client form, Edit technician when its phone field is built, Walk-ins, the M-Pesa number pop-up, and checkout when it is built.
+- **Shown the same way everywhere:** a saved number reads +254 712 345 678 on every screen, never 0712 345 678, so it matches what people typed. A number is never split across two lines.
+- **Search boxes are different:** they also find names, so they have no "+254".
 
 ---
 
