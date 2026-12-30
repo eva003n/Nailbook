@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Phone } from "lucide-react";
 import PageHeader, { StaffPage } from "@/components/layout/PageHeader";
@@ -33,6 +33,9 @@ import {
 } from "@/hooks/useBookings";
 import { RefundDialog } from "@/components/RefundDialog";
 import { RunningLateSheet } from "@/components/RunningLateSheet";
+import { ArrivedButton } from "@/components/ArrivedButton";
+import { isExpected, NO_SHOW_MINUTES } from "@/lib/day";
+import { PromptNumberSheet } from "./components/PromptNumberSheet";
 import { NotesPanel } from "./components/NotesPanel";
 import { bookingTimeline, messageName, messageState } from "./history";
 import { clientTold } from "@/lib/messages";
@@ -78,6 +81,8 @@ function BookingDetail({ booking }: { booking: Booking }) {
   const [reason, setReason] = useState("");
   const [refunding, setRefunding] = useState(false);
   const [tellingLate, setTellingLate] = useState(false);
+  const [askingNumber, setAskingNumber] = useState(false);
+  const stopAsking = useCallback(() => setAskingNumber(false), []);
 
   const approve = useApproveBooking();
   const cancel = useCancelBooking();
@@ -103,6 +108,11 @@ function BookingDetail({ booking }: { booking: Booking }) {
   const started = Date.parse(booking.appointmentAt) <= now.getTime();
   const payable = canBePaid(booking.status, booking.paymentStatus);
   const { phone } = customer;
+  const isWalkIn = booking.source === "WALK_IN";
+  const hasName = !isWalkIn || customer.name !== "Walk-in";
+  const expected = isExpected({ ...booking, startsAt: booking.appointmentAt }, now);
+  // Someone who came can't be a no-show, and nobody can before 30 minutes.
+  const canBeMissed = !booking.arrivedAt && now.getTime() >= Date.parse(booking.appointmentAt) + NO_SHOW_MINUTES * 60_000;
   const services = booking.services ?? [];
   const pageUrl = `/admin/bookings/${booking.id}`;
 
@@ -117,6 +127,17 @@ function BookingDetail({ booking }: { booking: Booking }) {
       setQuestion(null);
     },
   });
+
+  const sendPrompt = (phoneNumber: string) => {
+    const { onSuccess, onError } = result(`M-Pesa prompt sent to ${formatPhone(phoneNumber)}.`);
+    prompt.mutate({ bookingId: booking.id, phoneNumber }, {
+      onError,
+      onSuccess: () => {
+        onSuccess();
+        stopAsking();
+      },
+    });
+  };
 
   return (
     <StaffPage>
@@ -139,7 +160,7 @@ function BookingDetail({ booking }: { booking: Booking }) {
               <Avatar name={customer.name} size="lg" />
               <div className="min-w-0 flex-1">
                 <h2 className="truncate font-display text-[1.375rem] font-bold tracking-[-0.02em]">{customer.name}</h2>
-                <p className="text-ink-2">{phone ? formatPhone(phone) : technician ? `${technician.name}'s client` : "A colleague's client"}</p>
+                <p className="text-ink-2">{phone ? formatPhone(phone) : isWalkIn && !limited ? "Walk-in, no phone number" : technician ? `${technician.name}'s client` : "A colleague's client"}</p>
               </div>
               {phone && (
                 <a
@@ -181,10 +202,18 @@ function BookingDetail({ booking }: { booking: Booking }) {
             {booking.status === "PENDING" && !isFrontDesk && (
               <p className="mt-4 text-[0.9375rem] text-ink-2">The owner or reception still has to approve this booking.</p>
             )}
-            {confirmed && started && (
-              <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-                <Button disabled={!isOnline} onClick={() => setQuestion("complete")}>Mark as completed</Button>
-                <Button variant="secondary" fullWidth disabled={!isOnline} onClick={() => setQuestion("no-show")}>Client didn't come</Button>
+            {confirmed && booking.arrivedAt && !isWalkIn && (
+              <p className="mt-4 font-semibold text-success">Here since {formatTime(booking.arrivedAt)}</p>
+            )}
+            {(expected || (confirmed && started)) && (
+              <div className="mt-4 flex flex-wrap gap-2.5 *:flex-[1_1_150px]">
+                {expected && <ArrivedButton bookingId={booking.id} clientName={customer.name} variant="primary" />}
+                {confirmed && started && (
+                  <Button variant={expected ? "secondary" : "primary"} disabled={!isOnline} onClick={() => setQuestion("complete")}>Mark as completed</Button>
+                )}
+                {confirmed && canBeMissed && (
+                  <Button variant="secondary" disabled={!isOnline} onClick={() => setQuestion("no-show")}>Client didn't come</Button>
+                )}
               </div>
             )}
           </Panel>
@@ -223,12 +252,8 @@ function BookingDetail({ booking }: { booking: Booking }) {
             )}
             {(payable || (booking.paymentStatus === "IN_REVIEW" && isOwner)) && (
               <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-                {payable && phone && (
-                  <Button
-                    loading={prompt.isPending}
-                    disabled={!isOnline}
-                    onClick={() => prompt.mutate({ bookingId: booking.id, phoneNumber: phone }, result(`M-Pesa prompt sent to ${formatPhone(phone)}.`))}
-                  >
+                {payable && (phone || !limited) && (
+                  <Button loading={prompt.isPending} disabled={!isOnline} onClick={() => (phone ? sendPrompt(phone) : setAskingNumber(true))}>
                     Send M-Pesa prompt
                   </Button>
                 )}
@@ -296,7 +321,7 @@ function BookingDetail({ booking }: { booking: Booking }) {
           {open && !limited && (
             <Panel title="Change this booking">
               <div className="flex flex-col gap-2.5">
-                {confirmed && isToday(booking.appointmentAt) && (
+                {confirmed && !booking.arrivedAt && isToday(booking.appointmentAt) && (
                   <Button variant="secondary" fullWidth disabled={!isOnline} onClick={() => setTellingLate(true)}>Running late</Button>
                 )}
                 <Button variant="secondary" fullWidth disabled={!isOnline} onClick={() => navigate(`${pageUrl}/reschedule`)}>Reschedule</Button>
@@ -361,6 +386,15 @@ function BookingDetail({ booking }: { booking: Booking }) {
         onConfirm={() => markPaid.mutate(booking.id, result("Payment recorded."))}
         onCancel={() => setQuestion(null)}
       />
+      {askingNumber && (
+        <PromptNumberSheet
+          name={hasName ? name : null}
+          amountKes={Math.max(0, booking.priceKes - receivedKes)}
+          isSending={prompt.isPending}
+          onSend={sendPrompt}
+          onClose={stopAsking}
+        />
+      )}
       {tellingLate && <RunningLateSheet booking={booking} onClose={() => setTellingLate(false)} />}
       <RefundDialog payment={refunding && payment ? payment : null} clientName={name} onClose={() => setRefunding(false)} />
       <Dialog
