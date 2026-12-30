@@ -37,6 +37,8 @@ RUN DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/placeholde
 WORKDIR /app
 
 FROM base AS runtime
+# docker-compose loads the sample data with pnpm, which would try to install everything again first
+ENV pnpm_config_verify_deps_before_run=false
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/apps/packages/core/node_modules ./apps/packages/core/node_modules
 COPY apps/packages/core/package.json ./apps/packages/core/package.json
