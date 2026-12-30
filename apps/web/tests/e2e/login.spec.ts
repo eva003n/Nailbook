@@ -29,7 +29,7 @@ test.describe("Login Flow ->", () => {
     await page.getByLabel("Password", { exact: true }).fill("Admin123452");
     await page.getByRole("button", { name: "Log in" }).click();
 
-    await expect(page.getByRole("alert")).toHaveText(/invalid credentials/i);
+    await expect(page.getByRole("alert")).toHaveText("Invalid email or password");
     await expect(page).toHaveURL("/admin/login");
   });
 });
