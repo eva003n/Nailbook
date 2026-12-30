@@ -2,11 +2,11 @@ name: Playwright Tests
 run-name: ${{ github.actor }} performing end to end tests
 on:
   push:
-    branches: [ main, master ]
+    branches: [dev, staging, main]
     paths:
       - "apps/web/**"
   pull_request:
-    branches: [ main, master ]
+    branches: [dev, staging, main]
     paths:
       - "apps/web/**"
 jobs:

@@ -3,12 +3,13 @@ name: CI
 # This is a CI gate, not a deployer: web (Vercel) and api (Railway) auto-deploy
 # on push to main via their own GitHub integrations. This workflow's job is to
 # make sure what lands on main is safe to deploy — lint, typecheck, tests, and
-# a Docker build check for every image Railway builds from.
+# a Docker build check for every image Railway builds from. It runs on dev and
+# staging too, so problems show up before a release.
 on:
   push:
-    branches: [main]
+    branches: [dev, staging, main]
   pull_request:
-    branches: [main]
+    branches: [dev, staging, main]
 
 concurrency:
   group: cicd-${{ github.workflow }}-${{ github.ref }}
