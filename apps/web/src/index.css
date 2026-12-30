@@ -295,6 +295,35 @@ body {
 .form-input.error {
   border-color: var(--color-error);
 }
+/* A phone number with +254 fixed in front */
+.phone-field {
+  display: flex;
+  height: 52px;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  font-size: 16px;
+  color: var(--color-ink);
+  transition: border-color 150ms ease-out;
+}
+.phone-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 14px;
+  background: transparent;
+  outline: none;
+}
+.phone-field input::placeholder {
+  color: var(--color-ink-3);
+}
+.phone-field:focus-within {
+  border-color: var(--color-plum);
+  box-shadow: 0 0 0 1px var(--color-plum);
+}
+.phone-field.error {
+  border-color: var(--color-error);
+}
 
 /* ── §9 Motion: Slide-up keyframes ── */
 @keyframes slide-up {

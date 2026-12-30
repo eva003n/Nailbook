@@ -8,12 +8,13 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import Input from "@/components/ui/Input";
+import { PhoneField } from "@/components/ui/PhoneField";
 import { DayAndTime } from "./components/DayAndTime";
 import { Panel, PanelRow } from "@/components/ui/Panel";
 import { SiteButtonLink, SiteContainer } from "@/components/site/SiteLayout";
 import { apiErrorMessage } from "@/lib/apiError";
-import { formatDateShort, formatDuration, formatKes, formatPhone, formatTime, phoneHref } from "@/lib/format";
-import { phoneField, toKenyanPhone } from "@/lib/phone";
+import { formatDateShort, formatDuration, formatKes, formatTime, phoneHref } from "@/lib/format";
+import { phoneField, tidyPhone, toKenyanPhone } from "@/lib/phone";
 import type { PublicBooking } from "@/lib/schemas";
 import {
   useCancelOwnBooking, usePayOwnBooking, usePublicBooking, usePublicBookingRules, useRescheduleOwnBooking, type Lookup,
@@ -74,7 +75,7 @@ function FindBooking({ reference: known, isLoading, problem, onFind }: FindBooki
           <p className="mt-1.5 text-[1.0625rem] text-ink-2">Use the reference from your SMS or email.</p>
         </div>
         <Input label="Booking reference" autoComplete="off" autoCapitalize="characters" error={errors.reference?.message} {...register("reference")} />
-        <Input label="Phone number you booked with" type="tel" autoComplete="tel" error={errors.phone?.message} {...register("phone")} />
+        <PhoneField label="Phone number you booked with" autoComplete="tel" error={errors.phone?.message} {...register("phone")} />
         {problem && <p role="alert" className="rounded-(--radius-md) bg-error-bg px-4 py-3 text-error">{problem}</p>}
         <Button type="submit" size="lg" loading={isLoading}>Open my booking</Button>
       </form>
@@ -248,7 +249,7 @@ function Payment({ booking, lookup }: { booking: PublicBooking; lookup: Lookup }
   const pay = usePayOwnBooking(lookup);
   const { register, handleSubmit, formState: { errors } } = useForm<PayFields>({
     resolver: zodResolver(PaySchema),
-    defaultValues: { payer: formatPhone(lookup.phone) },
+    defaultValues: { payer: tidyPhone(lookup.phone) },
   });
   const onSubmit = ({ payer }: PayFields) => pay.mutate({ phoneNumber: toKenyanPhone(payer) ?? payer });
   const paid = booking.paymentStatus === "SUCCESS";
@@ -293,7 +294,7 @@ function Payment({ booking, lookup }: { booking: PublicBooking; lookup: Lookup }
         >
           {booking.paymentMessage && <p role="alert" className="rounded-(--radius-md) bg-error-bg px-4 py-3 text-error">{booking.paymentMessage}</p>}
           {pay.error && <p role="alert" className="rounded-(--radius-md) bg-error-bg px-4 py-3 text-error">{apiErrorMessage(pay.error, "We couldn't send the prompt. Try again.")}</p>}
-          <Input label="M-Pesa number" type="tel" autoComplete="tel" error={errors.payer?.message} {...register("payer")} />
+          <PhoneField label="M-Pesa number" autoComplete="tel" error={errors.payer?.message} {...register("payer")} />
           <Button type="submit" loading={pay.isPending}>Pay {what}{formatKes(dueKes)}{what && ","} with M-Pesa</Button>
           {(!deposit || deposit.isPaid) && <p className="text-[0.9375rem] text-ink-2">Or pay at the salon.</p>}
         </form>

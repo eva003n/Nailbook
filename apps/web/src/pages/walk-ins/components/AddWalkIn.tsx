@@ -6,6 +6,7 @@ import Button from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import ErrorState from "@/components/ui/ErrorState";
 import Input from "@/components/ui/Input";
+import { PhoneField } from "@/components/ui/PhoneField";
 import { Panel } from "@/components/ui/Panel";
 import { RadioCards } from "@/components/ui/RadioCards";
 import Skeleton from "@/components/ui/Skeleton";
@@ -192,14 +193,7 @@ export function AddWalkIn({ onDone }: { onDone: () => void }) {
           <div className="flex flex-col gap-3.5">
             <Input label="Name, if they offer it" autoComplete="off" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
             <div>
-              <Input
-                label="Phone (optional)"
-                type="tel"
-                autoComplete="off"
-                value={phone}
-                error={badPhone && phone.replace(/\D/g, "").length >= 9 ? "Enter a Kenyan mobile number, like 0712 345 678" : undefined}
-                onChange={(e) => setPhone(e.target.value)}
-              />
+              <PhoneField label="Phone (optional)" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value)} />
               <p className="mt-1.5 text-sm text-ink-2">For one SMS when it's their turn. Removed tonight unless they agree below.</p>
             </div>
             <Checkbox checked={agreed && canSave} disabled={!canSave} onChange={setAgreed}>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import BottomSheet from "@/components/ui/BottomSheet";
 import Button from "@/components/ui/Button";
-import Input from "@/components/ui/Input";
+import { PhoneField } from "@/components/ui/PhoneField";
 import { useOnline } from "@/hooks/useOnline";
 import { formatKes } from "@/lib/format";
 import { toKenyanPhone } from "@/lib/phone";
@@ -21,7 +21,6 @@ export function PromptNumberSheet({ name, amountKes, isSending, onSend, onClose 
   const [typed, setTyped] = useState("");
   const { isOnline } = useOnline();
   const phone = toKenyanPhone(typed);
-  const isWrong = !phone && typed.replace(/\D/g, "").length >= 9;
   return (
     <BottomSheet open title="Which number should get the prompt?" onClose={onClose}>
       <form
@@ -31,14 +30,7 @@ export function PromptNumberSheet({ name, amountKes, isSending, onSend, onClose 
         }}
       >
         <p className="mb-3.5">{name ? `${name} pays` : "They pay"} {formatKes(amountKes)}.</p>
-        <Input
-          label="M-Pesa number"
-          type="tel"
-          autoComplete="off"
-          value={typed}
-          error={isWrong ? "Enter a Kenyan mobile number, like 0712 345 678" : undefined}
-          onChange={(e) => setTyped(e.target.value)}
-        />
+        <PhoneField label="M-Pesa number" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
         <p className="mt-1.5 text-sm text-ink-2">Kept with this payment only. It doesn't save {name ?? "them"} as a client.</p>
         <div className="mt-5 flex flex-col gap-2">
           <Button type="submit" loading={isSending} disabled={!isOnline || !phone}>Send M-Pesa prompt</Button>

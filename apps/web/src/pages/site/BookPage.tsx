@@ -10,6 +10,7 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import ErrorState from "@/components/ui/ErrorState";
 import Input from "@/components/ui/Input";
+import { PhoneField } from "@/components/ui/PhoneField";
 import NailSwatch from "@/components/ui/NailSwatch";
 import Skeleton from "@/components/ui/Skeleton";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -290,9 +291,8 @@ export function BookPage() {
                   >
                     <Input label="Name" autoComplete="name" maxLength={100} error={errors.name?.message} {...register("name")} />
                     <div>
-                      <Input
+                      <PhoneField
                         label="Phone number"
-                        type="tel"
                         autoComplete="tel"
                         error={errors.phone?.message}
                         {...register("phone")}

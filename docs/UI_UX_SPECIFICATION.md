@@ -267,7 +267,7 @@ Payment has its own label: **Unpaid**, **Deposit paid**, **Paid**, **In review**
 
 ### Phone number field
 
-**State:** approved, not built. Picture: `66-phone-field`.
+**State:** built, except in Edit technician and checkout, which have no phone field in the app yet. Picture: `66-phone-field`.
 
 "+254" is fixed in front, so people type only the 9 digits after it. This is because a mistyped number means no M-Pesa prompt and no SMS.
 
