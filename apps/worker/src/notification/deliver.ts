@@ -14,7 +14,7 @@ const WAITING = ["PENDING", "SCHEDULED", "QUEUED", "PROCESSING"];
  * accepted it. Throws only when trying again makes sense.
  */
 export async function deliver(notificationId: string, isLastAttempt: boolean): Promise<void> {
-  const n = await prisma.notification.findUnique({ where: { id: notificationId }, include: { booking: true } });
+  const n = await prisma.notification.findUnique({ where: { id: notificationId }, include: { booking: true, walkIn: true } });
   if (!n || !WAITING.includes(n.status)) return;
 
   if (!isStillTrue(n)) {
@@ -25,7 +25,10 @@ export async function deliver(notificationId: string, isLastAttempt: boolean): P
   const content = n.payload as unknown as NotificationContent;
   let providerId: string | null = null;
   try {
-    if (n.channel === "SMS" || n.channel === "EMAIL") {
+    if (n.walkIn) {
+      if (!n.walkIn.phone) throw new DeliveryError("They didn't give a phone number", false);
+      providerId = await sendSms(n.walkIn.phone, content.text);
+    } else if (n.channel === "SMS" || n.channel === "EMAIL") {
       const client = await prisma.customer.findUnique({ where: { id: n.recipientId } });
       if (!client || client.deletedAt) throw new DeliveryError("Client no longer exists", false);
       if (n.channel === "SMS") providerId = await sendSms(client.phone, content.text);
@@ -74,10 +77,12 @@ const TIMED: Record<string, string[]> = {
 
 /** The booking may have been rescheduled or cancelled since the message was written, or before someone tried it again. */
 function isStillTrue(n: {
-  type: string; channel: string; metadata: unknown; booking: { status: string; appointmentAt: Date; deletedAt: Date | null };
+  type: string; channel: string; metadata: unknown; walkIn: { status: string } | null;
+  booking: { status: string; appointmentAt: Date; deletedAt: Date | null } | null;
 }) {
+  if (n.walkIn) return n.walkIn.status === "CALLED"; // they may have started or left since
   const statuses = TIMED[n.type];
-  if (!statuses || n.channel === "PUSH") return true;
+  if (!statuses || !n.booking || n.channel === "PUSH") return true;
   const planned = (n.metadata as { appointmentAt?: string } | null)?.appointmentAt;
   return (
     statuses.includes(n.booking.status) &&

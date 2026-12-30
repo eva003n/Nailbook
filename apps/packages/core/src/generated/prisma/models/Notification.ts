@@ -27,6 +27,7 @@ export type AggregateNotification = {
 export type NotificationMinAggregateOutputType = {
   id: string | null
   bookingId: string | null
+  walkInId: string | null
   recipientId: string | null
   recipientType: $Enums.NotificationRecipient | null
   type: $Enums.NotificationType | null
@@ -47,6 +48,7 @@ export type NotificationMinAggregateOutputType = {
 export type NotificationMaxAggregateOutputType = {
   id: string | null
   bookingId: string | null
+  walkInId: string | null
   recipientId: string | null
   recipientType: $Enums.NotificationRecipient | null
   type: $Enums.NotificationType | null
@@ -67,6 +69,7 @@ export type NotificationMaxAggregateOutputType = {
 export type NotificationCountAggregateOutputType = {
   id: number
   bookingId: number
+  walkInId: number
   recipientId: number
   recipientType: number
   type: number
@@ -91,6 +94,7 @@ export type NotificationCountAggregateOutputType = {
 export type NotificationMinAggregateInputType = {
   id?: true
   bookingId?: true
+  walkInId?: true
   recipientId?: true
   recipientType?: true
   type?: true
@@ -111,6 +115,7 @@ export type NotificationMinAggregateInputType = {
 export type NotificationMaxAggregateInputType = {
   id?: true
   bookingId?: true
+  walkInId?: true
   recipientId?: true
   recipientType?: true
   type?: true
@@ -131,6 +136,7 @@ export type NotificationMaxAggregateInputType = {
 export type NotificationCountAggregateInputType = {
   id?: true
   bookingId?: true
+  walkInId?: true
   recipientId?: true
   recipientType?: true
   type?: true
@@ -225,7 +231,8 @@ export type NotificationGroupByArgs<ExtArgs extends runtime.Types.Extensions.Int
 
 export type NotificationGroupByOutputType = {
   id: string
-  bookingId: string
+  bookingId: string | null
+  walkInId: string | null
   recipientId: string
   recipientType: $Enums.NotificationRecipient
   type: $Enums.NotificationType
@@ -268,7 +275,8 @@ export type NotificationWhereInput = {
   OR?: Prisma.NotificationWhereInput[]
   NOT?: Prisma.NotificationWhereInput | Prisma.NotificationWhereInput[]
   id?: Prisma.StringFilter<"Notification"> | string
-  bookingId?: Prisma.StringFilter<"Notification"> | string
+  bookingId?: Prisma.StringNullableFilter<"Notification"> | string | null
+  walkInId?: Prisma.StringNullableFilter<"Notification"> | string | null
   recipientId?: Prisma.StringFilter<"Notification"> | string
   recipientType?: Prisma.EnumNotificationRecipientFilter<"Notification"> | $Enums.NotificationRecipient
   type?: Prisma.EnumNotificationTypeFilter<"Notification"> | $Enums.NotificationType
@@ -286,12 +294,14 @@ export type NotificationWhereInput = {
   idempotencyKey?: Prisma.StringFilter<"Notification"> | string
   createdAt?: Prisma.DateTimeFilter<"Notification"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Notification"> | Date | string
-  booking?: Prisma.XOR<Prisma.BookingScalarRelationFilter, Prisma.BookingWhereInput>
+  booking?: Prisma.XOR<Prisma.BookingNullableScalarRelationFilter, Prisma.BookingWhereInput> | null
+  walkIn?: Prisma.XOR<Prisma.WalkInNullableScalarRelationFilter, Prisma.WalkInWhereInput> | null
 }
 
 export type NotificationOrderByWithRelationInput = {
   id?: Prisma.SortOrder
-  bookingId?: Prisma.SortOrder
+  bookingId?: Prisma.SortOrderInput | Prisma.SortOrder
+  walkInId?: Prisma.SortOrderInput | Prisma.SortOrder
   recipientId?: Prisma.SortOrder
   recipientType?: Prisma.SortOrder
   type?: Prisma.SortOrder
@@ -310,6 +320,7 @@ export type NotificationOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   booking?: Prisma.BookingOrderByWithRelationInput
+  walkIn?: Prisma.WalkInOrderByWithRelationInput
 }
 
 export type NotificationWhereUniqueInput = Prisma.AtLeast<{
@@ -318,7 +329,8 @@ export type NotificationWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.NotificationWhereInput | Prisma.NotificationWhereInput[]
   OR?: Prisma.NotificationWhereInput[]
   NOT?: Prisma.NotificationWhereInput | Prisma.NotificationWhereInput[]
-  bookingId?: Prisma.StringFilter<"Notification"> | string
+  bookingId?: Prisma.StringNullableFilter<"Notification"> | string | null
+  walkInId?: Prisma.StringNullableFilter<"Notification"> | string | null
   recipientId?: Prisma.StringFilter<"Notification"> | string
   recipientType?: Prisma.EnumNotificationRecipientFilter<"Notification"> | $Enums.NotificationRecipient
   type?: Prisma.EnumNotificationTypeFilter<"Notification"> | $Enums.NotificationType
@@ -335,12 +347,14 @@ export type NotificationWhereUniqueInput = Prisma.AtLeast<{
   correlationId?: Prisma.StringNullableFilter<"Notification"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Notification"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Notification"> | Date | string
-  booking?: Prisma.XOR<Prisma.BookingScalarRelationFilter, Prisma.BookingWhereInput>
+  booking?: Prisma.XOR<Prisma.BookingNullableScalarRelationFilter, Prisma.BookingWhereInput> | null
+  walkIn?: Prisma.XOR<Prisma.WalkInNullableScalarRelationFilter, Prisma.WalkInWhereInput> | null
 }, "id" | "idempotencyKey">
 
 export type NotificationOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
-  bookingId?: Prisma.SortOrder
+  bookingId?: Prisma.SortOrderInput | Prisma.SortOrder
+  walkInId?: Prisma.SortOrderInput | Prisma.SortOrder
   recipientId?: Prisma.SortOrder
   recipientType?: Prisma.SortOrder
   type?: Prisma.SortOrder
@@ -368,7 +382,8 @@ export type NotificationScalarWhereWithAggregatesInput = {
   OR?: Prisma.NotificationScalarWhereWithAggregatesInput[]
   NOT?: Prisma.NotificationScalarWhereWithAggregatesInput | Prisma.NotificationScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"Notification"> | string
-  bookingId?: Prisma.StringWithAggregatesFilter<"Notification"> | string
+  bookingId?: Prisma.StringNullableWithAggregatesFilter<"Notification"> | string | null
+  walkInId?: Prisma.StringNullableWithAggregatesFilter<"Notification"> | string | null
   recipientId?: Prisma.StringWithAggregatesFilter<"Notification"> | string
   recipientType?: Prisma.EnumNotificationRecipientWithAggregatesFilter<"Notification"> | $Enums.NotificationRecipient
   type?: Prisma.EnumNotificationTypeWithAggregatesFilter<"Notification"> | $Enums.NotificationType
@@ -407,12 +422,14 @@ export type NotificationCreateInput = {
   idempotencyKey: string
   createdAt?: Date | string
   updatedAt?: Date | string
-  booking: Prisma.BookingCreateNestedOneWithoutNotificationsInput
+  booking?: Prisma.BookingCreateNestedOneWithoutNotificationsInput
+  walkIn?: Prisma.WalkInCreateNestedOneWithoutNotificationsInput
 }
 
 export type NotificationUncheckedCreateInput = {
   id?: string
-  bookingId: string
+  bookingId?: string | null
+  walkInId?: string | null
   recipientId: string
   recipientType: $Enums.NotificationRecipient
   type: $Enums.NotificationType
@@ -451,12 +468,14 @@ export type NotificationUpdateInput = {
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  booking?: Prisma.BookingUpdateOneRequiredWithoutNotificationsNestedInput
+  booking?: Prisma.BookingUpdateOneWithoutNotificationsNestedInput
+  walkIn?: Prisma.WalkInUpdateOneWithoutNotificationsNestedInput
 }
 
 export type NotificationUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  bookingId?: Prisma.StringFieldUpdateOperationsInput | string
+  bookingId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  walkInId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recipientId?: Prisma.StringFieldUpdateOperationsInput | string
   recipientType?: Prisma.EnumNotificationRecipientFieldUpdateOperationsInput | $Enums.NotificationRecipient
   type?: Prisma.EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
@@ -478,7 +497,8 @@ export type NotificationUncheckedUpdateInput = {
 
 export type NotificationCreateManyInput = {
   id?: string
-  bookingId: string
+  bookingId?: string | null
+  walkInId?: string | null
   recipientId: string
   recipientType: $Enums.NotificationRecipient
   type: $Enums.NotificationType
@@ -521,7 +541,8 @@ export type NotificationUpdateManyMutationInput = {
 
 export type NotificationUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  bookingId?: Prisma.StringFieldUpdateOperationsInput | string
+  bookingId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  walkInId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recipientId?: Prisma.StringFieldUpdateOperationsInput | string
   recipientType?: Prisma.EnumNotificationRecipientFieldUpdateOperationsInput | $Enums.NotificationRecipient
   type?: Prisma.EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
@@ -554,6 +575,7 @@ export type NotificationOrderByRelationAggregateInput = {
 export type NotificationCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   bookingId?: Prisma.SortOrder
+  walkInId?: Prisma.SortOrder
   recipientId?: Prisma.SortOrder
   recipientType?: Prisma.SortOrder
   type?: Prisma.SortOrder
@@ -576,6 +598,7 @@ export type NotificationCountOrderByAggregateInput = {
 export type NotificationMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   bookingId?: Prisma.SortOrder
+  walkInId?: Prisma.SortOrder
   recipientId?: Prisma.SortOrder
   recipientType?: Prisma.SortOrder
   type?: Prisma.SortOrder
@@ -596,6 +619,7 @@ export type NotificationMaxOrderByAggregateInput = {
 export type NotificationMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   bookingId?: Prisma.SortOrder
+  walkInId?: Prisma.SortOrder
   recipientId?: Prisma.SortOrder
   recipientType?: Prisma.SortOrder
   type?: Prisma.SortOrder
@@ -655,6 +679,48 @@ export type NotificationUncheckedUpdateManyWithoutBookingNestedInput = {
   deleteMany?: Prisma.NotificationScalarWhereInput | Prisma.NotificationScalarWhereInput[]
 }
 
+export type NotificationCreateNestedManyWithoutWalkInInput = {
+  create?: Prisma.XOR<Prisma.NotificationCreateWithoutWalkInInput, Prisma.NotificationUncheckedCreateWithoutWalkInInput> | Prisma.NotificationCreateWithoutWalkInInput[] | Prisma.NotificationUncheckedCreateWithoutWalkInInput[]
+  connectOrCreate?: Prisma.NotificationCreateOrConnectWithoutWalkInInput | Prisma.NotificationCreateOrConnectWithoutWalkInInput[]
+  createMany?: Prisma.NotificationCreateManyWalkInInputEnvelope
+  connect?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+}
+
+export type NotificationUncheckedCreateNestedManyWithoutWalkInInput = {
+  create?: Prisma.XOR<Prisma.NotificationCreateWithoutWalkInInput, Prisma.NotificationUncheckedCreateWithoutWalkInInput> | Prisma.NotificationCreateWithoutWalkInInput[] | Prisma.NotificationUncheckedCreateWithoutWalkInInput[]
+  connectOrCreate?: Prisma.NotificationCreateOrConnectWithoutWalkInInput | Prisma.NotificationCreateOrConnectWithoutWalkInInput[]
+  createMany?: Prisma.NotificationCreateManyWalkInInputEnvelope
+  connect?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+}
+
+export type NotificationUpdateManyWithoutWalkInNestedInput = {
+  create?: Prisma.XOR<Prisma.NotificationCreateWithoutWalkInInput, Prisma.NotificationUncheckedCreateWithoutWalkInInput> | Prisma.NotificationCreateWithoutWalkInInput[] | Prisma.NotificationUncheckedCreateWithoutWalkInInput[]
+  connectOrCreate?: Prisma.NotificationCreateOrConnectWithoutWalkInInput | Prisma.NotificationCreateOrConnectWithoutWalkInInput[]
+  upsert?: Prisma.NotificationUpsertWithWhereUniqueWithoutWalkInInput | Prisma.NotificationUpsertWithWhereUniqueWithoutWalkInInput[]
+  createMany?: Prisma.NotificationCreateManyWalkInInputEnvelope
+  set?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+  disconnect?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+  delete?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+  connect?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+  update?: Prisma.NotificationUpdateWithWhereUniqueWithoutWalkInInput | Prisma.NotificationUpdateWithWhereUniqueWithoutWalkInInput[]
+  updateMany?: Prisma.NotificationUpdateManyWithWhereWithoutWalkInInput | Prisma.NotificationUpdateManyWithWhereWithoutWalkInInput[]
+  deleteMany?: Prisma.NotificationScalarWhereInput | Prisma.NotificationScalarWhereInput[]
+}
+
+export type NotificationUncheckedUpdateManyWithoutWalkInNestedInput = {
+  create?: Prisma.XOR<Prisma.NotificationCreateWithoutWalkInInput, Prisma.NotificationUncheckedCreateWithoutWalkInInput> | Prisma.NotificationCreateWithoutWalkInInput[] | Prisma.NotificationUncheckedCreateWithoutWalkInInput[]
+  connectOrCreate?: Prisma.NotificationCreateOrConnectWithoutWalkInInput | Prisma.NotificationCreateOrConnectWithoutWalkInInput[]
+  upsert?: Prisma.NotificationUpsertWithWhereUniqueWithoutWalkInInput | Prisma.NotificationUpsertWithWhereUniqueWithoutWalkInInput[]
+  createMany?: Prisma.NotificationCreateManyWalkInInputEnvelope
+  set?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+  disconnect?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+  delete?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+  connect?: Prisma.NotificationWhereUniqueInput | Prisma.NotificationWhereUniqueInput[]
+  update?: Prisma.NotificationUpdateWithWhereUniqueWithoutWalkInInput | Prisma.NotificationUpdateWithWhereUniqueWithoutWalkInInput[]
+  updateMany?: Prisma.NotificationUpdateManyWithWhereWithoutWalkInInput | Prisma.NotificationUpdateManyWithWhereWithoutWalkInInput[]
+  deleteMany?: Prisma.NotificationScalarWhereInput | Prisma.NotificationScalarWhereInput[]
+}
+
 export type EnumNotificationRecipientFieldUpdateOperationsInput = {
   set?: $Enums.NotificationRecipient
 }
@@ -690,10 +756,12 @@ export type NotificationCreateWithoutBookingInput = {
   idempotencyKey: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  walkIn?: Prisma.WalkInCreateNestedOneWithoutNotificationsInput
 }
 
 export type NotificationUncheckedCreateWithoutBookingInput = {
   id?: string
+  walkInId?: string | null
   recipientId: string
   recipientType: $Enums.NotificationRecipient
   type: $Enums.NotificationType
@@ -744,7 +812,8 @@ export type NotificationScalarWhereInput = {
   OR?: Prisma.NotificationScalarWhereInput[]
   NOT?: Prisma.NotificationScalarWhereInput | Prisma.NotificationScalarWhereInput[]
   id?: Prisma.StringFilter<"Notification"> | string
-  bookingId?: Prisma.StringFilter<"Notification"> | string
+  bookingId?: Prisma.StringNullableFilter<"Notification"> | string | null
+  walkInId?: Prisma.StringNullableFilter<"Notification"> | string | null
   recipientId?: Prisma.StringFilter<"Notification"> | string
   recipientType?: Prisma.EnumNotificationRecipientFilter<"Notification"> | $Enums.NotificationRecipient
   type?: Prisma.EnumNotificationTypeFilter<"Notification"> | $Enums.NotificationType
@@ -764,8 +833,79 @@ export type NotificationScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"Notification"> | Date | string
 }
 
+export type NotificationCreateWithoutWalkInInput = {
+  id?: string
+  recipientId: string
+  recipientType: $Enums.NotificationRecipient
+  type: $Enums.NotificationType
+  channel?: $Enums.NotificationChannel
+  payload: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  status?: $Enums.NotificationStatus
+  scheduledAt?: Date | string | null
+  sentAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  readAt?: Date | string | null
+  failedAt?: Date | string | null
+  lastError?: string | null
+  correlationId?: string | null
+  idempotencyKey: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  booking?: Prisma.BookingCreateNestedOneWithoutNotificationsInput
+}
+
+export type NotificationUncheckedCreateWithoutWalkInInput = {
+  id?: string
+  bookingId?: string | null
+  recipientId: string
+  recipientType: $Enums.NotificationRecipient
+  type: $Enums.NotificationType
+  channel?: $Enums.NotificationChannel
+  payload: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  status?: $Enums.NotificationStatus
+  scheduledAt?: Date | string | null
+  sentAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  readAt?: Date | string | null
+  failedAt?: Date | string | null
+  lastError?: string | null
+  correlationId?: string | null
+  idempotencyKey: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type NotificationCreateOrConnectWithoutWalkInInput = {
+  where: Prisma.NotificationWhereUniqueInput
+  create: Prisma.XOR<Prisma.NotificationCreateWithoutWalkInInput, Prisma.NotificationUncheckedCreateWithoutWalkInInput>
+}
+
+export type NotificationCreateManyWalkInInputEnvelope = {
+  data: Prisma.NotificationCreateManyWalkInInput | Prisma.NotificationCreateManyWalkInInput[]
+  skipDuplicates?: boolean
+}
+
+export type NotificationUpsertWithWhereUniqueWithoutWalkInInput = {
+  where: Prisma.NotificationWhereUniqueInput
+  update: Prisma.XOR<Prisma.NotificationUpdateWithoutWalkInInput, Prisma.NotificationUncheckedUpdateWithoutWalkInInput>
+  create: Prisma.XOR<Prisma.NotificationCreateWithoutWalkInInput, Prisma.NotificationUncheckedCreateWithoutWalkInInput>
+}
+
+export type NotificationUpdateWithWhereUniqueWithoutWalkInInput = {
+  where: Prisma.NotificationWhereUniqueInput
+  data: Prisma.XOR<Prisma.NotificationUpdateWithoutWalkInInput, Prisma.NotificationUncheckedUpdateWithoutWalkInInput>
+}
+
+export type NotificationUpdateManyWithWhereWithoutWalkInInput = {
+  where: Prisma.NotificationScalarWhereInput
+  data: Prisma.XOR<Prisma.NotificationUpdateManyMutationInput, Prisma.NotificationUncheckedUpdateManyWithoutWalkInInput>
+}
+
 export type NotificationCreateManyBookingInput = {
   id?: string
+  walkInId?: string | null
   recipientId: string
   recipientType: $Enums.NotificationRecipient
   type: $Enums.NotificationType
@@ -804,10 +944,12 @@ export type NotificationUpdateWithoutBookingInput = {
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  walkIn?: Prisma.WalkInUpdateOneWithoutNotificationsNestedInput
 }
 
 export type NotificationUncheckedUpdateWithoutBookingInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  walkInId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recipientId?: Prisma.StringFieldUpdateOperationsInput | string
   recipientType?: Prisma.EnumNotificationRecipientFieldUpdateOperationsInput | $Enums.NotificationRecipient
   type?: Prisma.EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
@@ -829,6 +971,95 @@ export type NotificationUncheckedUpdateWithoutBookingInput = {
 
 export type NotificationUncheckedUpdateManyWithoutBookingInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  walkInId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recipientId?: Prisma.StringFieldUpdateOperationsInput | string
+  recipientType?: Prisma.EnumNotificationRecipientFieldUpdateOperationsInput | $Enums.NotificationRecipient
+  type?: Prisma.EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
+  channel?: Prisma.EnumNotificationChannelFieldUpdateOperationsInput | $Enums.NotificationChannel
+  payload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  status?: Prisma.EnumNotificationStatusFieldUpdateOperationsInput | $Enums.NotificationStatus
+  scheduledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  correlationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type NotificationCreateManyWalkInInput = {
+  id?: string
+  bookingId?: string | null
+  recipientId: string
+  recipientType: $Enums.NotificationRecipient
+  type: $Enums.NotificationType
+  channel?: $Enums.NotificationChannel
+  payload: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  status?: $Enums.NotificationStatus
+  scheduledAt?: Date | string | null
+  sentAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  readAt?: Date | string | null
+  failedAt?: Date | string | null
+  lastError?: string | null
+  correlationId?: string | null
+  idempotencyKey: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type NotificationUpdateWithoutWalkInInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  recipientId?: Prisma.StringFieldUpdateOperationsInput | string
+  recipientType?: Prisma.EnumNotificationRecipientFieldUpdateOperationsInput | $Enums.NotificationRecipient
+  type?: Prisma.EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
+  channel?: Prisma.EnumNotificationChannelFieldUpdateOperationsInput | $Enums.NotificationChannel
+  payload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  status?: Prisma.EnumNotificationStatusFieldUpdateOperationsInput | $Enums.NotificationStatus
+  scheduledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  correlationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  booking?: Prisma.BookingUpdateOneWithoutNotificationsNestedInput
+}
+
+export type NotificationUncheckedUpdateWithoutWalkInInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  bookingId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recipientId?: Prisma.StringFieldUpdateOperationsInput | string
+  recipientType?: Prisma.EnumNotificationRecipientFieldUpdateOperationsInput | $Enums.NotificationRecipient
+  type?: Prisma.EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
+  channel?: Prisma.EnumNotificationChannelFieldUpdateOperationsInput | $Enums.NotificationChannel
+  payload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  status?: Prisma.EnumNotificationStatusFieldUpdateOperationsInput | $Enums.NotificationStatus
+  scheduledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  correlationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type NotificationUncheckedUpdateManyWithoutWalkInInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  bookingId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   recipientId?: Prisma.StringFieldUpdateOperationsInput | string
   recipientType?: Prisma.EnumNotificationRecipientFieldUpdateOperationsInput | $Enums.NotificationRecipient
   type?: Prisma.EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
@@ -853,6 +1084,7 @@ export type NotificationUncheckedUpdateManyWithoutBookingInput = {
 export type NotificationSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   bookingId?: boolean
+  walkInId?: boolean
   recipientId?: boolean
   recipientType?: boolean
   type?: boolean
@@ -870,12 +1102,14 @@ export type NotificationSelect<ExtArgs extends runtime.Types.Extensions.Internal
   idempotencyKey?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  booking?: boolean | Prisma.BookingDefaultArgs<ExtArgs>
+  booking?: boolean | Prisma.Notification$bookingArgs<ExtArgs>
+  walkIn?: boolean | Prisma.Notification$walkInArgs<ExtArgs>
 }, ExtArgs["result"]["notification"]>
 
 export type NotificationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   bookingId?: boolean
+  walkInId?: boolean
   recipientId?: boolean
   recipientType?: boolean
   type?: boolean
@@ -893,12 +1127,14 @@ export type NotificationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   idempotencyKey?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  booking?: boolean | Prisma.BookingDefaultArgs<ExtArgs>
+  booking?: boolean | Prisma.Notification$bookingArgs<ExtArgs>
+  walkIn?: boolean | Prisma.Notification$walkInArgs<ExtArgs>
 }, ExtArgs["result"]["notification"]>
 
 export type NotificationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   bookingId?: boolean
+  walkInId?: boolean
   recipientId?: boolean
   recipientType?: boolean
   type?: boolean
@@ -916,12 +1152,14 @@ export type NotificationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   idempotencyKey?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  booking?: boolean | Prisma.BookingDefaultArgs<ExtArgs>
+  booking?: boolean | Prisma.Notification$bookingArgs<ExtArgs>
+  walkIn?: boolean | Prisma.Notification$walkInArgs<ExtArgs>
 }, ExtArgs["result"]["notification"]>
 
 export type NotificationSelectScalar = {
   id?: boolean
   bookingId?: boolean
+  walkInId?: boolean
   recipientId?: boolean
   recipientType?: boolean
   type?: boolean
@@ -941,25 +1179,30 @@ export type NotificationSelectScalar = {
   updatedAt?: boolean
 }
 
-export type NotificationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "bookingId" | "recipientId" | "recipientType" | "type" | "channel" | "payload" | "metadata" | "status" | "scheduledAt" | "sentAt" | "deliveredAt" | "readAt" | "failedAt" | "lastError" | "correlationId" | "idempotencyKey" | "createdAt" | "updatedAt", ExtArgs["result"]["notification"]>
+export type NotificationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "bookingId" | "walkInId" | "recipientId" | "recipientType" | "type" | "channel" | "payload" | "metadata" | "status" | "scheduledAt" | "sentAt" | "deliveredAt" | "readAt" | "failedAt" | "lastError" | "correlationId" | "idempotencyKey" | "createdAt" | "updatedAt", ExtArgs["result"]["notification"]>
 export type NotificationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  booking?: boolean | Prisma.BookingDefaultArgs<ExtArgs>
+  booking?: boolean | Prisma.Notification$bookingArgs<ExtArgs>
+  walkIn?: boolean | Prisma.Notification$walkInArgs<ExtArgs>
 }
 export type NotificationIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  booking?: boolean | Prisma.BookingDefaultArgs<ExtArgs>
+  booking?: boolean | Prisma.Notification$bookingArgs<ExtArgs>
+  walkIn?: boolean | Prisma.Notification$walkInArgs<ExtArgs>
 }
 export type NotificationIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  booking?: boolean | Prisma.BookingDefaultArgs<ExtArgs>
+  booking?: boolean | Prisma.Notification$bookingArgs<ExtArgs>
+  walkIn?: boolean | Prisma.Notification$walkInArgs<ExtArgs>
 }
 
 export type $NotificationPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Notification"
   objects: {
-    booking: Prisma.$BookingPayload<ExtArgs>
+    booking: Prisma.$BookingPayload<ExtArgs> | null
+    walkIn: Prisma.$WalkInPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
-    bookingId: string
+    bookingId: string | null
+    walkInId: string | null
     recipientId: string
     recipientType: $Enums.NotificationRecipient
     type: $Enums.NotificationType
@@ -1371,7 +1614,8 @@ readonly fields: NotificationFieldRefs;
  */
 export interface Prisma__NotificationClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
-  booking<T extends Prisma.BookingDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BookingDefaultArgs<ExtArgs>>): Prisma.Prisma__BookingClient<runtime.Types.Result.GetResult<Prisma.$BookingPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  booking<T extends Prisma.Notification$bookingArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Notification$bookingArgs<ExtArgs>>): Prisma.Prisma__BookingClient<runtime.Types.Result.GetResult<Prisma.$BookingPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  walkIn<T extends Prisma.Notification$walkInArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Notification$walkInArgs<ExtArgs>>): Prisma.Prisma__WalkInClient<runtime.Types.Result.GetResult<Prisma.$WalkInPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1403,6 +1647,7 @@ export interface Prisma__NotificationClient<T, Null = never, ExtArgs extends run
 export interface NotificationFieldRefs {
   readonly id: Prisma.FieldRef<"Notification", 'String'>
   readonly bookingId: Prisma.FieldRef<"Notification", 'String'>
+  readonly walkInId: Prisma.FieldRef<"Notification", 'String'>
   readonly recipientId: Prisma.FieldRef<"Notification", 'String'>
   readonly recipientType: Prisma.FieldRef<"Notification", 'NotificationRecipient'>
   readonly type: Prisma.FieldRef<"Notification", 'NotificationType'>
@@ -1818,6 +2063,44 @@ export type NotificationDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.
    * Limit how many Notifications to delete.
    */
   limit?: number
+}
+
+/**
+ * Notification.booking
+ */
+export type Notification$bookingArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Booking
+   */
+  select?: Prisma.BookingSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Booking
+   */
+  omit?: Prisma.BookingOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BookingInclude<ExtArgs> | null
+  where?: Prisma.BookingWhereInput
+}
+
+/**
+ * Notification.walkIn
+ */
+export type Notification$walkInArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WalkIn
+   */
+  select?: Prisma.WalkInSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WalkIn
+   */
+  omit?: Prisma.WalkInOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WalkInInclude<ExtArgs> | null
+  where?: Prisma.WalkInWhereInput
 }
 
 /**

@@ -398,6 +398,8 @@ export const ModelName = {
   BookingService: 'BookingService',
   BookingStatusHistory: 'BookingStatusHistory',
   CalendarEntry: 'CalendarEntry',
+  WalkIn: 'WalkIn',
+  WalkInService: 'WalkInService',
   AcceptedPolicy: 'AcceptedPolicy',
   Payment: 'Payment',
   Refund: 'Refund',
@@ -421,7 +423,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "customer" | "nailService" | "technician" | "technicianSkill" | "technicianWorkingHours" | "technicianDayChange" | "timeOffRequest" | "salonSettings" | "businessHours" | "booking" | "bookingService" | "bookingStatusHistory" | "calendarEntry" | "acceptedPolicy" | "payment" | "refund" | "paymentTransaction" | "notification" | "notificationSubscription" | "pushSubscription" | "auditLog"
+    modelProps: "user" | "customer" | "nailService" | "technician" | "technicianSkill" | "technicianWorkingHours" | "technicianDayChange" | "timeOffRequest" | "salonSettings" | "businessHours" | "booking" | "bookingService" | "bookingStatusHistory" | "calendarEntry" | "walkIn" | "walkInService" | "acceptedPolicy" | "payment" | "refund" | "paymentTransaction" | "notification" | "notificationSubscription" | "pushSubscription" | "auditLog"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1461,6 +1463,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    WalkIn: {
+      payload: Prisma.$WalkInPayload<ExtArgs>
+      fields: Prisma.WalkInFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.WalkInFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.WalkInFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInPayload>
+        }
+        findFirst: {
+          args: Prisma.WalkInFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.WalkInFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInPayload>
+        }
+        findMany: {
+          args: Prisma.WalkInFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInPayload>[]
+        }
+        create: {
+          args: Prisma.WalkInCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInPayload>
+        }
+        createMany: {
+          args: Prisma.WalkInCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.WalkInCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInPayload>[]
+        }
+        delete: {
+          args: Prisma.WalkInDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInPayload>
+        }
+        update: {
+          args: Prisma.WalkInUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInPayload>
+        }
+        deleteMany: {
+          args: Prisma.WalkInDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.WalkInUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.WalkInUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInPayload>[]
+        }
+        upsert: {
+          args: Prisma.WalkInUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInPayload>
+        }
+        aggregate: {
+          args: Prisma.WalkInAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateWalkIn>
+        }
+        groupBy: {
+          args: Prisma.WalkInGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.WalkInGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.WalkInCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.WalkInCountAggregateOutputType> | number
+        }
+      }
+    }
+    WalkInService: {
+      payload: Prisma.$WalkInServicePayload<ExtArgs>
+      fields: Prisma.WalkInServiceFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.WalkInServiceFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInServicePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.WalkInServiceFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInServicePayload>
+        }
+        findFirst: {
+          args: Prisma.WalkInServiceFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInServicePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.WalkInServiceFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInServicePayload>
+        }
+        findMany: {
+          args: Prisma.WalkInServiceFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInServicePayload>[]
+        }
+        create: {
+          args: Prisma.WalkInServiceCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInServicePayload>
+        }
+        createMany: {
+          args: Prisma.WalkInServiceCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.WalkInServiceCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInServicePayload>[]
+        }
+        delete: {
+          args: Prisma.WalkInServiceDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInServicePayload>
+        }
+        update: {
+          args: Prisma.WalkInServiceUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInServicePayload>
+        }
+        deleteMany: {
+          args: Prisma.WalkInServiceDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.WalkInServiceUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.WalkInServiceUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInServicePayload>[]
+        }
+        upsert: {
+          args: Prisma.WalkInServiceUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WalkInServicePayload>
+        }
+        aggregate: {
+          args: Prisma.WalkInServiceAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateWalkInService>
+        }
+        groupBy: {
+          args: Prisma.WalkInServiceGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.WalkInServiceGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.WalkInServiceCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.WalkInServiceCountAggregateOutputType> | number
+        }
+      }
+    }
     AcceptedPolicy: {
       payload: Prisma.$AcceptedPolicyPayload<ExtArgs>
       fields: Prisma.AcceptedPolicyFieldRefs
@@ -2266,6 +2416,8 @@ export const BookingScalarFieldEnum = {
   freeCancelUntil: 'freeCancelUntil',
   depositKept: 'depositKept',
   approvalAlertedAt: 'approvalAlertedAt',
+  arrivedAt: 'arrivedAt',
+  finishedAt: 'finishedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   deletedAt: 'deletedAt'
@@ -2323,6 +2475,39 @@ export const CalendarEntryScalarFieldEnum = {
 } as const
 
 export type CalendarEntryScalarFieldEnum = (typeof CalendarEntryScalarFieldEnum)[keyof typeof CalendarEntryScalarFieldEnum]
+
+
+export const WalkInScalarFieldEnum = {
+  id: 'id',
+  status: 'status',
+  cameAt: 'cameAt',
+  addedById: 'addedById',
+  name: 'name',
+  phone: 'phone',
+  customerId: 'customerId',
+  askedForId: 'askedForId',
+  firstToldFor: 'firstToldFor',
+  calledAt: 'calledAt',
+  suggestedId: 'suggestedId',
+  chosenId: 'chosenId',
+  choiceWhy: 'choiceWhy',
+  leftAt: 'leftAt',
+  leftReason: 'leftReason',
+  bookingId: 'bookingId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type WalkInScalarFieldEnum = (typeof WalkInScalarFieldEnum)[keyof typeof WalkInScalarFieldEnum]
+
+
+export const WalkInServiceScalarFieldEnum = {
+  walkInId: 'walkInId',
+  serviceId: 'serviceId',
+  position: 'position'
+} as const
+
+export type WalkInServiceScalarFieldEnum = (typeof WalkInServiceScalarFieldEnum)[keyof typeof WalkInServiceScalarFieldEnum]
 
 
 export const AcceptedPolicyScalarFieldEnum = {
@@ -2392,6 +2577,7 @@ export type PaymentTransactionScalarFieldEnum = (typeof PaymentTransactionScalar
 export const NotificationScalarFieldEnum = {
   id: 'id',
   bookingId: 'bookingId',
+  walkInId: 'walkInId',
   recipientId: 'recipientId',
   recipientType: 'recipientType',
   type: 'type',
@@ -2719,6 +2905,48 @@ export type ListEnumCalendarEntryKindFieldRefInput<$PrismaModel> = FieldRefInput
 
 
 /**
+ * Reference to a field of type 'WalkInStatus'
+ */
+export type EnumWalkInStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'WalkInStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'WalkInStatus[]'
+ */
+export type ListEnumWalkInStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'WalkInStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'WalkInChoiceReason'
+ */
+export type EnumWalkInChoiceReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'WalkInChoiceReason'>
+    
+
+
+/**
+ * Reference to a field of type 'WalkInChoiceReason[]'
+ */
+export type ListEnumWalkInChoiceReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'WalkInChoiceReason[]'>
+    
+
+
+/**
+ * Reference to a field of type 'WalkInLeftReason'
+ */
+export type EnumWalkInLeftReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'WalkInLeftReason'>
+    
+
+
+/**
+ * Reference to a field of type 'WalkInLeftReason[]'
+ */
+export type ListEnumWalkInLeftReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'WalkInLeftReason[]'>
+    
+
+
+/**
  * Reference to a field of type 'PaymentKind'
  */
 export type EnumPaymentKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentKind'>
@@ -2939,6 +3167,8 @@ export type GlobalOmitConfig = {
   bookingService?: Prisma.BookingServiceOmit
   bookingStatusHistory?: Prisma.BookingStatusHistoryOmit
   calendarEntry?: Prisma.CalendarEntryOmit
+  walkIn?: Prisma.WalkInOmit
+  walkInService?: Prisma.WalkInServiceOmit
   acceptedPolicy?: Prisma.AcceptedPolicyOmit
   payment?: Prisma.PaymentOmit
   refund?: Prisma.RefundOmit

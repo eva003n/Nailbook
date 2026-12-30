@@ -41,6 +41,7 @@ model User {
   technician        Technician?
   timeOffAnswers    TimeOffRequest[]   @relation("timeOffAnsweredBy")
   refundsPaid       Refund[]           @relation("refundPaidBy")
+  walkInsAdded      WalkIn[]
 
   @@map("users")
 }
@@ -63,6 +64,7 @@ model Customer {
   deletedAt DateTime? @map("deleted_at")
 
   bookings Booking[]
+  walkIns  WalkIn[]
 
   @@map("customers")
 }
@@ -98,6 +100,7 @@ model NailService {
 
   bookingServices  BookingService[]
   technicianSkills TechnicianSkill[]
+  walkInServices   WalkInService[]
 
   @@map("nail_services")
 }
@@ -123,6 +126,9 @@ model Technician {
   timeOffRequests TimeOffRequest[]
   calendarEntries CalendarEntry[]
   bookingServices BookingService[]
+  askedByWalkIns  WalkIn[]                 @relation("walkInAskedFor")
+  suggestedFor    WalkIn[]                 @relation("walkInSuggested")
+  chosenFor       WalkIn[]                 @relation("walkInChosen")
 
   @@map("technicians")
 }
@@ -264,6 +270,7 @@ enum BookingStatus {
 enum BookingSource {
   WEBSITE
   STAFF
+  WALK_IN
 }
 
 enum ServiceStatus {
@@ -284,7 +291,7 @@ enum CalendarEntryKind {
 model Booking {
   id              String        @id @default(uuid())
   reference       String        @unique
-  customerId      String        @map("customer_id")
+  customerId      String?       @map("customer_id") // only a walk-in may have none, see the `walk_ins` migration
   approvedById    String?       @map("approved_by_id")
   appointmentAt   DateTime      @map("appointment_at")
   durationMinutes Int           @map("duration_minutes")
@@ -302,12 +309,15 @@ model Booking {
   depositKept       Boolean   @default(false) @map("deposit_kept")
   approvalAlertedAt DateTime? @map("approval_alerted_at")
 
+  arrivedAt  DateTime? @map("arrived_at") // empty after the start means the client is late
+  finishedAt DateTime? @map("finished_at")
+
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
 
-  customer   Customer @relation(fields: [customerId], references: [id])
-  approvedBy User?    @relation("approvedBy", fields: [approvedById], references: [id])
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  approvedBy User?     @relation("approvedBy", fields: [approvedById], references: [id])
 
   statusHistory   BookingStatusHistory[]
   payments        Payment[]
@@ -316,6 +326,7 @@ model Booking {
   services        BookingService[]
   notifications   Notification[]
   calendarEntries CalendarEntry[]
+  walkIn          WalkIn?
 
   @@index([customerId])
   @@index([appointmentAt])
@@ -398,6 +409,76 @@ model CalendarEntry {
   @@index([technicianId, startsAt])
   @@index([bookingId])
   @@map("calendar_entries")
+}
+
+enum WalkInStatus {
+  WAITING
+  CALLED // it is their turn
+  STARTED // a booking now exists
+  LEFT
+}
+
+enum WalkInLeftReason {
+  TOO_LONG
+  NO_ANSWER
+  OTHER
+  NOT_RECORDED // still on the list when the day ended
+}
+
+enum WalkInChoiceReason {
+  ASKED_FOR // the client asked for them
+  COULD_NOT // the suggested technician couldn't
+  OTHER
+}
+
+/// Everyone who comes without a booking, whether they start, wait or leave.
+/// Waiting never holds a technician's time. Only the booking made at the start does.
+model WalkIn {
+  id           String       @id @default(uuid())
+  status       WalkInStatus @default(WAITING)
+  cameAt       DateTime     @default(now()) @map("came_at")
+  addedById    String?      @map("added_by_id")
+  name         String? // removed after the day ends, like the phone
+  phone        String?
+  customerId   String?      @map("customer_id") // set when they agreed to be saved
+  askedForId   String?      @map("asked_for_id") // the only technician they want
+  firstToldFor DateTime?    @map("first_told_for") // the start time they were first told
+
+  calledAt    DateTime?           @map("called_at")
+  suggestedId String?             @map("suggested_id") // who the app suggested
+  chosenId    String?             @map("chosen_id") // who took them
+  choiceWhy   WalkInChoiceReason? @map("choice_why")
+  leftAt      DateTime?           @map("left_at")
+  leftReason  WalkInLeftReason?   @map("left_reason")
+  bookingId   String?             @unique @map("booking_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  addedBy       User?           @relation(fields: [addedById], references: [id], onDelete: SetNull)
+  customer      Customer?       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  askedFor      Technician?     @relation("walkInAskedFor", fields: [askedForId], references: [id])
+  suggested     Technician?     @relation("walkInSuggested", fields: [suggestedId], references: [id])
+  chosen        Technician?     @relation("walkInChosen", fields: [chosenId], references: [id])
+  booking       Booking?        @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  services      WalkInService[]
+  notifications Notification[]
+
+  @@index([status, cameAt])
+  @@index([cameAt])
+  @@map("walk_ins")
+}
+
+model WalkInService {
+  walkInId  String @map("walk_in_id")
+  serviceId String @map("service_id")
+  position  Int
+
+  walkIn  WalkIn      @relation(fields: [walkInId], references: [id], onDelete: Cascade)
+  service NailService @relation(fields: [serviceId], references: [id])
+
+  @@id([walkInId, serviceId])
+  @@map("walk_in_services")
 }
 
 /// The rules a client agreed to, exactly as shown. Only added to, never edited.
@@ -540,6 +621,8 @@ enum NotificationType {
 
   FEEDBACK_REQUEST
   REVIEW_REQUEST
+
+  WALK_IN_TURN // it's a waiting walk-in's turn
 }
 
 enum NotificationChannel {
@@ -570,7 +653,8 @@ enum NotificationRecipient {
 
 model Notification {
   id             String                @id @default(uuid())
-  bookingId      String                @map("booking_id")
+  bookingId      String?               @map("booking_id") // a message has a booking or a walk-in
+  walkInId       String?               @map("walk_in_id")
   recipientId    String                @map("recipient_id") // user or customer id, see recipientType
   recipientType  NotificationRecipient @map("recipient_type")
   type           NotificationType
@@ -589,9 +673,11 @@ model Notification {
   createdAt      DateTime              @default(now()) @map("created_at")
   updatedAt      DateTime              @updatedAt @map("updated_at")
 
-  booking Booking @relation(fields: [bookingId], references: [id])
+  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  walkIn  WalkIn?  @relation(fields: [walkInId], references: [id], onDelete: Restrict)
 
   @@index([bookingId])
+  @@index([walkInId])
   @@index([scheduledAt, status])
   @@index([recipientType, recipientId])
   @@index([idempotencyKey])

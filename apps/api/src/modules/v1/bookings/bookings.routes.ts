@@ -17,6 +17,7 @@ import {
   markPaidSchema,
   noShowSchema,
   completeSchema,
+  arrivedSchema,
   delaySchema,
 } from "./bookings.controller.js";
 import { requireOwnBooking } from "./bookings.access.js";
@@ -105,6 +106,16 @@ router.post(
   ownBooking,
   idempotencyMiddleware,
   bookingsController.markBookingCompleted,
+);
+
+// POST /api/v1/bookings/:id/arrived — a booked client is here
+router.post(
+  "/:id/arrived",
+  authenticate,
+  validate({ params: uuidParamSchema, body: arrivedSchema }),
+  ownBooking,
+  idempotencyMiddleware,
+  bookingsController.markBookingArrived,
 );
 
 // POST /api/v1/bookings/:id/delay — text the client that their visit starts late

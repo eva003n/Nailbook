@@ -450,6 +450,57 @@ export type EnumCalendarEntryKindWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumCalendarEntryKindFilter<$PrismaModel>
 }
 
+export type EnumWalkInStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.WalkInStatus | Prisma.EnumWalkInStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.WalkInStatus[] | Prisma.ListEnumWalkInStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.WalkInStatus[] | Prisma.ListEnumWalkInStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumWalkInStatusFilter<$PrismaModel> | $Enums.WalkInStatus
+}
+
+export type EnumWalkInChoiceReasonNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.WalkInChoiceReason | Prisma.EnumWalkInChoiceReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.WalkInChoiceReason[] | Prisma.ListEnumWalkInChoiceReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.WalkInChoiceReason[] | Prisma.ListEnumWalkInChoiceReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumWalkInChoiceReasonNullableFilter<$PrismaModel> | $Enums.WalkInChoiceReason | null
+}
+
+export type EnumWalkInLeftReasonNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.WalkInLeftReason | Prisma.EnumWalkInLeftReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.WalkInLeftReason[] | Prisma.ListEnumWalkInLeftReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.WalkInLeftReason[] | Prisma.ListEnumWalkInLeftReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumWalkInLeftReasonNullableFilter<$PrismaModel> | $Enums.WalkInLeftReason | null
+}
+
+export type EnumWalkInStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.WalkInStatus | Prisma.EnumWalkInStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.WalkInStatus[] | Prisma.ListEnumWalkInStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.WalkInStatus[] | Prisma.ListEnumWalkInStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumWalkInStatusWithAggregatesFilter<$PrismaModel> | $Enums.WalkInStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumWalkInStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumWalkInStatusFilter<$PrismaModel>
+}
+
+export type EnumWalkInChoiceReasonNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.WalkInChoiceReason | Prisma.EnumWalkInChoiceReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.WalkInChoiceReason[] | Prisma.ListEnumWalkInChoiceReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.WalkInChoiceReason[] | Prisma.ListEnumWalkInChoiceReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumWalkInChoiceReasonNullableWithAggregatesFilter<$PrismaModel> | $Enums.WalkInChoiceReason | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumWalkInChoiceReasonNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumWalkInChoiceReasonNullableFilter<$PrismaModel>
+}
+
+export type EnumWalkInLeftReasonNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.WalkInLeftReason | Prisma.EnumWalkInLeftReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.WalkInLeftReason[] | Prisma.ListEnumWalkInLeftReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.WalkInLeftReason[] | Prisma.ListEnumWalkInLeftReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumWalkInLeftReasonNullableWithAggregatesFilter<$PrismaModel> | $Enums.WalkInLeftReason | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumWalkInLeftReasonNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumWalkInLeftReasonNullableFilter<$PrismaModel>
+}
+
 export type JsonFilter<$PrismaModel = never> =
 | Prisma.PatchUndefined<
     Prisma.Either<Required<JsonFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonFilterBase<$PrismaModel>>, 'path'>>,
@@ -1023,6 +1074,57 @@ export type NestedEnumCalendarEntryKindWithAggregatesFilter<$PrismaModel = never
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumCalendarEntryKindFilter<$PrismaModel>
   _max?: Prisma.NestedEnumCalendarEntryKindFilter<$PrismaModel>
+}
+
+export type NestedEnumWalkInStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.WalkInStatus | Prisma.EnumWalkInStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.WalkInStatus[] | Prisma.ListEnumWalkInStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.WalkInStatus[] | Prisma.ListEnumWalkInStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumWalkInStatusFilter<$PrismaModel> | $Enums.WalkInStatus
+}
+
+export type NestedEnumWalkInChoiceReasonNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.WalkInChoiceReason | Prisma.EnumWalkInChoiceReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.WalkInChoiceReason[] | Prisma.ListEnumWalkInChoiceReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.WalkInChoiceReason[] | Prisma.ListEnumWalkInChoiceReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumWalkInChoiceReasonNullableFilter<$PrismaModel> | $Enums.WalkInChoiceReason | null
+}
+
+export type NestedEnumWalkInLeftReasonNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.WalkInLeftReason | Prisma.EnumWalkInLeftReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.WalkInLeftReason[] | Prisma.ListEnumWalkInLeftReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.WalkInLeftReason[] | Prisma.ListEnumWalkInLeftReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumWalkInLeftReasonNullableFilter<$PrismaModel> | $Enums.WalkInLeftReason | null
+}
+
+export type NestedEnumWalkInStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.WalkInStatus | Prisma.EnumWalkInStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.WalkInStatus[] | Prisma.ListEnumWalkInStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.WalkInStatus[] | Prisma.ListEnumWalkInStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumWalkInStatusWithAggregatesFilter<$PrismaModel> | $Enums.WalkInStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumWalkInStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumWalkInStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumWalkInChoiceReasonNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.WalkInChoiceReason | Prisma.EnumWalkInChoiceReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.WalkInChoiceReason[] | Prisma.ListEnumWalkInChoiceReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.WalkInChoiceReason[] | Prisma.ListEnumWalkInChoiceReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumWalkInChoiceReasonNullableWithAggregatesFilter<$PrismaModel> | $Enums.WalkInChoiceReason | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumWalkInChoiceReasonNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumWalkInChoiceReasonNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumWalkInLeftReasonNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.WalkInLeftReason | Prisma.EnumWalkInLeftReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.WalkInLeftReason[] | Prisma.ListEnumWalkInLeftReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.WalkInLeftReason[] | Prisma.ListEnumWalkInLeftReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumWalkInLeftReasonNullableWithAggregatesFilter<$PrismaModel> | $Enums.WalkInLeftReason | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumWalkInLeftReasonNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumWalkInLeftReasonNullableFilter<$PrismaModel>
 }
 
 export type NestedJsonFilter<$PrismaModel = never> =

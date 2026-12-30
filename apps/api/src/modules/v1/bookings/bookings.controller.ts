@@ -78,12 +78,14 @@ export const delaySchema = z.object({
 
 export const completeSchema = z.object({}).optional();
 
+export const arrivedSchema = z.object({}).optional();
+
 
 // --- Handlers ---
 
 type IdParams = z.infer<typeof uuidParamSchema>;
 const idOf = (req: Request) => (req.validated!.params as IdParams).id;
-const actorOf = (req: Request): Actor => ({ type: req.user.role === "OWNER" ? "OWNER" : "STAFF", id: req.user.userId });
+export const actorOf = (req: Request): Actor => ({ type: req.user.role === "OWNER" ? "OWNER" : "STAFF", id: req.user.userId });
 /** One booking, as this person may see it. */
 const shown = async (req: Request, booking: Parameters<typeof forViewer>[0][number]) => (await forViewer([booking], req.user))[0];
 
@@ -140,6 +142,10 @@ export const rescheduleBooking = asyncHandler(async (req: Request, res: Response
 
 export const markBookingCompleted = asyncHandler(async (req: Request, res: Response) => {
   success(res, await shown(req, await bookingsService.markCompleted(idOf(req), actorOf(req))));
+});
+
+export const markBookingArrived = asyncHandler(async (req: Request, res: Response) => {
+  success(res, await shown(req, await bookingsService.markArrived(idOf(req), actorOf(req))));
 });
 
 export const tellDelay = asyncHandler(async (req: Request, res: Response) => {

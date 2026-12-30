@@ -103,6 +103,9 @@ export const getNotification = asyncHandler(async (req: Request, res: Response, 
   success(res, notification);
 });
 
+/** A failed text to a waiting walk-in shows on the waiting list, where staff can still act on it. */
+const FAILED_TO_CLIENTS = { status: "FAILED", recipientType: "CLIENT", walkInId: null } as const;
+
 // ─── List Dead Letter Notifications ───────────────────────────
 
 export const listDeadLetters = asyncHandler(async (req: Request, res: Response, _next: NextFunction) => {
@@ -111,7 +114,7 @@ export const listDeadLetters = asyncHandler(async (req: Request, res: Response, 
 
   const [notifications, total] = await Promise.all([
     prisma.notification.findMany({
-      where: { status: "FAILED", recipientType: "CLIENT" },
+      where: FAILED_TO_CLIENTS,
       include: {
         booking: {
           select: { id: true, reference: true, appointmentAt: true, customer: { select: { name: true, phone: true } } },
@@ -121,7 +124,7 @@ export const listDeadLetters = asyncHandler(async (req: Request, res: Response, 
       skip,
       take: limit,
     }),
-    prisma.notification.count({ where: { status: "FAILED", recipientType: "CLIENT" } }),
+    prisma.notification.count({ where: FAILED_TO_CLIENTS }),
   ]);
 
   paginated(res, notifications, total, page, limit);

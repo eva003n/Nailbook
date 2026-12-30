@@ -1,5 +1,5 @@
 import {
-  BookingApplicationService, currentPayment, nairobiDate, nairobiDayBounds, syncPaymentStatus, type ActorType,
+  BookingApplicationService, currentPayment, loadRules, nairobiDate, nairobiDayBounds, syncPaymentStatus, type ActorType, type DatabaseTransaction,
 } from "@nailbook/core";
 import { prisma, type Prisma } from "../../../shared/lib/index.js";
 import { publishEvent } from "../../../shared/lib/events.js";
@@ -13,6 +13,7 @@ import {
 import { parseCsvFilter, parseSort } from "../../../shared/utils/pagination.js";
 import { notifications } from "../notifications/notifications.service.js";
 import { ownBookings, type Viewer } from "./bookings.access.js";
+import { clientOf, WALK_IN_CONTACT } from "./bookings.client.js";
 import { translateBookingError } from "./bookings.errors.js";
 
 /** Who did something, for the history, the audit log and alerts. */
@@ -26,6 +27,7 @@ const CONFIRMED = ["APPROVED", "RESCHEDULED"] as const;
 
 export const BOOKING_INCLUDE = {
   customer: { select: { id: true, name: true, phone: true, email: true } },
+  walkIn: WALK_IN_CONTACT,
   approvedBy: { select: { id: true, name: true } },
   payments: true,
   refunds: { orderBy: { createdAt: "asc" } },
@@ -48,8 +50,9 @@ export const BOOKING_INCLUDE = {
 type Row = Prisma.BookingGetPayload<{ include: typeof BOOKING_INCLUDE }>;
 
 /** Adds the one payment that matters now, and whether someone must decide today. */
-export const withPayment = (booking: Row) => ({
+export const withPayment = ({ walkIn, ...booking }: Row) => ({
   ...booking,
+  customer: clientOf({ customer: booking.customer, walkIn }),
   payment: currentPayment(booking.payments, booking.status),
   /** The client paid and is coming today, but nobody has approved it */
   approvalUrgent: booking.status === "PENDING" && booking.depositKes > 0 && booking.holdExpiresAt === null
@@ -57,6 +60,15 @@ export const withPayment = (booking: Row) => ({
 });
 
 const bookings = new BookingApplicationService(prisma);
+/** A visit that ends early frees the rest of its time, after the clean-up. */
+async function freeRestOfVisit(tx: DatabaseTransaction, bookingId: string, finishedAt: Date): Promise<void> {
+  const { cleanUpMinutes } = await loadRules(tx);
+  await tx.calendarEntry.updateMany({
+    where: { bookingId, isActive: true, startsAt: { lt: finishedAt }, endsAt: { gt: finishedAt } },
+    data: { endsAt: finishedAt, busyUntil: new Date(finishedAt.getTime() + cleanUpMinutes * 60_000) },
+  });
+}
+
 /** How long after the start a visit may be marked as missed. The client has 15 minutes' grace before that. */
 const NO_SHOW_AFTER_MS = 30 * 60_000;
 
@@ -111,6 +123,7 @@ export const bookingsService = {
               { reference: { contains: search, mode: "insensitive" } },
               // A match would give away who the client is, so only among bookings the viewer may see in full.
               { AND: [ownBookings(filters.viewer), { customer: { name: { contains: search, mode: "insensitive" } } }] },
+              { AND: [ownBookings(filters.viewer), { walkIn: { name: { contains: search, mode: "insensitive" } } }] },
               { AND: [ownBookings(filters.viewer), { customer: { phone: { contains: search.replace(/^\+|^0/, "") } } }] },
             ],
           }
@@ -209,9 +222,38 @@ export const bookingsService = {
   },
 
   async markCompleted(id: string, actor: Actor) {
-    await this.changeStatus({ id, action: "complete", from: CONFIRMED, to: "COMPLETED", actor });
+    const { appointmentAt } = await this.getById(id);
+    const isToday = nairobiDate(appointmentAt) === nairobiDate();
+    // Marked done on a later day, we don't know when it really ended.
+    await this.changeStatus({ id, action: "complete", from: CONFIRMED, to: "COMPLETED", actor, ...(isToday ? { data: { finishedAt: new Date() } } : {}) });
     await notifications.syncReminders(id);
     await publishEvent("booking.updated", { bookingId: id });
+    return this.getById(id);
+  },
+
+  /** Notes that a booked client came, so they no longer show as late. */
+  async markArrived(id: string, actor: Actor) {
+    const { status, appointmentAt, arrivedAt } = await this.getById(id);
+    if (!(CONFIRMED as readonly string[]).includes(status)) throw new InvalidStatusTransitionError(status, "mark a client as here for");
+    if (nairobiDate(appointmentAt) !== nairobiDate()) {
+      throw new UnprocessableError("NOT_TODAY", "You can only mark a client as here on the day of their visit");
+    }
+    if (!arrivedAt) {
+      await prisma.$transaction(async (tx) => {
+        const now = new Date();
+        const { count } = await tx.booking.updateMany({
+          where: { id, arrivedAt: null, status: { in: [...CONFIRMED] }, deletedAt: null }, data: { arrivedAt: now },
+        });
+        if (count === 0) return; // someone else marked it first
+        await tx.auditLog.create({
+          data: {
+            entityType: "Booking", entityId: id, action: "booking.arrived", actorType: actor.type, actorId: actor.id ?? null,
+            after: { arrivedAt: now.toISOString() },
+          },
+        });
+      });
+      await publishEvent("booking.updated", { bookingId: id });
+    }
     return this.getById(id);
   },
 
@@ -304,7 +346,7 @@ export const bookingsService = {
     to: "APPROVED" | "COMPLETED" | "NO_SHOW";
     actor: Actor;
     reason?: string | undefined;
-    data?: { approvedById?: string; holdExpiresAt: null };
+    data?: { approvedById?: string; holdExpiresAt?: null; finishedAt?: Date };
   }) {
     const { id, action, from, to, actor, reason, data } = change;
     const { status } = await this.getById(id);
@@ -315,6 +357,7 @@ export const bookingsService = {
         const current = await tx.booking.findUnique({ where: { id }, select: { status: true } });
         throw new InvalidStatusTransitionError(current?.status ?? status, action);
       }
+      if (data?.finishedAt) await freeRestOfVisit(tx, id, data.finishedAt);
       if (to === "NO_SHOW") {
         await tx.booking.updateMany({
           where: { id, payments: { some: { kind: "DEPOSIT", status: "SUCCESS" } } }, data: { depositKept: true },
