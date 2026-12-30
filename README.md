@@ -249,7 +249,7 @@ pnpm install
 
 # Environment files
 cp apps/api/.env.example apps/api/.env
-cp apps/worker/.env.example apps/worker/.env
+cp apps/worker/.env.example apps/worker/.env.development
 # Fill in both. Also create apps/packages/core/.env, which the migration and
 # seed commands read. It needs NODE_ENV=development, DATABASE_URL, and the same
 # PASSWORD_PEPPER as the API.
@@ -282,5 +282,5 @@ For M-Pesa local testing, use ngrok to expose the webhook endpoint:
 ```bash
 ngrok http 8000
 # Copy the https URL
-# Set DARAJA_CALLBACK_URL in apps/api/.env and apps/worker/.env
+# Set DARAJA_CALLBACK_URL in apps/api/.env and apps/worker/.env.development
 ```
