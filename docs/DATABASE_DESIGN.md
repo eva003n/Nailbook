@@ -180,6 +180,8 @@ We removed the WhatsApp chat tables (conversations, sessions and messages). Clie
 | No way around it | The database also refuses an active booking that has no calendar entry, and checks again when a cancelled booking is restored |
 
 > **Fixed on 29 December 2026.** On 28 December the migrations were replaced by one new file, made from the Prisma schema, which left this rule out. A new migration puts it back, and tests on a real database prove it. **Check the live database before the next release:** if it was built from the older migrations, the new files may fail or be skipped. Back it up and look for overlapping bookings first.
+>
+> **It happened again on 30 December 2026,** and was caught before it was committed. Three migrations had been replaced by one new file, which left out this rule and 11 other checks. The three were put back. **Never replace the existing migrations with a new one made from the Prisma schema.** Always add a new migration after them.
 
 **Why not "one booking per start time"?** That older idea has two faults. It would stop two technicians starting at 10:00, and it would miss a 10:30 booking that overlaps one from 10:00 to 11:00.
 
