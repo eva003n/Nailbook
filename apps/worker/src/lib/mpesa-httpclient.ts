@@ -41,8 +41,9 @@ export const mpesaHttpClient = createHttpClient(
   {
     serviceName: "mpesa",
     baseURL: config.DARAJA_BASE_URL,
-    timeoutMs: 120_000,
-    maxRetries: 1, // BullMQ already retries the whole job — don't double up on retries here
+    // Payments are handled one at a time and a client has minutes to pay, so don't wait long.
+    timeoutMs: 30_000,
+    maxRetries: 0, // the queue retries; resending here could put two prompts on the phone
     getAuthHeader: async () => ({
       Authorization: `Bearer ${await getAccessToken()}`,
     }),
