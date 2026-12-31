@@ -155,7 +155,7 @@ sequenceDiagram
     end
 ```
 
-- **A login lasts 30 minutes** from when the person logged in. Using the app doesn't extend it, because the cookie isn't renewed.
+- **A login ends after 30 minutes without the app open,** and 12 hours after logging in at the latest. An open staff screen renews it every 30 seconds, so nobody is logged out in the middle of their work.
 - **Five wrong passwords** lock that login for 30 minutes.
 - **Changing a password** ends that person's other sessions. **Turning a login off** ends all of them. Their live updates stop too.
 - **Requests that change something** are refused if they come from a website that isn't on the allowed list.

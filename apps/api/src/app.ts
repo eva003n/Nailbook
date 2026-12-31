@@ -67,7 +67,8 @@ export function createApp() {
       store: sessionStore,
       resave: false,
       saveUninitialized: false,
-      // rolling: true,
+      // Every request renews the cookie, so only 30 minutes without one logs someone out.
+      rolling: true,
       cookie: {
         path: "/",
         httpOnly: true,

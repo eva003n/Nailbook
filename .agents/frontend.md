@@ -427,7 +427,7 @@ Login uses a server-side session, not tokens. The API keeps it in Redis and give
 
 - **Never store or read a credential in the app.** There is no access token or refresh token, and no `/auth/refresh`.
 - **On start,** `initialize()` calls `GET /auth/me` once to find out who is signed in. With no connection, the app trusts the saved `user` until the next request.
-- **A login lasts 30 minutes from signing in.** Using the app doesn't extend it, because the API doesn't renew the cookie.
+- **A login ends after 30 minutes without a request,** and 12 hours after signing in at the latest. Every request renews the cookie, and `useSSE` sends one at each ping while a staff screen is open.
 - **The API can end a session at any time,** when a password changes or the owner turns a login off. The next request gets a 401.
 - **Role-based UI:** read `role` from `useAuthStore()`. Never make a separate API call to check permissions. Never show OWNER-only UI to other roles. For client details use `seesAllClients` from `lib/roles.ts`: the owner and receptionists see every client, a technician only their own:
 
