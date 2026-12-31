@@ -11,18 +11,19 @@ export interface PaymentVerifyJobData {
   paymentId: string;
   checkoutRequestId: string;
   bookingId: string;
+  attemptId?: string;
 }
 
 /** About 90 seconds after a prompt: if no result arrived, ask Daraja. */
 export async function paymentVerifyProcessor(job: Job<PaymentVerifyJobData>): Promise<void> {
-  const { checkoutRequestId } = job.data;
+  const { checkoutRequestId, attemptId } = job.data;
   const answered = await prisma.paymentTransaction.findFirst({
     where: { checkoutRequestId, resultCode: { not: null } },
     select: { id: true },
   });
   if (answered) return;
   const { resultCode } = await queryPrompt(checkoutRequestId);
-  const saved = await saveResult(checkoutRequestId, resultCode);
+  const saved = await saveResult(checkoutRequestId, resultCode, { attemptId });
   log.info({ event: "payment_verify.done", checkoutRequestId, resultCode, change: saved.change }, "Checked prompt with Daraja");
 }
 

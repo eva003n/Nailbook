@@ -11,6 +11,8 @@ export interface StkCallbackJobData {
   checkoutRequestId: string;
   resultCode: number;
   rawCallback: unknown;
+  /** Our own ID for the prompt. Missing for prompts sent before it was added */
+  attemptId?: string;
 }
 
 /**
@@ -19,10 +21,10 @@ export interface StkCallbackJobData {
  * retried; the timeout check and the sweep are the safety net.
  */
 export async function processStkCallback(job: Job<StkCallbackJobData>): Promise<void> {
-  const { checkoutRequestId, resultCode, rawCallback } = job.data;
+  const { checkoutRequestId, resultCode, rawCallback, attemptId } = job.data;
 
   if (resultCode !== 0) {
-    const saved = await saveResult(checkoutRequestId, resultCode, { rawCallback: rawCallback as Prisma.InputJsonValue });
+    const saved = await saveResult(checkoutRequestId, resultCode, { attemptId, rawCallback: rawCallback as Prisma.InputJsonValue });
     log.info({ event: "stk_callback.not_paid", checkoutRequestId, resultCode, change: saved.change }, "Payment not completed");
     return;
   }
@@ -31,12 +33,12 @@ export async function processStkCallback(job: Job<StkCallbackJobData>): Promise<
   if (confirmed.resultCode !== 0) {
     log.error({ event: "stk_callback.contradicted", checkoutRequestId, queryResult: confirmed.resultCode },
       "Callback says paid but Daraja does not; using Daraja's answer");
-    await saveResult(checkoutRequestId, confirmed.resultCode);
+    await saveResult(checkoutRequestId, confirmed.resultCode, { attemptId });
     return;
   }
 
   const saved = await saveResult(checkoutRequestId, 0, {
-    ...readDetails(rawCallback), rawCallback: rawCallback as Prisma.InputJsonValue,
+    ...readDetails(rawCallback), attemptId, rawCallback: rawCallback as Prisma.InputJsonValue,
   });
   log.info({ event: "stk_callback.paid", checkoutRequestId, change: saved.change, reason: saved.reason }, "Payment recorded");
 }
