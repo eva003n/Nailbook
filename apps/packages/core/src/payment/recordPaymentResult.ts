@@ -10,6 +10,8 @@ export type PaymentOutcome = "SUCCESS" | "FAILED" | "CANCELLED" | "EXPIRED" | "P
 
 export interface PaymentResult {
   checkoutRequestId: string;
+  /** Our own ID for the prompt, from the callback address. Finds the payment when M-Pesa never told us its ID */
+  attemptId?: string | undefined;
   /** What M-Pesa said. PENDING means it is still working on it. */
   outcome: PaymentOutcome;
   resultCode: number;
@@ -60,16 +62,21 @@ export async function recordPaymentResult(db: Database, result: PaymentResult): 
     },
     select: { id: true },
   });
-  if (!found) throw new UnknownCheckoutError(result.checkoutRequestId);
+  const attemptId = found ? undefined : result.attemptId;
+  const unlinked = attemptId
+    ? await db.paymentTransaction.findUnique({ where: { id: attemptId }, select: { paymentId: true } }) : null;
+  const paymentId = found?.id ?? unlinked?.paymentId;
+  if (!paymentId) throw new UnknownCheckoutError(result.checkoutRequestId);
 
   return db.$transaction(async (tx) => {
     // One result at a time per payment.
-    await tx.$queryRaw`SELECT "id" FROM "payments" WHERE "id" = ${found.id} FOR UPDATE`;
+    await tx.$queryRaw`SELECT "id" FROM "payments" WHERE "id" = ${paymentId} FOR UPDATE`;
     const payment = await tx.payment.findUniqueOrThrow({
-      where: { id: found.id },
+      where: { id: paymentId },
       include: { booking: { select: { status: true, holdExpiresAt: true } }, transactions: { orderBy: { attemptNumber: "asc" } } },
     });
     const base = { paymentId: payment.id, bookingId: payment.bookingId };
+    if (attemptId) await linkAttempt(tx, payment, attemptId, result.checkoutRequestId);
     if (result.outcome === "PENDING") return { ...base, change: "UNCHANGED" };
 
     const sameCheckout = payment.transactions.filter((t) => t.checkoutRequestId === result.checkoutRequestId);
@@ -149,6 +156,25 @@ export async function recordPaymentResult(db: Database, result: PaymentResult): 
     if (payment.kind !== "DEPOSIT") return { ...base, change: "PAID" };
     return { ...base, change: "PAID", deposit: { approved: await afterDeposit(tx, payment.bookingId) } };
   }, { maxWait: 10_000, timeout: 15_000 });
+}
+
+/** Gives a prompt that got no reply the ID M-Pesa used for it. Also updates `payment`, which was already read. */
+async function linkAttempt(
+  tx: DatabaseTransaction,
+  payment: { id: string; checkoutRequestId: string | null; transactions: Array<{ id: string; checkoutRequestId: string | null }> },
+  attemptId: string, checkoutRequestId: string,
+): Promise<void> {
+  const attempt = payment.transactions.find((t) => t.id === attemptId);
+  if (attempt?.checkoutRequestId === checkoutRequestId) return; // the same result, a moment ago
+  // One prompt has one ID, so a different one can't belong here.
+  if (!attempt || attempt.checkoutRequestId !== null) throw new UnknownCheckoutError(checkoutRequestId);
+
+  await tx.paymentTransaction.update({ where: { id: attemptId }, data: { checkoutRequestId } });
+  attempt.checkoutRequestId = checkoutRequestId;
+  if (payment.checkoutRequestId === null && payment.transactions.at(-1)?.id === attemptId) {
+    await tx.payment.update({ where: { id: payment.id }, data: { checkoutRequestId } });
+    payment.checkoutRequestId = checkoutRequestId;
+  }
 }
 
 /** Ends the hold, and approves the booking if the owner switched that on. */

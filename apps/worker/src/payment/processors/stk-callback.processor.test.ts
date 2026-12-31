@@ -47,6 +47,16 @@ describe("M-Pesa callbacks", () => {
     expect(publish).toHaveBeenCalled();
   });
 
+  it("passes on our own ID for the prompt, paid or not", async () => {
+    const withId = (code: number, items?: object[]) => {
+      const { data } = callback(code, items);
+      return { data: { ...data, attemptId: "a1" } } as Job<StkCallbackJobData>;
+    };
+    await processStkCallback(withId(0, details));
+    await processStkCallback(withId(1032));
+    expect(record.mock.calls.map((call) => (call[1] as { attemptId?: string }).attemptId)).toEqual(["a1", "a1"]);
+  });
+
   it("doesn't believe a 'paid' callback that Daraja contradicts", async () => {
     query.mockResolvedValue({ resultCode: 1032, resultDesc: "cancelled" });
     await processStkCallback(callback(0, details));

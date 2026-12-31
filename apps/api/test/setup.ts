@@ -12,6 +12,18 @@ process.on("unhandledRejection", (reason) => {
   throw reason;
 });
 
+/** The tests empty the database and Redis, so refuse anything that isn't clearly a test setup. */
+function assertTestDatabase(): void {
+  const database = new URL(process.env.DATABASE_URL ?? "postgresql://unset/unset").pathname.slice(1);
+  if (!database.includes("test")) throw new Error(`Refusing to empty "${database}": the test database name must contain "test"`);
+
+  // Number 0 is what the app itself uses. In CI, Redis is made for the tests only.
+  const redisNumber = new URL(process.env.REDIS_URL ?? "redis://unset").pathname.slice(1);
+  if (!process.env.CI && ["", "0"].includes(redisNumber)) {
+    throw new Error("Refusing to empty the app's own Redis: REDIS_URL in .env.test must end in another number, such as /1");
+  }
+}
+
 /**
  * Truncate all application tables before a test run.
  *
@@ -22,9 +34,7 @@ process.on("unhandledRejection", (reason) => {
  * test files (which never touch the DB) don't pay the connection cost.
  */
 export async function resetDb(): Promise<void> {
-  // This empties every table, so refuse anything that isn't clearly a test database.
-  const database = new URL(process.env.DATABASE_URL ?? "postgresql://unset/unset").pathname.slice(1);
-  if (!database.includes("test")) throw new Error(`Refusing to empty "${database}": the test database name must contain "test"`);
+  assertTestDatabase();
 
   const { prisma } = await import("../src/shared/lib/prisma.js");
 
@@ -71,6 +81,7 @@ export async function resetDb(): Promise<void> {
  * are swallowed to avoid breaking suites that don't need Redis state.
  */
 export async function resetRedis(): Promise<void> {
+  assertTestDatabase(); // outside the try, so a wrong setup is never ignored
   try {
     const { redis } = await import("../src/shared/lib/redis.js");
     await redis.flushdb();

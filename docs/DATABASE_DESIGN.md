@@ -293,6 +293,7 @@ These run against a real PostgreSQL database. A fake one can't prove the rule.
 | A missing result is checked, not assumed to be a failure | Clients could be charged with nothing recorded |
 | Results are recorded **whatever the booking's status** | Ignoring them once left paid clients showing as unpaid |
 | Repeated results have no effect | M-Pesa may send the same one twice |
+| Every prompt is saved before it is sent, with our own ID, and M-Pesa's result comes back with that ID | M-Pesa may not answer when we send a prompt, so we don't learn its ID. The client can still get the prompt and pay |
 | Wrong or unknown payments go to the review list | Money received is never marked as failed |
 | Booking status and payment status stay separate | A booking can be approved but unpaid, or cancelled but paid |
 | Refunds start as a manual step by the owner | Automatic refunds need extra access and testing |

@@ -1,10 +1,12 @@
 /** Every M-Pesa result is recorded, once, whatever the booking's status. */
-import { beforeEach, describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { recordPaymentResult, UnknownCheckoutError, type PaymentResult } from "@nailbook/core";
 import {
   authHeader, clearAll, createBooking, createBusinessHours, createCustomer, createService, createTestApp, createUser,
 } from "../../../../test/helpers.js";
+import { paymentQueue } from "../../../shared/lib/index.js";
 import { prisma } from "../../../shared/lib/prisma.js";
 
 const app = createTestApp();
@@ -117,7 +119,6 @@ describe("asking for a prompt", () => {
     request(app).post("/api/v1/payments/stk-push").set(authHeader()).set("Idempotency-Key", crypto.randomUUID())
       .send({ bookingId, phoneNumber: "254712345678" });
   const jobs = async () => {
-    const { paymentQueue } = await import("../../../shared/lib/index.js");
     return paymentQueue.getJobs(["waiting", "delayed", "prioritized"]);
   };
 
@@ -149,5 +150,70 @@ describe("asking for a prompt", () => {
     const res = await request(app).post(`/api/v1/bookings/${bookingId}/mark-paid`).set(authHeader()).send({ method: "CASH" });
     expect(res.status).toBe(200);
     expect(await state()).toMatchObject({ payment: "SUCCESS", receipt: "NLJ7RT61SV", reason: null });
+  });
+});
+
+describe("a prompt M-Pesa never confirmed", () => {
+  /** What the worker leaves behind when Daraja doesn't reply: an attempt without M-Pesa's ID. */
+  async function sendUnanswered() {
+    const payment = await prisma.payment.update({
+      where: { bookingId_kind: { bookingId, kind: "FULL" } }, data: { checkoutRequestId: null, phoneNumber: "254712345678", status: "PENDING" },
+    });
+    const attemptNumber = (await prisma.paymentTransaction.count({ where: { paymentId: payment.id } })) + 1;
+    return (await prisma.paymentTransaction.create({ data: { paymentId: payment.id, attemptNumber } })).id;
+  }
+
+  it("is matched by our own ID, once, however often the result arrives", async () => {
+    const attemptId = await sendUnanswered();
+    await expect(recordPaymentResult(prisma, paid("c1"))).rejects.toThrow(UnknownCheckoutError);
+    const results = await Promise.all(Array.from({ length: 5 }, () => recordPaymentResult(prisma, paid("c1", { attemptId }))));
+    expect(results.filter((r) => r.change === "PAID")).toHaveLength(1);
+    expect(await state()).toEqual({ payment: "SUCCESS", booking: "SUCCESS", receipt: "NLJ7RT61SV", reason: null });
+    expect(await prisma.paymentTransaction.findMany()).toMatchObject([{ id: attemptId, checkoutRequestId: "c1", resultCode: 0 }]);
+  });
+
+  it("shows when the client cancelled it", async () => {
+    const attemptId = await sendUnanswered();
+    expect((await recordPaymentResult(prisma, failed("c1", { attemptId }))).change).toBe("UPDATED");
+    expect((await state()).payment).toBe("CANCELLED");
+  });
+
+  it("is still recorded after it was marked as expired", async () => {
+    const attemptId = await sendUnanswered();
+    await prisma.payment.updateMany({ data: { status: "EXPIRED" } });
+    expect((await recordPaymentResult(prisma, paid("c1", { attemptId }))).change).toBe("PAID");
+  });
+
+  it("never takes a second M-Pesa ID, or an ID nobody sent", async () => {
+    const attemptId = await sendUnanswered();
+    await recordPaymentResult(prisma, failed("c1", { attemptId }));
+    await expect(recordPaymentResult(prisma, paid("c2", { attemptId }))).rejects.toThrow(UnknownCheckoutError);
+    await expect(recordPaymentResult(prisma, paid("c3", { attemptId: randomUUID() }))).rejects.toThrow(UnknownCheckoutError);
+    expect((await state()).payment).toBe("CANCELLED");
+  });
+
+  it("counts after a second prompt was sent, and paying both goes to review", async () => {
+    const attemptId = await sendUnanswered();
+    await sendPrompt("c2");
+    await recordPaymentResult(prisma, failed("c1", { attemptId }));
+    expect((await state()).payment).toBe("PENDING"); // the second prompt is still open
+    await recordPaymentResult(prisma, paid("c1", { attemptId, receiptNumber: "FIRST" }));
+    expect(await state()).toMatchObject({ payment: "SUCCESS", receipt: "FIRST" });
+    expect(await recordPaymentResult(prisma, paid("c2", { receiptNumber: "SECOND" }))).toMatchObject({ change: "REVIEW", reason: "Paid more than once" });
+  });
+
+  it("the callback address passes our ID on, and ignores one it can't use", async () => {
+    const attemptId = randomUUID();
+    const send = (path: string, id: string) => request(app).post(`/api/v1/webhooks/daraja${path}`).send({
+      Body: { stkCallback: { MerchantRequestID: "m", CheckoutRequestID: id, ResultCode: 1032, ResultDesc: "cancelled" } },
+    });
+    const sent = [[`/${attemptId}`, "ws1"], ["/nonsense", "ws2"], ["", "ws3"]] as const;
+    for (const [path, id] of sent) expect((await send(path, id)).status).toBe(200);
+    // The answer goes out before the job is saved.
+    await vi.waitFor(async () => {
+      const saved = await Promise.all(sent.map(([, id]) => paymentQueue.getJob(id)));
+      expect(saved.map((job) => job?.data.attemptId ?? null)).toEqual([attemptId, null, null]);
+      expect(saved.every(Boolean)).toBe(true);
+    });
   });
 });

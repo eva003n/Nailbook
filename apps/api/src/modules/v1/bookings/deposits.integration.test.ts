@@ -180,6 +180,19 @@ describe("times that aren't paid for", () => {
     expect((await book("10:00", { phone: "0722000000" })).status).toBe(409);
   });
 
+  it("a late payment on a prompt M-Pesa never confirmed also brings it back", async () => {
+    const { reference } = (await book()).body.data;
+    const deposit = (await load(reference)).payments.find((p) => p.kind === "DEPOSIT")!;
+    const { id: attemptId } = await prisma.paymentTransaction.create({ data: { paymentId: deposit.id, attemptNumber: 1 } });
+    await endHold(reference);
+    await service.releaseExpired();
+    expect((await load(reference)).status).toBe("CANCELLED");
+    expect(await recordPaymentResult(prisma, {
+      checkoutRequestId: "ws_unconfirmed", attemptId, outcome: "SUCCESS", resultCode: 0, resultDesc: "ok", amountKes: 751, receiptNumber: "RLATE",
+    })).toMatchObject({ change: "PAID" });
+    expect(await load(reference)).toMatchObject({ status: "PENDING", holdExpiresAt: null });
+  });
+
   it("a late payment for a taken time goes to review, never to a double booking", async () => {
     const { reference } = (await book()).body.data;
     await prompt(reference, "ws_late");
