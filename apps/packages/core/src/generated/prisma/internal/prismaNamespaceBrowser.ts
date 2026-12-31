@@ -65,6 +65,8 @@ export const ModelName = {
   BookingService: 'BookingService',
   BookingStatusHistory: 'BookingStatusHistory',
   CalendarEntry: 'CalendarEntry',
+  WalkIn: 'WalkIn',
+  WalkInService: 'WalkInService',
   AcceptedPolicy: 'AcceptedPolicy',
   Payment: 'Payment',
   Refund: 'Refund',
@@ -265,6 +267,8 @@ export const BookingScalarFieldEnum = {
   freeCancelUntil: 'freeCancelUntil',
   depositKept: 'depositKept',
   approvalAlertedAt: 'approvalAlertedAt',
+  arrivedAt: 'arrivedAt',
+  finishedAt: 'finishedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   deletedAt: 'deletedAt'
@@ -322,6 +326,39 @@ export const CalendarEntryScalarFieldEnum = {
 } as const
 
 export type CalendarEntryScalarFieldEnum = (typeof CalendarEntryScalarFieldEnum)[keyof typeof CalendarEntryScalarFieldEnum]
+
+
+export const WalkInScalarFieldEnum = {
+  id: 'id',
+  status: 'status',
+  cameAt: 'cameAt',
+  addedById: 'addedById',
+  name: 'name',
+  phone: 'phone',
+  customerId: 'customerId',
+  askedForId: 'askedForId',
+  firstToldFor: 'firstToldFor',
+  calledAt: 'calledAt',
+  suggestedId: 'suggestedId',
+  chosenId: 'chosenId',
+  choiceWhy: 'choiceWhy',
+  leftAt: 'leftAt',
+  leftReason: 'leftReason',
+  bookingId: 'bookingId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type WalkInScalarFieldEnum = (typeof WalkInScalarFieldEnum)[keyof typeof WalkInScalarFieldEnum]
+
+
+export const WalkInServiceScalarFieldEnum = {
+  walkInId: 'walkInId',
+  serviceId: 'serviceId',
+  position: 'position'
+} as const
+
+export type WalkInServiceScalarFieldEnum = (typeof WalkInServiceScalarFieldEnum)[keyof typeof WalkInServiceScalarFieldEnum]
 
 
 export const AcceptedPolicyScalarFieldEnum = {
@@ -391,6 +428,7 @@ export type PaymentTransactionScalarFieldEnum = (typeof PaymentTransactionScalar
 export const NotificationScalarFieldEnum = {
   id: 'id',
   bookingId: 'bookingId',
+  walkInId: 'walkInId',
   recipientId: 'recipientId',
   recipientType: 'recipientType',
   type: 'type',

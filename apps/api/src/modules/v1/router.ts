@@ -16,6 +16,7 @@ import { techniciansRoutes } from "./technicians/technicians.routes.js";
 import { teamRoutes } from "./team/team.routes.js";
 import { calendarRoutes } from "./calendar/calendar.routes.js";
 import { settingsRoutes } from "./settings/settings.routes.js";
+import { walkInsRoutes } from "./walk-ins/walk-ins.routes.js";
 import { publicRoutes } from "./public/public.routes.js";
 
 const router: ReturnType<typeof Router> = Router();
@@ -35,6 +36,7 @@ router.use("/services", servicesRoutes);
 router.use("/customers", customersRoutes);
 router.use("/slots", slotsRoutes);
 router.use("/bookings", bookingsRoutes);
+router.use("/walk-ins", walkInsRoutes);
 router.use("/technicians", techniciansRoutes);
 router.use("/team", teamRoutes);
 router.use("/calendar", calendarRoutes);

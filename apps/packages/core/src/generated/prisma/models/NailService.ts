@@ -278,6 +278,7 @@ export type NailServiceWhereInput = {
   deletedAt?: Prisma.DateTimeNullableFilter<"NailService"> | Date | string | null
   bookingServices?: Prisma.BookingServiceListRelationFilter
   technicianSkills?: Prisma.TechnicianSkillListRelationFilter
+  walkInServices?: Prisma.WalkInServiceListRelationFilter
 }
 
 export type NailServiceOrderByWithRelationInput = {
@@ -295,6 +296,7 @@ export type NailServiceOrderByWithRelationInput = {
   deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   bookingServices?: Prisma.BookingServiceOrderByRelationAggregateInput
   technicianSkills?: Prisma.TechnicianSkillOrderByRelationAggregateInput
+  walkInServices?: Prisma.WalkInServiceOrderByRelationAggregateInput
 }
 
 export type NailServiceWhereUniqueInput = Prisma.AtLeast<{
@@ -315,6 +317,7 @@ export type NailServiceWhereUniqueInput = Prisma.AtLeast<{
   deletedAt?: Prisma.DateTimeNullableFilter<"NailService"> | Date | string | null
   bookingServices?: Prisma.BookingServiceListRelationFilter
   technicianSkills?: Prisma.TechnicianSkillListRelationFilter
+  walkInServices?: Prisma.WalkInServiceListRelationFilter
 }, "id">
 
 export type NailServiceOrderByWithAggregationInput = {
@@ -370,6 +373,7 @@ export type NailServiceCreateInput = {
   deletedAt?: Date | string | null
   bookingServices?: Prisma.BookingServiceCreateNestedManyWithoutServiceInput
   technicianSkills?: Prisma.TechnicianSkillCreateNestedManyWithoutServiceInput
+  walkInServices?: Prisma.WalkInServiceCreateNestedManyWithoutServiceInput
 }
 
 export type NailServiceUncheckedCreateInput = {
@@ -387,6 +391,7 @@ export type NailServiceUncheckedCreateInput = {
   deletedAt?: Date | string | null
   bookingServices?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutServiceInput
   technicianSkills?: Prisma.TechnicianSkillUncheckedCreateNestedManyWithoutServiceInput
+  walkInServices?: Prisma.WalkInServiceUncheckedCreateNestedManyWithoutServiceInput
 }
 
 export type NailServiceUpdateInput = {
@@ -404,6 +409,7 @@ export type NailServiceUpdateInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   bookingServices?: Prisma.BookingServiceUpdateManyWithoutServiceNestedInput
   technicianSkills?: Prisma.TechnicianSkillUpdateManyWithoutServiceNestedInput
+  walkInServices?: Prisma.WalkInServiceUpdateManyWithoutServiceNestedInput
 }
 
 export type NailServiceUncheckedUpdateInput = {
@@ -421,6 +427,7 @@ export type NailServiceUncheckedUpdateInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   bookingServices?: Prisma.BookingServiceUncheckedUpdateManyWithoutServiceNestedInput
   technicianSkills?: Prisma.TechnicianSkillUncheckedUpdateManyWithoutServiceNestedInput
+  walkInServices?: Prisma.WalkInServiceUncheckedUpdateManyWithoutServiceNestedInput
 }
 
 export type NailServiceCreateManyInput = {
@@ -568,6 +575,20 @@ export type NailServiceUpdateOneRequiredWithoutBookingServicesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.NailServiceUpdateToOneWithWhereWithoutBookingServicesInput, Prisma.NailServiceUpdateWithoutBookingServicesInput>, Prisma.NailServiceUncheckedUpdateWithoutBookingServicesInput>
 }
 
+export type NailServiceCreateNestedOneWithoutWalkInServicesInput = {
+  create?: Prisma.XOR<Prisma.NailServiceCreateWithoutWalkInServicesInput, Prisma.NailServiceUncheckedCreateWithoutWalkInServicesInput>
+  connectOrCreate?: Prisma.NailServiceCreateOrConnectWithoutWalkInServicesInput
+  connect?: Prisma.NailServiceWhereUniqueInput
+}
+
+export type NailServiceUpdateOneRequiredWithoutWalkInServicesNestedInput = {
+  create?: Prisma.XOR<Prisma.NailServiceCreateWithoutWalkInServicesInput, Prisma.NailServiceUncheckedCreateWithoutWalkInServicesInput>
+  connectOrCreate?: Prisma.NailServiceCreateOrConnectWithoutWalkInServicesInput
+  upsert?: Prisma.NailServiceUpsertWithoutWalkInServicesInput
+  connect?: Prisma.NailServiceWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.NailServiceUpdateToOneWithWhereWithoutWalkInServicesInput, Prisma.NailServiceUpdateWithoutWalkInServicesInput>, Prisma.NailServiceUncheckedUpdateWithoutWalkInServicesInput>
+}
+
 export type NailServiceCreateWithoutTechnicianSkillsInput = {
   id?: string
   name: string
@@ -582,6 +603,7 @@ export type NailServiceCreateWithoutTechnicianSkillsInput = {
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   bookingServices?: Prisma.BookingServiceCreateNestedManyWithoutServiceInput
+  walkInServices?: Prisma.WalkInServiceCreateNestedManyWithoutServiceInput
 }
 
 export type NailServiceUncheckedCreateWithoutTechnicianSkillsInput = {
@@ -598,6 +620,7 @@ export type NailServiceUncheckedCreateWithoutTechnicianSkillsInput = {
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   bookingServices?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutServiceInput
+  walkInServices?: Prisma.WalkInServiceUncheckedCreateNestedManyWithoutServiceInput
 }
 
 export type NailServiceCreateOrConnectWithoutTechnicianSkillsInput = {
@@ -630,6 +653,7 @@ export type NailServiceUpdateWithoutTechnicianSkillsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   bookingServices?: Prisma.BookingServiceUpdateManyWithoutServiceNestedInput
+  walkInServices?: Prisma.WalkInServiceUpdateManyWithoutServiceNestedInput
 }
 
 export type NailServiceUncheckedUpdateWithoutTechnicianSkillsInput = {
@@ -646,6 +670,7 @@ export type NailServiceUncheckedUpdateWithoutTechnicianSkillsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   bookingServices?: Prisma.BookingServiceUncheckedUpdateManyWithoutServiceNestedInput
+  walkInServices?: Prisma.WalkInServiceUncheckedUpdateManyWithoutServiceNestedInput
 }
 
 export type NailServiceCreateWithoutBookingServicesInput = {
@@ -662,6 +687,7 @@ export type NailServiceCreateWithoutBookingServicesInput = {
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   technicianSkills?: Prisma.TechnicianSkillCreateNestedManyWithoutServiceInput
+  walkInServices?: Prisma.WalkInServiceCreateNestedManyWithoutServiceInput
 }
 
 export type NailServiceUncheckedCreateWithoutBookingServicesInput = {
@@ -678,6 +704,7 @@ export type NailServiceUncheckedCreateWithoutBookingServicesInput = {
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   technicianSkills?: Prisma.TechnicianSkillUncheckedCreateNestedManyWithoutServiceInput
+  walkInServices?: Prisma.WalkInServiceUncheckedCreateNestedManyWithoutServiceInput
 }
 
 export type NailServiceCreateOrConnectWithoutBookingServicesInput = {
@@ -710,6 +737,7 @@ export type NailServiceUpdateWithoutBookingServicesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   technicianSkills?: Prisma.TechnicianSkillUpdateManyWithoutServiceNestedInput
+  walkInServices?: Prisma.WalkInServiceUpdateManyWithoutServiceNestedInput
 }
 
 export type NailServiceUncheckedUpdateWithoutBookingServicesInput = {
@@ -726,6 +754,91 @@ export type NailServiceUncheckedUpdateWithoutBookingServicesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   technicianSkills?: Prisma.TechnicianSkillUncheckedUpdateManyWithoutServiceNestedInput
+  walkInServices?: Prisma.WalkInServiceUncheckedUpdateManyWithoutServiceNestedInput
+}
+
+export type NailServiceCreateWithoutWalkInServicesInput = {
+  id?: string
+  name: string
+  description?: string | null
+  durationMinutes: number
+  priceKes: number
+  category: $Enums.ServiceCategory
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  isActive?: boolean
+  sortOrder?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  bookingServices?: Prisma.BookingServiceCreateNestedManyWithoutServiceInput
+  technicianSkills?: Prisma.TechnicianSkillCreateNestedManyWithoutServiceInput
+}
+
+export type NailServiceUncheckedCreateWithoutWalkInServicesInput = {
+  id?: string
+  name: string
+  description?: string | null
+  durationMinutes: number
+  priceKes: number
+  category: $Enums.ServiceCategory
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  isActive?: boolean
+  sortOrder?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  bookingServices?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutServiceInput
+  technicianSkills?: Prisma.TechnicianSkillUncheckedCreateNestedManyWithoutServiceInput
+}
+
+export type NailServiceCreateOrConnectWithoutWalkInServicesInput = {
+  where: Prisma.NailServiceWhereUniqueInput
+  create: Prisma.XOR<Prisma.NailServiceCreateWithoutWalkInServicesInput, Prisma.NailServiceUncheckedCreateWithoutWalkInServicesInput>
+}
+
+export type NailServiceUpsertWithoutWalkInServicesInput = {
+  update: Prisma.XOR<Prisma.NailServiceUpdateWithoutWalkInServicesInput, Prisma.NailServiceUncheckedUpdateWithoutWalkInServicesInput>
+  create: Prisma.XOR<Prisma.NailServiceCreateWithoutWalkInServicesInput, Prisma.NailServiceUncheckedCreateWithoutWalkInServicesInput>
+  where?: Prisma.NailServiceWhereInput
+}
+
+export type NailServiceUpdateToOneWithWhereWithoutWalkInServicesInput = {
+  where?: Prisma.NailServiceWhereInput
+  data: Prisma.XOR<Prisma.NailServiceUpdateWithoutWalkInServicesInput, Prisma.NailServiceUncheckedUpdateWithoutWalkInServicesInput>
+}
+
+export type NailServiceUpdateWithoutWalkInServicesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  priceKes?: Prisma.IntFieldUpdateOperationsInput | number
+  category?: Prisma.EnumServiceCategoryFieldUpdateOperationsInput | $Enums.ServiceCategory
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bookingServices?: Prisma.BookingServiceUpdateManyWithoutServiceNestedInput
+  technicianSkills?: Prisma.TechnicianSkillUpdateManyWithoutServiceNestedInput
+}
+
+export type NailServiceUncheckedUpdateWithoutWalkInServicesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  priceKes?: Prisma.IntFieldUpdateOperationsInput | number
+  category?: Prisma.EnumServiceCategoryFieldUpdateOperationsInput | $Enums.ServiceCategory
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  bookingServices?: Prisma.BookingServiceUncheckedUpdateManyWithoutServiceNestedInput
+  technicianSkills?: Prisma.TechnicianSkillUncheckedUpdateManyWithoutServiceNestedInput
 }
 
 
@@ -736,11 +849,13 @@ export type NailServiceUncheckedUpdateWithoutBookingServicesInput = {
 export type NailServiceCountOutputType = {
   bookingServices: number
   technicianSkills: number
+  walkInServices: number
 }
 
 export type NailServiceCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   bookingServices?: boolean | NailServiceCountOutputTypeCountBookingServicesArgs
   technicianSkills?: boolean | NailServiceCountOutputTypeCountTechnicianSkillsArgs
+  walkInServices?: boolean | NailServiceCountOutputTypeCountWalkInServicesArgs
 }
 
 /**
@@ -767,6 +882,13 @@ export type NailServiceCountOutputTypeCountTechnicianSkillsArgs<ExtArgs extends 
   where?: Prisma.TechnicianSkillWhereInput
 }
 
+/**
+ * NailServiceCountOutputType without action
+ */
+export type NailServiceCountOutputTypeCountWalkInServicesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WalkInServiceWhereInput
+}
+
 
 export type NailServiceSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -783,6 +905,7 @@ export type NailServiceSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   deletedAt?: boolean
   bookingServices?: boolean | Prisma.NailService$bookingServicesArgs<ExtArgs>
   technicianSkills?: boolean | Prisma.NailService$technicianSkillsArgs<ExtArgs>
+  walkInServices?: boolean | Prisma.NailService$walkInServicesArgs<ExtArgs>
   _count?: boolean | Prisma.NailServiceCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["nailService"]>
 
@@ -835,6 +958,7 @@ export type NailServiceOmit<ExtArgs extends runtime.Types.Extensions.InternalArg
 export type NailServiceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   bookingServices?: boolean | Prisma.NailService$bookingServicesArgs<ExtArgs>
   technicianSkills?: boolean | Prisma.NailService$technicianSkillsArgs<ExtArgs>
+  walkInServices?: boolean | Prisma.NailService$walkInServicesArgs<ExtArgs>
   _count?: boolean | Prisma.NailServiceCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type NailServiceIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -845,6 +969,7 @@ export type $NailServicePayload<ExtArgs extends runtime.Types.Extensions.Interna
   objects: {
     bookingServices: Prisma.$BookingServicePayload<ExtArgs>[]
     technicianSkills: Prisma.$TechnicianSkillPayload<ExtArgs>[]
+    walkInServices: Prisma.$WalkInServicePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1255,6 +1380,7 @@ export interface Prisma__NailServiceClient<T, Null = never, ExtArgs extends runt
   readonly [Symbol.toStringTag]: "PrismaPromise"
   bookingServices<T extends Prisma.NailService$bookingServicesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.NailService$bookingServicesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BookingServicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   technicianSkills<T extends Prisma.NailService$technicianSkillsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.NailService$technicianSkillsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TechnicianSkillPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  walkInServices<T extends Prisma.NailService$walkInServicesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.NailService$walkInServicesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WalkInServicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1734,6 +1860,30 @@ export type NailService$technicianSkillsArgs<ExtArgs extends runtime.Types.Exten
   take?: number
   skip?: number
   distinct?: Prisma.TechnicianSkillScalarFieldEnum | Prisma.TechnicianSkillScalarFieldEnum[]
+}
+
+/**
+ * NailService.walkInServices
+ */
+export type NailService$walkInServicesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WalkInService
+   */
+  select?: Prisma.WalkInServiceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WalkInService
+   */
+  omit?: Prisma.WalkInServiceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WalkInServiceInclude<ExtArgs> | null
+  where?: Prisma.WalkInServiceWhereInput
+  orderBy?: Prisma.WalkInServiceOrderByWithRelationInput | Prisma.WalkInServiceOrderByWithRelationInput[]
+  cursor?: Prisma.WalkInServiceWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WalkInServiceScalarFieldEnum | Prisma.WalkInServiceScalarFieldEnum[]
 }
 
 /**

@@ -87,7 +87,7 @@ function Cover({ technicianId, date, isSick }: { technicianId: string; date: str
               <li key={booking.id} className="border-t border-line py-4 first:border-t-0 first:pt-0">
                 <p className="font-semibold">{formatTime(booking.appointmentAt)}, {booking.customer.name}</p>
                 <p className="text-[0.9375rem] text-ink-2">{booking.services.join(", ")}, {formatDuration(booking.durationMinutes)}</p>
-                <p className="text-[0.9375rem] text-ink-2">{formatPhone(booking.customer.phone)}</p>
+                <p className="text-[0.9375rem] text-ink-2">{booking.customer.phone ? formatPhone(booking.customer.phone) : "No phone number"}</p>
                 {to ? (
                   <Badge variant="success" className="mt-2">Given to {to}</Badge>
                 ) : (
@@ -109,9 +109,9 @@ function Cover({ technicianId, date, isSick }: { technicianId: string; date: str
                       {booking.freeTechnicians.length === 0 && (
                         <Button fullWidth={false} disabled={!isOnline} onClick={() => navigate(`/admin/bookings/${booking.id}/reschedule`)}>Reschedule</Button>
                       )}
-                      <a href={phoneHref(booking.customer.phone)} aria-label={`Call ${booking.customer.name}`} className="inline-flex min-h-11 items-center rounded-(--radius-md) border border-border-strong px-4.5 text-[0.9375rem] font-semibold hover:bg-petal">
+                      {booking.customer.phone && <a href={phoneHref(booking.customer.phone)} aria-label={`Call ${booking.customer.name}`} className="inline-flex min-h-11 items-center rounded-(--radius-md) border border-border-strong px-4.5 text-[0.9375rem] font-semibold hover:bg-petal">
                         Call
-                      </a>
+                      </a>}
                     </div>
                   </>
                 )}

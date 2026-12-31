@@ -4,10 +4,10 @@ import { z } from "zod";
 import BottomSheet from "@/components/ui/BottomSheet";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import { PhoneField } from "@/components/ui/PhoneField";
 import { useCreateCustomer, useUpdateCustomer } from "@/hooks/useCustomerMutations";
 import { apiErrorMessage } from "@/lib/apiError";
-import { formatPhone } from "@/lib/format";
-import { optionalEmail, phoneField, toKenyanPhone } from "@/lib/phone";
+import { optionalEmail, phoneField, tidyPhone, toKenyanPhone } from "@/lib/phone";
 import type { Customer } from "@/lib/schemas";
 
 interface ClientFormProps {
@@ -29,7 +29,7 @@ export function ClientForm({ client, onClose, onSaved }: ClientFormProps) {
   const update = useUpdateCustomer();
   const { register, handleSubmit, setError, formState: { errors } } = useForm<ClientFields>({
     resolver: zodResolver(ClientSchema),
-    defaultValues: { name: client?.name ?? "", phone: client ? formatPhone(client.phone) : "", email: client?.email ?? "" },
+    defaultValues: { name: client?.name ?? "", phone: client ? tidyPhone(client.phone) : "", email: client?.email ?? "" },
   });
 
   const onSubmit = ({ name, phone, email }: ClientFields) => {
@@ -46,7 +46,7 @@ export function ClientForm({ client, onClose, onSaved }: ClientFormProps) {
     <BottomSheet open title={client ? "Edit client" : "Add client"} onClose={onClose}>
       <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="flex flex-col gap-4" noValidate>
         <Input label="Name" autoComplete="off" error={errors.name?.message} {...register("name")} />
-        <Input label="Phone" type="tel" autoComplete="off" error={errors.phone?.message} {...register("phone")} />
+        <PhoneField label="Phone" autoComplete="off" error={errors.phone?.message} {...register("phone")} />
         <Input label="Email (optional)" type="email" autoComplete="off" error={errors.email?.message} {...register("email")} />
         {!client && <p className="text-sm text-ink-2">Ask the client if they agree to SMS about their bookings before you save their number.</p>}
         {errors.root && <p role="alert" className="rounded-(--radius-md) bg-error-bg px-4 py-3 text-[0.9375rem] text-error">{errors.root.message}</p>}

@@ -4,6 +4,7 @@ import { prisma } from "../../../shared/lib/index.js";
 import { paymentQueue } from "../../../shared/lib/index.js";
 import { logger } from "../../../shared/lib/logger.js";
 import { parseCsvFilter, parseSort } from "../../../shared/utils/pagination.js";
+import { clientOf, WALK_IN_CONTACT } from "../bookings/bookings.client.js";
 import { ownBookings, type Viewer } from "../bookings/bookings.access.js";
 
 const log = logger.child({ module: "payments" });
@@ -41,6 +42,19 @@ export function isPayable(booking: { status: string; holdExpiresAt: Date | null 
   const isHeld = booking.status === "PENDING" && booking.holdExpiresAt !== null && booking.holdExpiresAt > new Date();
   return isHeld || PAYABLE_BOOKINGS.includes(booking.status);
 }
+
+/** A walk-in has no client record, so the name comes from the waiting list. */
+const withClient = <B extends Parameters<typeof clientOf>[0], T extends { booking: B }>(row: T) => {
+  const { walkIn: _, ...booking } = row.booking;
+  return { ...row, booking: { ...booking, customer: clientOf(row.booking) } };
+};
+
+/** The same for lists of payments, which never show a client's number. */
+const withClientName = <B extends Parameters<typeof clientOf>[0], T extends { booking: B }>(row: T) => {
+  const { booking, ...payment } = withClient<B, T>(row);
+  const { id, name } = booking.customer;
+  return { ...payment, booking: { ...booking, customer: { id, name } } };
+};
 
 export const paymentsService = {
   /** Asks for an M-Pesa prompt. The worker sends it and records the result. */
@@ -124,6 +138,7 @@ export const paymentsService = {
         { mpesaReceiptNumber: { contains: search, mode: "insensitive" } },
         { booking: { reference: { contains: search, mode: "insensitive" } } },
         { booking: { customer: { name: { contains: search, mode: "insensitive" } } } },
+        { booking: { walkIn: { name: { contains: search, mode: "insensitive" } } } },
       ];
     }
 
@@ -157,6 +172,7 @@ export const paymentsService = {
               reference: true,
               appointmentAt: true,
               customer: { select: { id: true, name: true } },
+              walkIn: WALK_IN_CONTACT,
               services: {
                 select: {
                   service: { select: { id: true, name: true } },
@@ -173,7 +189,7 @@ export const paymentsService = {
       prisma.payment.count({ where: paymentWhereClause }),
     ]);
 
-    return { payments, total, page, limit };
+    return { payments: payments.map(withClientName), total, page, limit };
   },
 
   /** Technicians find only payments for their own bookings. */
@@ -189,6 +205,7 @@ export const paymentsService = {
             id: true,
             reference: true,
             customer: { select: { id: true, name: true } },
+            walkIn: WALK_IN_CONTACT,
             services: {
               select: {
                 service: { select: { id: true, name: true } },
@@ -204,21 +221,22 @@ export const paymentsService = {
       throw new NotFoundError("Payment");
     }
 
-    return payment;
+    return withClientName(payment);
   },
 
   /** Money to give back, oldest first. */
   async listRefunds(status: "DUE" | "PAID") {
-    return prisma.refund.findMany({
+    const refunds = await prisma.refund.findMany({
       where: { status },
       include: {
         payment: { select: { id: true, kind: true, mpesaReceiptNumber: true, phoneNumber: true } },
-        booking: { select: { id: true, reference: true, appointmentAt: true, customer: { select: { id: true, name: true, phone: true } } } },
+        booking: { select: { id: true, reference: true, appointmentAt: true, customer: { select: { id: true, name: true, phone: true } }, walkIn: WALK_IN_CONTACT } },
         paidBy: { select: { id: true, name: true } },
       },
       orderBy: { createdAt: "asc" },
       take: 200,
     });
+    return refunds.map(withClient);
   },
 
   /** Records a refund the owner has already made. It doesn't send money. */

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
+import { fromNairobi, nairobiDate } from "@nailbook/core";
 import {
   authHeader,
   clearAll,
@@ -56,8 +57,8 @@ describe("bookings routes — integration (TESTING.md §4.3)", () => {
     it("returns only today's bookings", async () => {
       await createCustomer();
       await createService();
-      const today = new Date();
-      today.setHours(12, 0, 0, 0);
+      // "Today" is the salon's day in Nairobi, whatever timezone the tests run in
+      const today = fromNairobi(nairobiDate(), "12:00");
       await createBooking({ appointmentAt: today });
       // A booking tomorrow should not appear in today's list
       await createBooking({

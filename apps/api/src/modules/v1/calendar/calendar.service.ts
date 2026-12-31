@@ -1,5 +1,6 @@
 import { nairobiDayBounds } from "@nailbook/core";
 import { prisma } from "../../../shared/lib/index.js";
+import { clientOf, WALK_IN_CONTACT } from "../bookings/bookings.client.js";
 import { hiddenClient, seesAllClients, type Viewer } from "../bookings/bookings.access.js";
 import { seesReasons } from "../technicians/technicians.service.js";
 
@@ -29,6 +30,8 @@ export const calendarService = {
                 select: {
                   id: true, reference: true, status: true, paymentStatus: true, priceKes: true, notes: true,
                   holdExpiresAt: true, payments: { where: { kind: "DEPOSIT", status: "SUCCESS" }, select: { id: true } },
+                  arrivedAt: true,
+                  walkIn: WALK_IN_CONTACT,
                   customer: { select: { id: true, name: true, phone: true } },
                   services: { select: { serviceName: true, service: { select: { category: true } } }, orderBy: { position: "asc" } },
                 },
@@ -70,7 +73,8 @@ export const calendarService = {
               awaitingDeposit: e.booking.status === "PENDING" && e.booking.holdExpiresAt !== null,
               limited: isLimited,
               notes: isLimited ? null : e.booking.notes,
-              customer: isLimited ? hiddenClient(e.booking.customer) : e.booking.customer,
+              arrivedAt: e.booking.arrivedAt?.toISOString() ?? null,
+              customer: isLimited ? hiddenClient(clientOf(e.booking)) : clientOf(e.booking),
               services: e.booking.services.map((s) => ({ name: s.serviceName, category: s.service.category })),
             },
           })),

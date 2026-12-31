@@ -1,6 +1,6 @@
 # Proposals — Nailbook
 
-**Last updated:** 29 December 2026
+**Last updated:** 30 December 2026
 
 Ideas we **might** build. **Nothing here may be built until the owner approves it.** An approved proposal moves to [PRODUCT_REQUIREMENTS.md](./PRODUCT_REQUIREMENTS.md) and is removed from this file.
 
@@ -166,6 +166,10 @@ Some questions are about open proposals (**PR** numbers). Others are about requi
 | Leaving (PR-14) | When someone last left, what happened to their bookings, clients and final pay? |  |
 | Tax invoices (PR-03) | Is the salon on eTIMS, and which tool issues the invoices? *(Also ask the accountant.)* |  |
 | Tax invoices (PR-03) | How do you find a sale that has no invoice today? |  |
+| Walk-ins (FR-WK-01 to 14) | How many people walked in last Saturday? How many were served, and how many left? *(Also ask the receptionist.)* |  |
+| Walk-ins (FR-WK-01 to 14) | When did a walk-in last make a booked client wait? What did you do? |  |
+| Walk-ins (FR-WK-01 to 14) | When someone last stepped out while waiting, how long did you keep their place? *(Also ask the receptionist.)* |  |
+| Walk-ins (FR-WK-01 to 14) | When a booked client was last late, what did you do with the empty chair? If you gave it away, what happened when they arrived? *(Also ask the receptionist and technicians.)* |  |
 
 ### Questions for technicians
 
@@ -193,6 +197,8 @@ Some questions are about open proposals (**PR** numbers). Others are about requi
 | Pay (PR-13) | How are walk-in clients shared between you today? When did that last feel unfair? |  |
 | Repairs (PR-04) | How often do clients come back for repairs, and who pays? |  |
 | Two technicians (PR-05) | Have two of you worked on one client at once? How did it go? |  |
+| Walk-ins (FR-WK-01 to 14) | Tell me about the last walk-in you served. Who decided it would be you? |  |
+| Walk-ins (FR-WK-01 to 14) | When did you last turn a walk-in away, or pass one to a colleague? Why? |  |
 
 ### Questions for clients
 
@@ -210,6 +216,8 @@ Some questions are about open proposals (**PR** numbers). Others are about requi
 | Delays (FR-SL-07) | When did you last wait at a salon after your booked time? How long, what were you told, and did you go back? |  |
 | Repairs (PR-04) | When did you last have a chip or lifting? What happened, and who paid? |  |
 | Two technicians (PR-05) | When did you last have a manicure and pedicure together? How long did it take, and was that a problem? |  |
+| Walk-ins (FR-WK-01 to 14) | When did you last go to a salon without booking? How long were you told to wait, and how long was it really? |  |
+| Walk-ins (FR-WK-01 to 14) | When did you last leave a salon because of the wait? How long had you waited? |  |
 
 ---
 
@@ -235,7 +243,7 @@ flowchart LR
 
 ## Adding a proposal
 
-Use the next number, **PR-18**. Numbers are never reused. Add it to the table, and answer five things:
+Use the next number, **PR-19**. Numbers are never reused. Add it to the table, and answer five things:
 
 1. The problem
 2. The proposal

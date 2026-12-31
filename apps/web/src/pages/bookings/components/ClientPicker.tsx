@@ -2,6 +2,7 @@ import { useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import Input from "@/components/ui/Input";
 import { Panel } from "@/components/ui/Panel";
+import { PhoneField } from "@/components/ui/PhoneField";
 import { SearchField } from "@/components/ui/SearchField";
 import { TextButton } from "@/components/ui/TextButton";
 import { useDebounced } from "@/hooks/useDebounced";
@@ -31,7 +32,7 @@ function PhoneLookup({ onFound, onNew }: { onFound: (client: { id: string; name:
 
   return (
     <Panel title="Client" action={<TextButton onClick={() => onNew(phone)}>New client</TextButton>}>
-      <Input label="Client's phone number" type="tel" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value)} />
+      <PhoneField label="Client's phone number" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value)} />
       <div aria-live="polite">
         {!complete ? (
           <p className="mt-2 text-sm text-ink-2">Type the full number to find someone who has booked before.</p>
@@ -78,19 +79,11 @@ export function ClientPicker({ value, onChange }: { value: ClientChoice; onChang
   }
 
   if (isNew) {
-    const badPhone = value.phone.replace(/\D/g, "").length >= 9 && !toKenyanPhone(value.phone);
     return (
       <Panel title="New client" action={<TextButton onClick={() => setIsNew(false)}>Find a client instead</TextButton>}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label="Name" autoComplete="off" value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} />
-          <Input
-            label="Phone"
-            type="tel"
-            autoComplete="off"
-            value={value.phone}
-            error={badPhone ? "Enter a Kenyan mobile number, like 0712 345 678" : undefined}
-            onChange={(e) => onChange({ ...value, phone: e.target.value })}
-          />
+          <PhoneField label="Phone" autoComplete="off" value={value.phone} onChange={(e) => onChange({ ...value, phone: e.target.value })} />
           <Input label="Email (optional)" type="email" autoComplete="off" value={value.email} onChange={(e) => onChange({ ...value, email: e.target.value })} />
         </div>
         <p className="mt-3 text-sm text-ink-2">Ask the client if they agree to SMS about their bookings before you save their number.</p>

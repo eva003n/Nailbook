@@ -78,7 +78,8 @@ New screens use the existing colours, sizes and components. Nobody adds a one-of
 | Clients | Details and history | Built. Preferences are new |
 | Payments | Money received and the review list | Built |
 | Settings | Hours, booking rules, team, services, messages, alerts | Built |
-| Walk-ins, checkout | Front desk work | New |
+| Walk-ins | People who come without a booking | Built |
+| Checkout | Front desk work | New |
 | Stock, commission, reports | Back office | New |
 
 Every page is described in the [page guide](#10-page-guide).
@@ -162,9 +163,16 @@ We never show a time as booked before the server confirms it.
 
 ### Walk-ins
 
-- Asks for as little as possible: services first, name if offered, phone optional.
-- Shows who is free, and until when.
-- If nobody is free, gives a waiting time to tell the client.
+The rules are in [the requirements](./PRODUCT_REQUIREMENTS.md#walk-ins).
+
+- Asks for as little as possible: services and any old set to remove first, then name if offered. Phone is optional, and saving them as a client is a separate, unticked choice that needs a name and a phone number.
+- If someone who gave no number wants to pay by M-Pesa, "Send M-Pesa prompt" asks which number to use. It stays with the payment only.
+- Shows who is free and until when, and suggests who can start soonest without delaying a booking.
+- If nobody is free, gives a waiting time to tell the client, and says who is ahead.
+- Choosing someone other than the suggestion asks why, with one tap.
+- The waiting list puts the person whose turn it is first, with one main button to start.
+- Anyone who leaves is recorded with a reason, even if they never joined the list.
+- A booked client who is late shows first under "Needs attention" on Today, and at the top of the waiting list, from 15 minutes. "They're here" records that they arrived and ends the reminder. It also shows on Today, My day and the booking page from 30 minutes before the visit. After a tap, the lists say "Here" and the booking page says since when. "Mark a no-show" appears only after 30, and the pop-up says what happens to the deposit and the chair. "Keep waiting" is the main button, because a no-show can't be undone.
 
 ### Checkout
 
@@ -253,8 +261,22 @@ Payment has its own label: **Unpaid**, **Deposit paid**, **Paid**, **In review**
 | Colour | Never the only sign of status |
 | Keyboard | Everything can be reached, and the focus is visible |
 | Forms | Every field has a visible label, and errors sit beside the field |
+| Phone numbers | The same field everywhere, as below |
 | Screen readers | Payment results and "time taken" messages are announced |
 | Text size | Layouts still work when text is enlarged |
+
+### Phone number field
+
+**State:** built, except in Edit technician and checkout, which have no phone field in the app yet. Picture: `66-phone-field`.
+
+"+254" is fixed in front, so people type only the 9 digits after it. This is because a mistyped number means no M-Pesa prompt and no SMS.
+
+- **Fixed for them:** a first 0 is dropped, a second country code is removed, and spaces are added. Typing or pasting 0712 345 678 still works.
+- **Explained beside the field:** too few or too many digits, a number that doesn't start with 7 or 1, or a number from another country. The message shows when they leave the field, not while they are still typing.
+- **Never cut short:** a number that is too long stays as typed, so nobody saves a wrong one without noticing.
+- **Used on:** Your details, Find your booking, paying from My booking, New booking, the client form, Edit technician when its phone field is built, Walk-ins, the M-Pesa number pop-up, and checkout when it is built.
+- **Shown the same way everywhere:** a saved number reads +254 712 345 678 on every screen, never 0712 345 678, so it matches what people typed. A number is never split across two lines.
+- **Search boxes are different:** they also find names, so they have no "+254".
 
 ---
 
@@ -455,7 +477,8 @@ The client checks the status, pays the deposit or what is left, reschedules or c
 | [Booking details](#booking-details-1) | Built |
 | [Reschedule a booking](#reschedule-a-booking) | Built |
 | [New booking](#new-booking) | Built |
-| [Walk-in](#walk-in) | Planned (release 3) |
+| [Walk-in](#walk-in) | Built |
+| [Waiting list](#waiting-list) | Built |
 | [Checkout](#checkout-1) | Planned (release 3) |
 | [Closing the day](#closing-the-day-1) | Planned (release 3) |
 | [Receipt](#receipt) | Planned (release 3) |
@@ -469,12 +492,12 @@ The first screen for the owner and receptionist: today's numbers, who is in the 
 
 | | |
 |---|---|
-| **State** | Built, with urgent approvals and refunds due. Walk-ins (release 3) and low stock (release 4) are planned |
+| **State** | Built, with urgent approvals, refunds due, late clients and walk-ins waiting. Low stock is planned (release 4) |
 | **Who can open it** | Owner and receptionist. The receptionist doesn't see money received, money to collect or payments to review |
 | **Address** | `/admin/dashboard` |
-| **Main actions** | Approve, open a booking, New booking |
-| **Other states** | Nothing to approve; closed; offline |
-| **Picture** | `16-staff-today` |
+| **Main actions** | Approve, open a booking, New booking, call a late client, They're here |
+| **Other states** | Nothing to approve; closed; offline; a booked client is late |
+| **Picture** | `16-staff-today`, `61-staff-today-client-late`, `62-staff-today-arrivals` |
 
 #### My day
 
@@ -485,9 +508,9 @@ A technician's own appointments and breaks. It never shows the salon's income.
 | **State** | Built. Start and finish buttons and commission are planned (releases 3 and 4). See also [Ask for time off](#ask-for-time-off) and [Running late](#running-late) |
 | **Who can open it** | Technicians |
 | **Address** | `/admin/dashboard` |
-| **Main actions** | Open a booking |
+| **Main actions** | Open a booking, They're here |
 | **Other states** | Nothing booked; login not linked to a technician |
-| **Picture** | `18-staff-my-day` |
+| **Picture** | `18-staff-my-day`, `63-staff-my-day-arrivals` |
 
 #### Calendar
 
@@ -524,9 +547,9 @@ One visit: client, services, payment, messages and history.
 | **State** | Built. Part refunds (release 2) and the tools-cleaned check (release 3) are planned. The check is not drawn yet |
 | **Who can open it** | Everyone on the staff. The owner and receptionist approve and record cash. Only the owner settles a payment in review or refunds. On a colleague's booking, technicians see the client's first name and no actions |
 | **Address** | `/admin/bookings/…` |
-| **Main actions** | Approve or reject, take payment, complete, no-show, reschedule, change technician, cancel, add a note, call |
-| **Other states** | Paid by a payment that needs checking; cancelled |
-| **Picture** | `21-staff-booking`, `22-staff-booking-cancel` |
+| **Main actions** | Approve or reject, They're here, take payment, complete, no-show, reschedule, change technician, cancel, add a note, call |
+| **Other states** | Paid by a payment that needs checking; cancelled; a walk-in without a phone number |
+| **Picture** | `21-staff-booking`, `22-staff-booking-cancel`, `64-staff-booking-arrival`, `65-staff-booking-mpesa-number` |
 
 #### Reschedule a booking
 
@@ -556,16 +579,29 @@ Staff book for someone who called or came in. The owner and receptionist search 
 
 #### Walk-in
 
-Seats someone who has no booking, or gives a waiting time.
+Starts someone who has no booking, or gives a waiting time.
 
 | | |
 |---|---|
-| **State** | Planned (release 3) |
+| **State** | Built. "Book for later" opens [New booking](#new-booking) |
 | **Who can open it** | Everyone on the staff |
-| **Address** | Not decided |
-| **Main actions** | Start now, add to the queue |
-| **Other states** | Nobody free |
-| **Picture** | `23-staff-walk-in` |
+| **Address** | `/admin/walk-ins` |
+| **Main actions** | Start now, add to the waiting list, they didn't stay |
+| **Other states** | Nobody free yet; someone free now; choosing someone else; no time left today; offline |
+| **Picture** | `23-staff-walk-in`, `55-staff-walk-in-start`, `56-staff-walk-in-choose-other` |
+
+#### Waiting list
+
+Who is waiting, whose turn it is, and whether a late client's chair may soon be free.
+
+| | |
+|---|---|
+| **State** | Built. "Check out" opens the booking, where payment is taken until the checkout screen is built |
+| **Who can open it** | Everyone on the staff. Technicians see only the first name of a colleague's client, and can mark a no-show only on their own bookings |
+| **Address** | `/admin/walk-ins?tab=waiting` |
+| **Main actions** | Start, Send SMS, They left, Call a late client, They're here, Mark a no-show |
+| **Other states** | Nobody waiting; someone called with no answer; a booked client is late; offline |
+| **Picture** | `57-staff-waiting-list`, `58-staff-walk-in-left`, `59-staff-client-late`, `60-staff-client-no-show` |
 
 #### Checkout
 

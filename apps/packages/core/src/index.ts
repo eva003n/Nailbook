@@ -7,5 +7,6 @@ export * from "./services/slots.js";
 export * from "./services/settings.js";
 export * from "./services/recommendation.js";
 export * from "./booking/index.js";
+export * from "./walkins/index.js";
 export * from "./notification/index.js";
 export * from "./payment/index.js";

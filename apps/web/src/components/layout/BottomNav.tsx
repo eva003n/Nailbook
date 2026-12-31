@@ -1,7 +1,7 @@
-import { Link, NavLink } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { Ellipsis, Plus, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { barItems } from "@/components/layout/navConfig";
+import { barItems, walkIns } from "@/components/layout/navConfig";
 import { COUNT_LABELS, useNavCounts } from "@/components/layout/useNavCounts";
 import { useAuthStore } from "@/store/auth.store";
 
@@ -55,12 +55,7 @@ export default function BottomNav() {
     >
       {first && tab(first)}
       {second && tab(second)}
-      <Link to="/admin/bookings/new" className="flex min-h-13 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold text-ink-2">
-        <span className="flex h-6 w-9 items-center justify-center rounded-lg bg-plum-strong text-white">
-          <Plus className="h-4.5 w-4.5" aria-hidden="true" />
-        </span>
-        Book
-      </Link>
+      <Tab to={walkIns.to} label="Walk-in" icon={Plus} />
       {rest.map(tab)}
       <Tab to="/admin/more" label="More" icon={Ellipsis} count={counts.reviews} countLabel={COUNT_LABELS.reviews} />
     </nav>

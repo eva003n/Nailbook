@@ -1,9 +1,12 @@
-ARG NODE_VERSION=24.22.2
-ARG PNPM_VERSION=10.32.1
+# Keep the same as .nvmrc, the version the tests run on
+ARG NODE_VERSION=22.21.1
+ARG PNPM_VERSION=12.16.1
 
 FROM node:${NODE_VERSION}-alpine AS base
 ARG PNPM_VERSION
-RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
+# Keep PNPM_VERSION the same as "packageManager" in package.json.
+# Installed with npm because the corepack in Node 22.21.1 can't run pnpm 12.
+RUN npm install -g pnpm@${PNPM_VERSION}
 WORKDIR /app
 
 FROM base AS deps
@@ -15,6 +18,8 @@ COPY apps/worker/package.json ./apps/worker/package.json
 RUN pnpm install --frozen-lockfile 
 
 FROM base AS builder
+# The packages are already installed. Without this, pnpm installs them again before each command.
+ENV pnpm_config_verify_deps_before_run=false
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/apps/api/node_modules ./apps/api/node_modules
 COPY --from=deps /app/apps/packages/core/node_modules ./apps/packages/core/node_modules

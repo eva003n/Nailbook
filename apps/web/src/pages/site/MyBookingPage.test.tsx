@@ -47,7 +47,7 @@ describe("MyBookingPage", () => {
     open();
     fireEvent.change(screen.getByLabelText("Phone number you booked with"), { target: { value: "123" } });
     fireEvent.click(screen.getByRole("button", { name: "Open my booking" }));
-    expect(await screen.findByText(/Enter a Kenyan mobile number/)).toBeTruthy();
+    expect(await screen.findByText(/Enter all 9 digits after/)).toBeTruthy();
     expect(api.get).not.toHaveBeenCalled();
   });
 

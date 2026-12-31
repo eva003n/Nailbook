@@ -240,6 +240,7 @@ export type UserWhereInput = {
   technician?: Prisma.XOR<Prisma.TechnicianNullableScalarRelationFilter, Prisma.TechnicianWhereInput> | null
   timeOffAnswers?: Prisma.TimeOffRequestListRelationFilter
   refundsPaid?: Prisma.RefundListRelationFilter
+  walkInsAdded?: Prisma.WalkInListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -261,6 +262,7 @@ export type UserOrderByWithRelationInput = {
   technician?: Prisma.TechnicianOrderByWithRelationInput
   timeOffAnswers?: Prisma.TimeOffRequestOrderByRelationAggregateInput
   refundsPaid?: Prisma.RefundOrderByRelationAggregateInput
+  walkInsAdded?: Prisma.WalkInOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -285,6 +287,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   technician?: Prisma.XOR<Prisma.TechnicianNullableScalarRelationFilter, Prisma.TechnicianWhereInput> | null
   timeOffAnswers?: Prisma.TimeOffRequestListRelationFilter
   refundsPaid?: Prisma.RefundListRelationFilter
+  walkInsAdded?: Prisma.WalkInListRelationFilter
 }, "id" | "email" | "loginLinkHash">
 
 export type UserOrderByWithAggregationInput = {
@@ -342,6 +345,7 @@ export type UserCreateInput = {
   technician?: Prisma.TechnicianCreateNestedOneWithoutUserInput
   timeOffAnswers?: Prisma.TimeOffRequestCreateNestedManyWithoutAnsweredByInput
   refundsPaid?: Prisma.RefundCreateNestedManyWithoutPaidByInput
+  walkInsAdded?: Prisma.WalkInCreateNestedManyWithoutAddedByInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -363,6 +367,7 @@ export type UserUncheckedCreateInput = {
   technician?: Prisma.TechnicianUncheckedCreateNestedOneWithoutUserInput
   timeOffAnswers?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutAnsweredByInput
   refundsPaid?: Prisma.RefundUncheckedCreateNestedManyWithoutPaidByInput
+  walkInsAdded?: Prisma.WalkInUncheckedCreateNestedManyWithoutAddedByInput
 }
 
 export type UserUpdateInput = {
@@ -384,6 +389,7 @@ export type UserUpdateInput = {
   technician?: Prisma.TechnicianUpdateOneWithoutUserNestedInput
   timeOffAnswers?: Prisma.TimeOffRequestUpdateManyWithoutAnsweredByNestedInput
   refundsPaid?: Prisma.RefundUpdateManyWithoutPaidByNestedInput
+  walkInsAdded?: Prisma.WalkInUpdateManyWithoutAddedByNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -405,6 +411,7 @@ export type UserUncheckedUpdateInput = {
   technician?: Prisma.TechnicianUncheckedUpdateOneWithoutUserNestedInput
   timeOffAnswers?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutAnsweredByNestedInput
   refundsPaid?: Prisma.RefundUncheckedUpdateManyWithoutPaidByNestedInput
+  walkInsAdded?: Prisma.WalkInUncheckedUpdateManyWithoutAddedByNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -577,6 +584,22 @@ export type UserUpdateOneWithoutApprovedBookingsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutApprovedBookingsInput, Prisma.UserUpdateWithoutApprovedBookingsInput>, Prisma.UserUncheckedUpdateWithoutApprovedBookingsInput>
 }
 
+export type UserCreateNestedOneWithoutWalkInsAddedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutWalkInsAddedInput, Prisma.UserUncheckedCreateWithoutWalkInsAddedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutWalkInsAddedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutWalkInsAddedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutWalkInsAddedInput, Prisma.UserUncheckedCreateWithoutWalkInsAddedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutWalkInsAddedInput
+  upsert?: Prisma.UserUpsertWithoutWalkInsAddedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutWalkInsAddedInput, Prisma.UserUpdateWithoutWalkInsAddedInput>, Prisma.UserUncheckedUpdateWithoutWalkInsAddedInput>
+}
+
 export type UserCreateNestedOneWithoutRefundsPaidInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutRefundsPaidInput, Prisma.UserUncheckedCreateWithoutRefundsPaidInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutRefundsPaidInput
@@ -641,6 +664,7 @@ export type UserCreateWithoutTechnicianInput = {
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   timeOffAnswers?: Prisma.TimeOffRequestCreateNestedManyWithoutAnsweredByInput
   refundsPaid?: Prisma.RefundCreateNestedManyWithoutPaidByInput
+  walkInsAdded?: Prisma.WalkInCreateNestedManyWithoutAddedByInput
 }
 
 export type UserUncheckedCreateWithoutTechnicianInput = {
@@ -661,6 +685,7 @@ export type UserUncheckedCreateWithoutTechnicianInput = {
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   timeOffAnswers?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutAnsweredByInput
   refundsPaid?: Prisma.RefundUncheckedCreateNestedManyWithoutPaidByInput
+  walkInsAdded?: Prisma.WalkInUncheckedCreateNestedManyWithoutAddedByInput
 }
 
 export type UserCreateOrConnectWithoutTechnicianInput = {
@@ -697,6 +722,7 @@ export type UserUpdateWithoutTechnicianInput = {
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   timeOffAnswers?: Prisma.TimeOffRequestUpdateManyWithoutAnsweredByNestedInput
   refundsPaid?: Prisma.RefundUpdateManyWithoutPaidByNestedInput
+  walkInsAdded?: Prisma.WalkInUpdateManyWithoutAddedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTechnicianInput = {
@@ -717,6 +743,7 @@ export type UserUncheckedUpdateWithoutTechnicianInput = {
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   timeOffAnswers?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutAnsweredByNestedInput
   refundsPaid?: Prisma.RefundUncheckedUpdateManyWithoutPaidByNestedInput
+  walkInsAdded?: Prisma.WalkInUncheckedUpdateManyWithoutAddedByNestedInput
 }
 
 export type UserCreateWithoutTimeOffAnswersInput = {
@@ -737,6 +764,7 @@ export type UserCreateWithoutTimeOffAnswersInput = {
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   technician?: Prisma.TechnicianCreateNestedOneWithoutUserInput
   refundsPaid?: Prisma.RefundCreateNestedManyWithoutPaidByInput
+  walkInsAdded?: Prisma.WalkInCreateNestedManyWithoutAddedByInput
 }
 
 export type UserUncheckedCreateWithoutTimeOffAnswersInput = {
@@ -757,6 +785,7 @@ export type UserUncheckedCreateWithoutTimeOffAnswersInput = {
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   technician?: Prisma.TechnicianUncheckedCreateNestedOneWithoutUserInput
   refundsPaid?: Prisma.RefundUncheckedCreateNestedManyWithoutPaidByInput
+  walkInsAdded?: Prisma.WalkInUncheckedCreateNestedManyWithoutAddedByInput
 }
 
 export type UserCreateOrConnectWithoutTimeOffAnswersInput = {
@@ -793,6 +822,7 @@ export type UserUpdateWithoutTimeOffAnswersInput = {
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   technician?: Prisma.TechnicianUpdateOneWithoutUserNestedInput
   refundsPaid?: Prisma.RefundUpdateManyWithoutPaidByNestedInput
+  walkInsAdded?: Prisma.WalkInUpdateManyWithoutAddedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTimeOffAnswersInput = {
@@ -813,6 +843,7 @@ export type UserUncheckedUpdateWithoutTimeOffAnswersInput = {
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   technician?: Prisma.TechnicianUncheckedUpdateOneWithoutUserNestedInput
   refundsPaid?: Prisma.RefundUncheckedUpdateManyWithoutPaidByNestedInput
+  walkInsAdded?: Prisma.WalkInUncheckedUpdateManyWithoutAddedByNestedInput
 }
 
 export type UserCreateWithoutApprovedBookingsInput = {
@@ -833,6 +864,7 @@ export type UserCreateWithoutApprovedBookingsInput = {
   technician?: Prisma.TechnicianCreateNestedOneWithoutUserInput
   timeOffAnswers?: Prisma.TimeOffRequestCreateNestedManyWithoutAnsweredByInput
   refundsPaid?: Prisma.RefundCreateNestedManyWithoutPaidByInput
+  walkInsAdded?: Prisma.WalkInCreateNestedManyWithoutAddedByInput
 }
 
 export type UserUncheckedCreateWithoutApprovedBookingsInput = {
@@ -853,6 +885,7 @@ export type UserUncheckedCreateWithoutApprovedBookingsInput = {
   technician?: Prisma.TechnicianUncheckedCreateNestedOneWithoutUserInput
   timeOffAnswers?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutAnsweredByInput
   refundsPaid?: Prisma.RefundUncheckedCreateNestedManyWithoutPaidByInput
+  walkInsAdded?: Prisma.WalkInUncheckedCreateNestedManyWithoutAddedByInput
 }
 
 export type UserCreateOrConnectWithoutApprovedBookingsInput = {
@@ -889,6 +922,7 @@ export type UserUpdateWithoutApprovedBookingsInput = {
   technician?: Prisma.TechnicianUpdateOneWithoutUserNestedInput
   timeOffAnswers?: Prisma.TimeOffRequestUpdateManyWithoutAnsweredByNestedInput
   refundsPaid?: Prisma.RefundUpdateManyWithoutPaidByNestedInput
+  walkInsAdded?: Prisma.WalkInUpdateManyWithoutAddedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutApprovedBookingsInput = {
@@ -904,6 +938,107 @@ export type UserUncheckedUpdateWithoutApprovedBookingsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  technician?: Prisma.TechnicianUncheckedUpdateOneWithoutUserNestedInput
+  timeOffAnswers?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutAnsweredByNestedInput
+  refundsPaid?: Prisma.RefundUncheckedUpdateManyWithoutPaidByNestedInput
+  walkInsAdded?: Prisma.WalkInUncheckedUpdateManyWithoutAddedByNestedInput
+}
+
+export type UserCreateWithoutWalkInsAddedInput = {
+  id?: string
+  email: string
+  passwordHash?: string | null
+  loginLinkHash?: string | null
+  loginLinkExpiresAt?: Date | string | null
+  name: string
+  role?: $Enums.UserRole
+  isActive?: boolean
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  approvedBookings?: Prisma.BookingCreateNestedManyWithoutApprovedByInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  technician?: Prisma.TechnicianCreateNestedOneWithoutUserInput
+  timeOffAnswers?: Prisma.TimeOffRequestCreateNestedManyWithoutAnsweredByInput
+  refundsPaid?: Prisma.RefundCreateNestedManyWithoutPaidByInput
+}
+
+export type UserUncheckedCreateWithoutWalkInsAddedInput = {
+  id?: string
+  email: string
+  passwordHash?: string | null
+  loginLinkHash?: string | null
+  loginLinkExpiresAt?: Date | string | null
+  name: string
+  role?: $Enums.UserRole
+  isActive?: boolean
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  approvedBookings?: Prisma.BookingUncheckedCreateNestedManyWithoutApprovedByInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  technician?: Prisma.TechnicianUncheckedCreateNestedOneWithoutUserInput
+  timeOffAnswers?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutAnsweredByInput
+  refundsPaid?: Prisma.RefundUncheckedCreateNestedManyWithoutPaidByInput
+}
+
+export type UserCreateOrConnectWithoutWalkInsAddedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutWalkInsAddedInput, Prisma.UserUncheckedCreateWithoutWalkInsAddedInput>
+}
+
+export type UserUpsertWithoutWalkInsAddedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutWalkInsAddedInput, Prisma.UserUncheckedUpdateWithoutWalkInsAddedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutWalkInsAddedInput, Prisma.UserUncheckedCreateWithoutWalkInsAddedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutWalkInsAddedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutWalkInsAddedInput, Prisma.UserUncheckedUpdateWithoutWalkInsAddedInput>
+}
+
+export type UserUpdateWithoutWalkInsAddedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  approvedBookings?: Prisma.BookingUpdateManyWithoutApprovedByNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  technician?: Prisma.TechnicianUpdateOneWithoutUserNestedInput
+  timeOffAnswers?: Prisma.TimeOffRequestUpdateManyWithoutAnsweredByNestedInput
+  refundsPaid?: Prisma.RefundUpdateManyWithoutPaidByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutWalkInsAddedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  loginLinkExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  metadata?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  approvedBookings?: Prisma.BookingUncheckedUpdateManyWithoutApprovedByNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   technician?: Prisma.TechnicianUncheckedUpdateOneWithoutUserNestedInput
@@ -929,6 +1064,7 @@ export type UserCreateWithoutRefundsPaidInput = {
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
   technician?: Prisma.TechnicianCreateNestedOneWithoutUserInput
   timeOffAnswers?: Prisma.TimeOffRequestCreateNestedManyWithoutAnsweredByInput
+  walkInsAdded?: Prisma.WalkInCreateNestedManyWithoutAddedByInput
 }
 
 export type UserUncheckedCreateWithoutRefundsPaidInput = {
@@ -949,6 +1085,7 @@ export type UserUncheckedCreateWithoutRefundsPaidInput = {
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
   technician?: Prisma.TechnicianUncheckedCreateNestedOneWithoutUserInput
   timeOffAnswers?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutAnsweredByInput
+  walkInsAdded?: Prisma.WalkInUncheckedCreateNestedManyWithoutAddedByInput
 }
 
 export type UserCreateOrConnectWithoutRefundsPaidInput = {
@@ -985,6 +1122,7 @@ export type UserUpdateWithoutRefundsPaidInput = {
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
   technician?: Prisma.TechnicianUpdateOneWithoutUserNestedInput
   timeOffAnswers?: Prisma.TimeOffRequestUpdateManyWithoutAnsweredByNestedInput
+  walkInsAdded?: Prisma.WalkInUpdateManyWithoutAddedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRefundsPaidInput = {
@@ -1005,6 +1143,7 @@ export type UserUncheckedUpdateWithoutRefundsPaidInput = {
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   technician?: Prisma.TechnicianUncheckedUpdateOneWithoutUserNestedInput
   timeOffAnswers?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutAnsweredByNestedInput
+  walkInsAdded?: Prisma.WalkInUncheckedUpdateManyWithoutAddedByNestedInput
 }
 
 export type UserCreateWithoutPushSubscriptionsInput = {
@@ -1025,6 +1164,7 @@ export type UserCreateWithoutPushSubscriptionsInput = {
   technician?: Prisma.TechnicianCreateNestedOneWithoutUserInput
   timeOffAnswers?: Prisma.TimeOffRequestCreateNestedManyWithoutAnsweredByInput
   refundsPaid?: Prisma.RefundCreateNestedManyWithoutPaidByInput
+  walkInsAdded?: Prisma.WalkInCreateNestedManyWithoutAddedByInput
 }
 
 export type UserUncheckedCreateWithoutPushSubscriptionsInput = {
@@ -1045,6 +1185,7 @@ export type UserUncheckedCreateWithoutPushSubscriptionsInput = {
   technician?: Prisma.TechnicianUncheckedCreateNestedOneWithoutUserInput
   timeOffAnswers?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutAnsweredByInput
   refundsPaid?: Prisma.RefundUncheckedCreateNestedManyWithoutPaidByInput
+  walkInsAdded?: Prisma.WalkInUncheckedCreateNestedManyWithoutAddedByInput
 }
 
 export type UserCreateOrConnectWithoutPushSubscriptionsInput = {
@@ -1081,6 +1222,7 @@ export type UserUpdateWithoutPushSubscriptionsInput = {
   technician?: Prisma.TechnicianUpdateOneWithoutUserNestedInput
   timeOffAnswers?: Prisma.TimeOffRequestUpdateManyWithoutAnsweredByNestedInput
   refundsPaid?: Prisma.RefundUpdateManyWithoutPaidByNestedInput
+  walkInsAdded?: Prisma.WalkInUpdateManyWithoutAddedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPushSubscriptionsInput = {
@@ -1101,6 +1243,7 @@ export type UserUncheckedUpdateWithoutPushSubscriptionsInput = {
   technician?: Prisma.TechnicianUncheckedUpdateOneWithoutUserNestedInput
   timeOffAnswers?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutAnsweredByNestedInput
   refundsPaid?: Prisma.RefundUncheckedUpdateManyWithoutPaidByNestedInput
+  walkInsAdded?: Prisma.WalkInUncheckedUpdateManyWithoutAddedByNestedInput
 }
 
 export type UserCreateWithoutAuditLogsInput = {
@@ -1121,6 +1264,7 @@ export type UserCreateWithoutAuditLogsInput = {
   technician?: Prisma.TechnicianCreateNestedOneWithoutUserInput
   timeOffAnswers?: Prisma.TimeOffRequestCreateNestedManyWithoutAnsweredByInput
   refundsPaid?: Prisma.RefundCreateNestedManyWithoutPaidByInput
+  walkInsAdded?: Prisma.WalkInCreateNestedManyWithoutAddedByInput
 }
 
 export type UserUncheckedCreateWithoutAuditLogsInput = {
@@ -1141,6 +1285,7 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   technician?: Prisma.TechnicianUncheckedCreateNestedOneWithoutUserInput
   timeOffAnswers?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutAnsweredByInput
   refundsPaid?: Prisma.RefundUncheckedCreateNestedManyWithoutPaidByInput
+  walkInsAdded?: Prisma.WalkInUncheckedCreateNestedManyWithoutAddedByInput
 }
 
 export type UserCreateOrConnectWithoutAuditLogsInput = {
@@ -1177,6 +1322,7 @@ export type UserUpdateWithoutAuditLogsInput = {
   technician?: Prisma.TechnicianUpdateOneWithoutUserNestedInput
   timeOffAnswers?: Prisma.TimeOffRequestUpdateManyWithoutAnsweredByNestedInput
   refundsPaid?: Prisma.RefundUpdateManyWithoutPaidByNestedInput
+  walkInsAdded?: Prisma.WalkInUpdateManyWithoutAddedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuditLogsInput = {
@@ -1197,6 +1343,7 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   technician?: Prisma.TechnicianUncheckedUpdateOneWithoutUserNestedInput
   timeOffAnswers?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutAnsweredByNestedInput
   refundsPaid?: Prisma.RefundUncheckedUpdateManyWithoutPaidByNestedInput
+  walkInsAdded?: Prisma.WalkInUncheckedUpdateManyWithoutAddedByNestedInput
 }
 
 
@@ -1210,6 +1357,7 @@ export type UserCountOutputType = {
   pushSubscriptions: number
   timeOffAnswers: number
   refundsPaid: number
+  walkInsAdded: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1218,6 +1366,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   pushSubscriptions?: boolean | UserCountOutputTypeCountPushSubscriptionsArgs
   timeOffAnswers?: boolean | UserCountOutputTypeCountTimeOffAnswersArgs
   refundsPaid?: boolean | UserCountOutputTypeCountRefundsPaidArgs
+  walkInsAdded?: boolean | UserCountOutputTypeCountWalkInsAddedArgs
 }
 
 /**
@@ -1265,6 +1414,13 @@ export type UserCountOutputTypeCountRefundsPaidArgs<ExtArgs extends runtime.Type
   where?: Prisma.RefundWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountWalkInsAddedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WalkInWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1285,6 +1441,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   technician?: boolean | Prisma.User$technicianArgs<ExtArgs>
   timeOffAnswers?: boolean | Prisma.User$timeOffAnswersArgs<ExtArgs>
   refundsPaid?: boolean | Prisma.User$refundsPaidArgs<ExtArgs>
+  walkInsAdded?: boolean | Prisma.User$walkInsAddedArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1341,6 +1498,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   technician?: boolean | Prisma.User$technicianArgs<ExtArgs>
   timeOffAnswers?: boolean | Prisma.User$timeOffAnswersArgs<ExtArgs>
   refundsPaid?: boolean | Prisma.User$refundsPaidArgs<ExtArgs>
+  walkInsAdded?: boolean | Prisma.User$walkInsAddedArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1355,6 +1513,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     technician: Prisma.$TechnicianPayload<ExtArgs> | null
     timeOffAnswers: Prisma.$TimeOffRequestPayload<ExtArgs>[]
     refundsPaid: Prisma.$RefundPayload<ExtArgs>[]
+    walkInsAdded: Prisma.$WalkInPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1769,6 +1928,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   technician<T extends Prisma.User$technicianArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$technicianArgs<ExtArgs>>): Prisma.Prisma__TechnicianClient<runtime.Types.Result.GetResult<Prisma.$TechnicianPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   timeOffAnswers<T extends Prisma.User$timeOffAnswersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$timeOffAnswersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TimeOffRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   refundsPaid<T extends Prisma.User$refundsPaidArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$refundsPaidArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RefundPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  walkInsAdded<T extends Prisma.User$walkInsAddedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$walkInsAddedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WalkInPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2339,6 +2499,30 @@ export type User$refundsPaidArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.RefundScalarFieldEnum | Prisma.RefundScalarFieldEnum[]
+}
+
+/**
+ * User.walkInsAdded
+ */
+export type User$walkInsAddedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WalkIn
+   */
+  select?: Prisma.WalkInSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WalkIn
+   */
+  omit?: Prisma.WalkInOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WalkInInclude<ExtArgs> | null
+  where?: Prisma.WalkInWhereInput
+  orderBy?: Prisma.WalkInOrderByWithRelationInput | Prisma.WalkInOrderByWithRelationInput[]
+  cursor?: Prisma.WalkInWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WalkInScalarFieldEnum | Prisma.WalkInScalarFieldEnum[]
 }
 
 /**

@@ -3,7 +3,7 @@
 Website booking + M-Pesa payments for a Kenyan nail salon — Node.js/Express API,
 React 19 PWA, BullMQ workers, and a shared packages library (pnpm monorepo).
 
-**Toolchain:** Node.js `22.21.1` (`.nvmrc`), pnpm `10.32.1`. Worktree defined in `pnpm-workspace.yaml`.
+**Toolchain:** Node.js `22.21.1` (`.nvmrc`), pnpm `12.16.1`. Worktree defined in `pnpm-workspace.yaml`.
 
 ## Coding styles
 - TypeScript strict mode, no `any` types
@@ -32,14 +32,14 @@ Run everything per-app with `pnpm --filter <app> <script>`; `apps/packages/core`
 apps/api/src/
   modules/v1/ # auth | bookings | business-hours | calendar | technicians | customers | dashboard | events
               # health | notifications | payments | push-subscriptions | services
-              # settings | slots | webhooks
+              # settings | slots | walk-ins | webhooks
   shared/     # middleware | lib | utils | types
 
-apps/packages/core/src/         # @nailbook/core — shared domain (booking), utils,
+apps/packages/core/src/         # @nailbook/core — shared domain (booking, walkins), utils,
                            # notification schemas; Prisma schema + seed live here (prisma/)
 
 apps/web/src/
-  pages/      # site (public website) | dashboard | calendar | bookings | customers
+  pages/      # site (public website) | dashboard | calendar | bookings | walk-ins | customers
               # payments | notifications | settings | more
   components/ # layout + ui (dumb components)
   hooks/      # useSSE, useOnline, usePushSubscription, data-hooks
@@ -52,7 +52,7 @@ apps/worker/src/           # ONE background process, a BullMQ Worker per queue
   lib/           # shared config, logger, redis, prisma, queues, shutdown
   payment/       # M-Pesa STK Push + callback + verification
   notification/  # SMS / email / web-push senders
-  booking/       # every minute: frees unpaid times, alerts about waiting approvals
+  booking/       # every minute: frees unpaid times, alerts about waiting approvals, marks whose walk-in turn it is
 
 docs/         # PRD, design, database and research; approved screens in docs/screenshots; page guide in UI_UX_SPECIFICATION.md
 ```
@@ -74,9 +74,12 @@ docs/         # PRD, design, database and research; approved screens in docs/scr
 | `DATABASE_DESIGN.md` | Schema or query work, slots and double booking, payments |
 | `UI_UX_SPECIFICATION.md` | PWA screens, design tokens |
 | `RESEARCH.md` | Planning new features; Kenyan market, M-Pesa, tax and privacy background. Research, not a spec: the spec docs win on conflict, and its appendix holds older, partly outdated notes. Find topics in the table at the top |
+| `RELEASE_GUIDE.md` | Releases, failed CI checks, CI settings, Node or pnpm upgrades, branch protection. Update it when any of these change |
 
 ## Git branches
-- **feature/`<name>`** - each feature get implemented in a new branch
-- **dev** = for development related tasks 
-- **staging** - staging environment that similar to production,
-- **main** - live code in production
+Work goes `feature/…` → `dev` → `staging` → `main`. The full rules are in [workflow.md](./workflow.md#branches).
+- **feature/`<name>`**, **fix/`<name>`**, **chore/`<name>`** - one piece of work each, started from `dev`
+- **dev** - finished work, ready to be tried together
+- **staging** - like production, for trying a release
+- **main** - live code in production. Merging here is a release
+- **hotfix/`<name>`** - an urgent fix, started from `main`

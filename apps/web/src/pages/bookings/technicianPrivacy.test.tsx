@@ -81,7 +81,7 @@ describe("choosing a client", () => {
     render(<Picker />);
     await userEvent.type(screen.getByLabelText("Client's phone number"), "0712345678");
     await userEvent.click(await screen.findByText("Add a new client"));
-    expect((screen.getByLabelText("Phone") as HTMLInputElement).value).toBe("0712345678");
+    expect((screen.getByLabelText("Phone") as HTMLInputElement).value).toBe("712 345 678");
   });
 });
 

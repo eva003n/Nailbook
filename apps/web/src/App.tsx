@@ -29,6 +29,7 @@ const Login = lazy(() => import("./pages/Login").then((m) => ({ default: m.Login
 const SetPassword = lazy(() => import("./pages/SetPassword").then((m) => ({ default: m.SetPassword })));
 const DashboardPage = lazy(() => import("./pages/dashboard/DashboardPage").then((m) => ({ default: m.DashboardPage })));
 const CalendarPage = lazy(() => import("./pages/calendar/CalendarPage").then((m) => ({ default: m.CalendarPage })));
+const WalkInsPage = lazy(() => import("./pages/walk-ins/WalkInsPage").then((m) => ({ default: m.WalkInsPage })));
 const BookingsPage = lazy(() => import("./pages/bookings/BookingsPage").then((m) => ({ default: m.BookingsPage })));
 const BookingDetailPage = lazy(() => import("./pages/bookings/BookingDetailPage").then((m) => ({ default: m.BookingDetailPage })));
 const CreateBookingPage = lazy(() => import("./pages/bookings/CreateBookingPage").then((m) => ({ default: m.CreateBookingPage })));
@@ -167,6 +168,7 @@ function AppInner() {
             { path: "bookings/new", element: <CreateBookingPage /> },
             { path: "bookings/:id", element: <BookingDetailPage /> },
             { path: "bookings/:id/reschedule", element: <RescheduleBookingPage /> },
+            { path: "walk-ins", element: <WalkInsPage /> },
             { path: "customers", element: <CustomersPage /> },
             { path: "customers/:id", element: <CustomerDetailPage /> },
             { path: "payments", element: <PaymentsPage /> },

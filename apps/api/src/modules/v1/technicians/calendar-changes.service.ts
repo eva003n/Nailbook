@@ -3,6 +3,7 @@ import {
   findFreeTechnicians, fromNairobi, loadRules, nairobiDate, nairobiDayBounds, nairobiWeekday, SalonClosedError,
   type DatabaseTransaction,
 } from "@nailbook/core";
+import { clientOf, WALK_IN_CONTACT } from "../bookings/bookings.client.js";
 import { prisma, type Prisma } from "../../../shared/lib/index.js";
 import { publishEvent } from "../../../shared/lib/events.js";
 import { ConflictError, NotFoundError, UnprocessableError } from "../../../shared/types/errors.js";
@@ -132,7 +133,7 @@ export const calendarChangesService = {
           technicianId: id, isActive: true, startsAt: { gte: new Date(Math.max(start.getTime(), Date.now())), lt: end },
           booking: { status: { in: [...OPEN] }, deletedAt: null },
         },
-        include: { booking: { include: { customer: true, services: { orderBy: { position: "asc" } } } } },
+        include: { booking: { include: { customer: true, walkIn: WALK_IN_CONTACT, services: { orderBy: { position: "asc" } } } } },
         orderBy: { startsAt: "asc" },
       }),
     ]);
@@ -144,7 +145,7 @@ export const calendarChangesService = {
         });
       return {
         id: b.id, reference: b.reference, status: b.status, appointmentAt: b.appointmentAt.toISOString(), durationMinutes: b.durationMinutes,
-        customer: { id: b.customer.id, name: b.customer.name, phone: b.customer.phone },
+        customer: clientOf(b),
         services: b.services.map((s) => s.serviceName),
         freeTechnicians: free.filter((t) => t.id !== id).map(({ id: technicianId, name }) => ({ id: technicianId, name })),
       };

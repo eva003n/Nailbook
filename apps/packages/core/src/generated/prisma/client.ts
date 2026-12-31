@@ -115,6 +115,17 @@ export type BookingStatusHistory = Prisma.BookingStatusHistoryModel
  */
 export type CalendarEntry = Prisma.CalendarEntryModel
 /**
+ * Model WalkIn
+ * Everyone who comes without a booking, whether they start, wait or leave.
+ * Waiting never holds a technician's time. Only the booking made at the start does.
+ */
+export type WalkIn = Prisma.WalkInModel
+/**
+ * Model WalkInService
+ * 
+ */
+export type WalkInService = Prisma.WalkInServiceModel
+/**
  * Model AcceptedPolicy
  * The rules a client agreed to, exactly as shown. Only added to, never edited.
  */

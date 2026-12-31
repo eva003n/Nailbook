@@ -75,18 +75,18 @@ export function endOf(startIso: string, minutes: number): string {
   return new Date(Date.parse(startIso) + minutes * 60_000).toISOString();
 }
 
-/** Any Kenyan mobile format to "0712 345 678" (falls back to the input). */
+/** Any Kenyan mobile format to "+254 712 345 678", with spaces that never break across lines (falls back to the input). */
 export function formatPhone(phone: string): string {
   const digits = phone.replace(/\D/g, "");
   const local = digits.startsWith("254") ? digits.slice(3) : digits.startsWith("0") ? digits.slice(1) : digits;
   if (local.length !== 9) return phone;
-  return `0${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}`;
+  return ["+254", local.slice(0, 3), local.slice(3, 6), local.slice(6)].join("\u00a0");
 }
 
 /** Something a phone's dialler accepts. */
 export function phoneHref(phone: string): string {
   const digits = phone.replace(/\D/g, "");
-  return `tel:${digits.startsWith("254") ? `+${digits}` : digits}`;
+  return `tel:+${digits.replace(/^0/, "254")}`;
 }
 
 export function firstName(name: string): string {

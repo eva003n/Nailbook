@@ -65,7 +65,8 @@ export type BookingStatus = (typeof BookingStatus)[keyof typeof BookingStatus]
 
 export const BookingSource = {
   WEBSITE: 'WEBSITE',
-  STAFF: 'STAFF'
+  STAFF: 'STAFF',
+  WALK_IN: 'WALK_IN'
 } as const
 
 export type BookingSource = (typeof BookingSource)[keyof typeof BookingSource]
@@ -90,6 +91,35 @@ export const CalendarEntryKind = {
 } as const
 
 export type CalendarEntryKind = (typeof CalendarEntryKind)[keyof typeof CalendarEntryKind]
+
+
+export const WalkInStatus = {
+  WAITING: 'WAITING',
+  CALLED: 'CALLED',
+  STARTED: 'STARTED',
+  LEFT: 'LEFT'
+} as const
+
+export type WalkInStatus = (typeof WalkInStatus)[keyof typeof WalkInStatus]
+
+
+export const WalkInLeftReason = {
+  TOO_LONG: 'TOO_LONG',
+  NO_ANSWER: 'NO_ANSWER',
+  OTHER: 'OTHER',
+  NOT_RECORDED: 'NOT_RECORDED'
+} as const
+
+export type WalkInLeftReason = (typeof WalkInLeftReason)[keyof typeof WalkInLeftReason]
+
+
+export const WalkInChoiceReason = {
+  ASKED_FOR: 'ASKED_FOR',
+  COULD_NOT: 'COULD_NOT',
+  OTHER: 'OTHER'
+} as const
+
+export type WalkInChoiceReason = (typeof WalkInChoiceReason)[keyof typeof WalkInChoiceReason]
 
 
 export const PaymentStatus = {
@@ -146,7 +176,8 @@ export const NotificationType = {
   PAYMENT_REVIEW: 'PAYMENT_REVIEW',
   REVIEW_RECEIPT: 'REVIEW_RECEIPT',
   FEEDBACK_REQUEST: 'FEEDBACK_REQUEST',
-  REVIEW_REQUEST: 'REVIEW_REQUEST'
+  REVIEW_REQUEST: 'REVIEW_REQUEST',
+  WALK_IN_TURN: 'WALK_IN_TURN'
 } as const
 
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType]

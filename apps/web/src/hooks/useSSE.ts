@@ -29,7 +29,11 @@ export function useSSE() {
       }),
       ...BOOKING_EVENTS.map((event) => subscribeSSE(event, () => refreshBookings(queryClient))),
       subscribeSSE("technicians.changed", () => {
-        for (const key of ["technicians", "calendar", "slots"]) void queryClient.invalidateQueries({ queryKey: [key] });
+        for (const key of ["technicians", "calendar", "slots", "walk-ins"]) void queryClient.invalidateQueries({ queryKey: [key] });
+      }),
+      // Starting or leaving changes everyone else's wait.
+      subscribeSSE("walk-ins.changed", () => {
+        void queryClient.invalidateQueries({ queryKey: ["walk-ins"] });
       }),
       subscribeSSE("notification.new", () => {
         void queryClient.invalidateQueries({ queryKey: ["notifications"] });

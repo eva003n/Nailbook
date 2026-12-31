@@ -137,6 +137,10 @@ function sms(m: MessageContext, message: string, linkLabel: string): string {
   return text.replace(/[^\x20-\x7E]/g, "").slice(0, SMS_LENGTH);
 }
 
+/** To a walk-in who is waiting. They have no booking to link to. */
+export const turnSms = (salonName: string): string =>
+  `${salonName}: it's your turn. Please come to the front desk.`.replace(/[^\x20-\x7E]/g, "").slice(0, SMS_LENGTH);
+
 const CHANGE = "View, change or cancel";
 
 export const reminderSms = (m: MessageContext): string =>

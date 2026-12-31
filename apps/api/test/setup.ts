@@ -30,6 +30,8 @@ export async function resetDb(): Promise<void> {
 
   // Order matters — child tables first, then parents (FK constraints).
   const tables = [
+    "walk_in_services",
+    "walk_ins",
     "refunds",
     "accepted_policies",
     "time_off_requests",

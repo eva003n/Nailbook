@@ -17,7 +17,7 @@ export const bookingKeys = {
 };
 
 /** Everything a booking or payment change can affect. */
-const RELATED = [bookingKeys.all, ["dashboard"], ["calendar"], ["slots"], ["customers"], ["payments"]];
+const RELATED = [bookingKeys.all, ["dashboard"], ["calendar"], ["slots"], ["customers"], ["payments"], ["walk-ins"]];
 
 export function refreshBookings(queryClient: QueryClient) {
   for (const queryKey of RELATED) void queryClient.invalidateQueries({ queryKey });
@@ -82,6 +82,9 @@ export const useRescheduleBooking = () =>
 /** Texts the client. The booking keeps its time. */
 export const useTellDelay = () =>
   useBookingChange(({ id, minutes }: { id: string; minutes: number }) => api.post(`/bookings/${id}/delay`, { minutes }), "booking.updated");
+
+/** The client came, so they no longer show as late. */
+export const useMarkArrived = () => useBookingChange((id: string) => api.post(`/bookings/${id}/arrived`, {}), "booking.updated");
 
 export const useMarkNoShow = () => useBookingChange((id: string) => api.post(`/bookings/${id}/no-show`, {}), "booking.updated");
 

@@ -163,3 +163,22 @@ describe("push", () => {
     expect(saved()).toMatchObject({ status: "FAILED", lastError: "No device has notifications turned on" });
   });
 });
+
+describe("a waiting walk-in's turn", () => {
+  const turn = (walkIn: object) => row({
+    type: "WALK_IN_TURN", bookingId: null, booking: null, walkInId: "w1", recipientId: "w1", metadata: null, walkIn: { status: "CALLED", phone: "254711000111", ...walkIn },
+  });
+  it("texts the number on the waiting list, without a client record", async () => {
+    db.notification.findUnique.mockResolvedValue(turn({}));
+    await deliver("n1", false);
+    expect(Object.fromEntries(post.mock.calls[0]![1])).toMatchObject({ to: "+254711000111" });
+    expect(db.customer.findUnique).not.toHaveBeenCalled();
+    expect(saved()).toMatchObject({ status: "SENT" });
+  });
+  it.each(["STARTED", "LEFT", "WAITING"])("isn't sent once they are %s", async (status) => {
+    db.notification.findUnique.mockResolvedValue(turn({ status }));
+    await deliver("n1", false);
+    expect(post).not.toHaveBeenCalled();
+    expect(saved()).toMatchObject({ status: "CANCELLED" });
+  });
+});

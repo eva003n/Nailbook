@@ -9,7 +9,7 @@ import type { Database } from "../lib/prisma.js";
 import type { NotificationContent, NotificationJobData } from "../types.js";
 import { currentPayment } from "../payment/bookingPayments.js";
 import { nairobiTime } from "../utils/time.js";
-import { CLIENT_EMAILS, CLIENT_SMS, reassignedAlert, reminderSms, STAFF_ALERTS, type BookingEvent, type MessageContext } from "./messages.js";
+import { CLIENT_EMAILS, CLIENT_SMS, reassignedAlert, reminderSms, STAFF_ALERTS, turnSms, type BookingEvent, type MessageContext } from "./messages.js";
 
 const HOUR = 60 * 60 * 1000;
 /** The front desk handles bookings, but payments are the owner's business. */
@@ -29,10 +29,12 @@ const REMINDERS = [
 type Channel = "SMS" | "EMAIL" | "PUSH";
 
 interface Message {
-  bookingId: string;
+  /** What it is about: a booking or a walk-in */
+  bookingId?: string;
+  walkInId?: string;
   recipientId: string;
   recipientType: "OWNER" | "STAFF" | "CLIENT";
-  type: BookingEvent | "APPOINTMENT_REMINDER";
+  type: BookingEvent | "APPOINTMENT_REMINDER" | "WALK_IN_TURN";
   channel: Channel;
   key: string;
   content: NotificationContent;
@@ -83,12 +85,13 @@ export class NotificationService {
       const suffix = options.discriminator ? `.${options.discriminator}` : "";
 
       const text = CLIENT_SMS[event]?.(message);
-      const email = booking.customer.email ? CLIENT_EMAILS[event]?.(message) : undefined;
+      const email = booking.customer?.email ? CLIENT_EMAILS[event]?.(message) : undefined;
       const toClient: Array<[Channel, NotificationContent]> = [
         ...(text ? [["SMS", { text }] as [Channel, NotificationContent]] : []),
         ...(email ? [["EMAIL", email] as [Channel, NotificationContent]] : []),
       ];
       for (const [channel, content] of toClient) {
+        if (!booking.customerId) break; // a walk-in we didn't save
         await this.queue({
           bookingId, recipientId: booking.customerId, recipientType: "CLIENT", type: event, channel,
           key: `${bookingId}.${event}.${channel}.${booking.customerId}${suffix}`, content,
@@ -156,7 +159,7 @@ export class NotificationService {
       });
 
       const confirmed = booking.status === "APPROVED" || booking.status === "RESCHEDULED";
-      if (!confirmed || booking.deletedAt) return;
+      if (!confirmed || booking.deletedAt || !booking.customerId) return;
 
       const text = reminderSms(this.context(booking));
       for (const reminder of REMINDERS) {
@@ -173,6 +176,14 @@ export class NotificationService {
     } catch (error) {
       this.deps.log.error({ event: "reminders.failed", bookingId, error: String(error) }, "Could not update reminders");
     }
+  }
+
+  /** Text a waiting walk-in that it is their turn, once. The number is read when it is sent, so it isn't copied here. */
+  async notifyTurn(walkInId: string): Promise<void> {
+    await this.queue({
+      walkInId, recipientId: walkInId, recipientType: "CLIENT", type: "WALK_IN_TURN", channel: "SMS",
+      key: `${walkInId}.WALK_IN_TURN.SMS`, content: { text: turnSms(this.deps.salonName) },
+    });
   }
 
   /** Send a failed message again. */
@@ -192,6 +203,7 @@ export class NotificationService {
       where: { id },
       include: {
         customer: true,
+        walkIn: { select: { name: true } },
         payments: { orderBy: { completedAt: "desc" } },
         services: { orderBy: { position: "asc" }, include: { technician: { select: { name: true } } } },
       },
@@ -209,7 +221,7 @@ export class NotificationService {
       salonName: this.deps.salonName,
       webUrl: this.deps.webUrl.replace(/\/+$/, ""),
       reference: booking.reference,
-      customerName: booking.customer.name,
+      customerName: booking.customer?.name ?? booking.walkIn?.name ?? "Walk-in",
       services: booking.services.map((s) => s.serviceName).join(", "),
       technicianName: booking.services[0]?.technician?.name ?? null,
       appointmentAt: booking.appointmentAt,
@@ -233,8 +245,8 @@ export class NotificationService {
       where: { idempotencyKey: m.key },
       update: data,
       create: {
-        ...data, bookingId: m.bookingId, recipientId: m.recipientId, recipientType: m.recipientType,
-        type: m.type, channel: m.channel, idempotencyKey: m.key, correlationId: m.bookingId,
+        ...data, bookingId: m.bookingId ?? null, walkInId: m.walkInId ?? null, recipientId: m.recipientId, recipientType: m.recipientType,
+        type: m.type, channel: m.channel, idempotencyKey: m.key, correlationId: m.bookingId ?? m.walkInId ?? null,
       },
     });
     try {

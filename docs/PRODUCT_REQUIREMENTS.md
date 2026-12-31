@@ -219,6 +219,7 @@ This is the most important requirement in the product.
 | [Technicians](#technicians) | FR-TS | 1, 2 |
 | [Payments](#payments) | FR-PM | 1, 2, 3 |
 | [Deposits and cancellations](#deposits-and-cancellations) | FR-PM and FR-BK | 2 |
+| [Walk-ins](#walk-ins) | FR-WK | 3 |
 | [Front desk](#front-desk) | FR-FD | 3 |
 | [Notifications](#notifications) | FR-NT | 1, 5 |
 | [Clients](#clients-1) | FR-CL | 5 |
@@ -241,7 +242,7 @@ Logins (FR-LG) are in [section 3](#logins), and double bookings (FR-DB) in [sect
 | FR-BK-07 | Only times within opening hours are offered | 1 |
 | FR-BK-09 | Every status change is kept in a history | 1 |
 | FR-BK-10 | Bookings are hidden, never erased, when deleted | 1 |
-| FR-BK-11 | Walk-ins can be recorded, queued and assigned | 3 |
+| FR-BK-11 | Walk-ins can be recorded, queued and assigned. The rules are in [Walk-ins](#walk-ins) | 3 |
 | FR-BK-12 | Staff have a live calendar | 1 |
 | FR-BK-13 | Times offered depend on technician availability, duration and the client's preference | 1 |
 | FR-BK-14 | Add-ons change the price and the time needed | 3 |
@@ -352,7 +353,7 @@ flowchart TD
 - Suggested times appear first and no free time is hidden.
 - With 2 chairs, a third pedicure at the same time is refused, even if 50 people press Book together.
 
-**Not included:** Two technicians on one client ([PR-05](./PROPOSALS.md#pr-05-two-technicians-at-once)), and walk-ins.
+**Not included:** Two technicians on one client ([PR-05](./PROPOSALS.md#pr-05-two-technicians-at-once)). [Walk-ins](#walk-ins) have their own rules.
 
 ### Technicians
 
@@ -529,6 +530,132 @@ flowchart TD
 
 **Not included:** Automatic M-Pesa refunds, card payments, and the full bill at checkout (release 3).
 
+### Walk-ins
+
+| ID | Requirement | Release |
+|---|---|---|
+| FR-WK-01 | Any staff member can add a walk-in. Clients can't add themselves | 3 |
+| FR-WK-02 | Services are asked first, including any old set to remove. Name and phone are optional | 3 |
+| FR-WK-03 | **A walk-in never delays a booking.** The whole visit and clean-up must fit before the technician's next booking or break, and end by closing time | 3 |
+| FR-WK-04 | The app suggests who can start soonest. If two people can, it suggests the one with the lightest day | 3 |
+| FR-WK-05 | Staff can choose someone else, and tap why: the client asked for them, the technician couldn't, or another reason | 3 |
+| FR-WK-06 | The wait counts everyone ahead, is rounded up to 5 minutes, and updates when anything changes | 3 |
+| FR-WK-07 | **Waiting doesn't hold time on the calendar. Starting does.** If someone books the time first, the wait gets longer and staff see it | 3 |
+| FR-WK-08 | First come, first served. A shorter visit may go first only if nobody ahead waits longer because of it | 3 |
+| FR-WK-09 | When it is their turn, staff call them. If they gave a number, they can also get one SMS | 3 |
+| FR-WK-10 | After 10 minutes with no answer, the app suggests marking them as left. It never removes anyone by itself | 3 |
+| FR-WK-11 | People who leave are counted with one tap: wait too long, no answer, or another reason. This includes those who never joined the list | 3 |
+| FR-WK-12 | No deposit. They pay at checkout, in cash or by M-Pesa | 3 |
+| FR-WK-13 | They are saved as a client only if they agree, and give a name and phone number. Otherwise, name and number are removed after the day ends, and only the count is kept | 3 |
+| FR-WK-14 | **A late client's chair is kept until they agree to move, or staff mark a no-show after 30 minutes.** The app then offers that time to the waiting list | 3 |
+
+**State:** built, on the server and on the screens. Not built yet: a report of walk-ins by day and hour. The numbers for it are already saved.
+
+These rules are a **first draft**. Few come from salon facts, and no Kenyan source shows how many walk-ins come, wait or leave. The [interviews](./PROPOSALS.md#interviews) and a two-week count at the salon will confirm or change them.
+
+#### Walk-ins: why
+
+A walk-in could make a booked client wait, be told the wrong waiting time, or leave without anyone knowing. The [research](./RESEARCH.md#7-walk-ins) shows how other products handle this.
+
+| ID | Why | Based on |
+|---|---|---|
+| FR-WK-01 | One small salon doesn't need a kiosk | Our judgement |
+| FR-WK-02 | The services decide the wait. Some people won't give a number | Copied: FR-BK-15, and Fresha needs no client |
+| FR-WK-03 | The booked client paid a deposit for that time | Copied: FR-DB-01 and FR-DB-03. Closing time is our judgement |
+| FR-WK-04 | It is quickest for the client, and matches how bookings are shared | Copied: MyTime and FR-TS-03 |
+| FR-WK-05 | It shows whether sharing is fair before we build any turn system | Our judgement |
+| FR-WK-06 | A wait that is too short loses trust | Copied: Waitwhile counts the queue. Rounding is our guess |
+| FR-WK-07 | Holding time for someone who may leave would turn away clients who pay a deposit | Copied: MyTime |
+| FR-WK-08 | It uses short gaps without being unfair | Our judgement |
+| FR-WK-09 | They may have stepped outside | Copied: Waitwhile alerts clients |
+| FR-WK-10 | An empty chair costs money, but staff may know the client is close | **Our guess.** No source gives a number |
+| FR-WK-11 | The owner sees how much work is lost, and when | Our judgement. MyTime counts them without a documented reason |
+| FR-WK-12 | The client is already here, so there is no no-show to protect against | Our judgement |
+| FR-WK-13 | We shouldn't keep personal details we don't need | Our judgement. Ask the advocate |
+| FR-WK-14 | They paid a deposit, but an empty chair earns nothing. See [when a booked client is late](#walk-ins-when-a-booked-client-is-late) | Copied: the approved lateness rule. Offering the time to the waiting list is our judgement |
+
+"Copied" means another product does it, or another requirement already says it.
+
+#### Walk-ins: the flow
+
+```mermaid
+flowchart TD
+    A[Staff choose the services] --> B{Can someone finish, with clean-up, before their next booking?}
+    B -->|Yes| C[Start now]
+    B -->|No| D[Tell the client the wait]
+    D -->|They wait| E[Waiting list]
+    D -->|Book for later| F[Normal staff booking]
+    D -->|They go| G[Left, with a reason]
+    E --> H[Call the client]
+    H -->|Here| C
+    H -->|No answer| G
+    C --> I[Finish, then checkout]
+```
+
+#### Walk-ins: an example
+
+It is 14:00. Every visit is followed by 15 minutes of clean-up.
+
+| Technician | Now | Next booking |
+|---|---|---|
+| Aisha | Free | 15:00, an overlay with gel, busy until 17:45 |
+| Njeri | With a client until 14:30, then clean-up until 14:45 | None |
+
+| Client | Wants | What the app says |
+|---|---|---|
+| First | Plain manicure, 1 h | Not Aisha, who would be busy until 15:15. **Njeri at 14:45, about 45 minutes** |
+| Second | Gel polish, 1 h 15 | Njeri is busy until 16:00 with the first client. **Njeri at 16:00, about 2 hours** |
+
+Aisha looks free but can't take either client. Without the app, someone might seat the first one with her and make the 15:00 client wait.
+
+#### Walk-ins: when a booked client is late
+
+The approved rule gives 15 minutes' grace, and staff may mark a no-show after 30. These rules add what happens to the empty chair.
+
+| Minutes late | The booked client | The chair |
+|---|---|---|
+| 0 to 15 | Grace period. Nothing changes | Kept |
+| 15 to 30 | The app reminds staff to call them. They can say they are coming, move to another free time, or cancel | Kept, unless they agree to move or cancel |
+| After 30 | Staff decide: keep waiting, or mark a no-show. The app never decides by itself | Freed only by a no-show. The app then shows who on the waiting list fits |
+
+**Why not seat a walk-in while we wait?** The shortest service on our starter list takes 1 hour, plus 15 minutes of clean-up. It can't fit into a 30-minute delay, so the late client would arrive to find someone in their chair. The time is useful only once the booking has moved or ended.
+
+**An example.** A 14:00 overlay with gel is booked with Aisha, who has another client at 17:00.
+
+| Time | What happens |
+|---|---|
+| 14:00 | The client isn't here. A walk-in who wants a plain manicure joins the list, and is told the wait without counting on Aisha's chair |
+| 14:15 | The app reminds staff to call the late client. Nobody answers |
+| 14:30 | Staff mark a no-show. Aisha is now free until 17:00 |
+| 14:30 | The app offers the walk-in to Aisha: the manicure and clean-up end at 15:45, well before 17:00 |
+
+If the late client arrives at 14:40, after the walk-in has started, **the walk-in isn't stopped.** Staff offer the late client the next free time with anyone who can do the service.
+
+**If they do arrive within 30 minutes,** the app shows whether the full visit still fits before the next booking. If it doesn't, staff can offer a shorter service, a colleague or another time, or [tell the next client about the delay](#service-times-and-slots).
+
+**The deposit.** If a client arrives after being marked a no-show, the salon keeps the deposit and it doesn't count towards the new visit. The owner can make an exception with a refund (FR-PM-17). Decided by the owner on 30 December 2026.
+
+#### Walk-ins: special cases
+
+| Case | What happens |
+|---|---|
+| The client wants one person only | They get that person's wait, and the shortest wait with anyone else |
+| Nobody can finish before closing | The app says there is no time today, and staff can book another day |
+| A visit runs over, or ends early | The waits are worked out again. An early finish frees the rest of the time |
+| Two staff start clients with the same technician at once | One succeeds. The other is asked to choose again |
+| The visit needs a pedicure chair | It waits for a free chair too, if the owner has set how many there are |
+| No connection | The list can be read, but nobody can be started, as in FR-DB-09 |
+| The salon closes with people still on the list | Staff are asked to mark each one. Nobody carries over to the next day |
+
+#### Walk-ins: done when
+
+- No booked client starts late because of a walk-in.
+- No late client loses their chair before 30 minutes, unless they agreed.
+- At least 4 in 5 clients start within 10 minutes of the time they were told. **This target is our guess.**
+- The owner can see how many walk-ins came, were served and left, by day and hour.
+
+**Not included:** turns and half turns, a kiosk or QR code, joining the queue from home, a waiting-room screen, and a waitlist for full days. Turns come only after the technicians say how they share clients today.
+
 ### Front desk
 
 | ID | Requirement | Release |
@@ -600,7 +727,7 @@ These are **first-draft values**, approved on 29 December 2026 so that work can 
 | Late cancellation or no-show | The salon keeps the whole deposit. **An advocate must check this before launch** |
 | Rescheduling | Online until the free cancellation time passes. After that, the client calls the salon |
 | Nobody has approved a paid booking | Staff are alerted again after 2 opening hours, and call the client if it is still waiting on the day |
-| Late arrival | 15-minute grace period. Staff may mark a no-show after 30 minutes |
+| Late arrival | 15-minute grace period. Staff may mark a no-show after 30 minutes, and can then give the time to [someone waiting](#walk-ins-when-a-booked-client-is-late) |
 | If the salon cancels | Full refund |
 
 Service times and the rules for offering times are in [Service times and slots](#service-times-and-slots).
@@ -682,7 +809,7 @@ Until release 5, the owner issues eTIMS invoices with the tax authority's own to
 
 ## 12. Approved proposals
 
-Approved ideas leave [PROPOSALS.md](./PROPOSALS.md) and become requirements here. This table shows where each one went, because the numbers are never reused. All were approved by the owner on 29 December 2026.
+Approved ideas leave [PROPOSALS.md](./PROPOSALS.md) and become requirements here. This table shows where each one went, because the numbers are never reused. All were approved by the owner on 29 December 2026, except PR-18, approved on 30 December 2026.
 
 | Was | Idea | Now | Interview questions still open? |
 |---|---|---|---|
@@ -697,5 +824,6 @@ Approved ideas leave [PROPOSALS.md](./PROPOSALS.md) and become requirements here
 | PR-15 | Real service times | [FR-SL-01](#service-times-and-slots) | Yes |
 | PR-16 | Rules for offering times | [FR-SL-02 to 06](#service-times-and-slots) | Yes |
 | PR-17 | Telling clients about a delay | [FR-SL-07](#service-times-and-slots) | Yes |
+| PR-18 | How walk-ins work | [FR-WK-01 to 14](#walk-ins) | Yes |
 
 **"Yes" means a first draft.** We build it with the best evidence we have, and the [interviews](./PROPOSALS.md#interviews) may change it.

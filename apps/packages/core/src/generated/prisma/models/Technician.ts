@@ -251,6 +251,9 @@ export type TechnicianWhereInput = {
   timeOffRequests?: Prisma.TimeOffRequestListRelationFilter
   calendarEntries?: Prisma.CalendarEntryListRelationFilter
   bookingServices?: Prisma.BookingServiceListRelationFilter
+  askedByWalkIns?: Prisma.WalkInListRelationFilter
+  suggestedFor?: Prisma.WalkInListRelationFilter
+  chosenFor?: Prisma.WalkInListRelationFilter
 }
 
 export type TechnicianOrderByWithRelationInput = {
@@ -269,6 +272,9 @@ export type TechnicianOrderByWithRelationInput = {
   timeOffRequests?: Prisma.TimeOffRequestOrderByRelationAggregateInput
   calendarEntries?: Prisma.CalendarEntryOrderByRelationAggregateInput
   bookingServices?: Prisma.BookingServiceOrderByRelationAggregateInput
+  askedByWalkIns?: Prisma.WalkInOrderByRelationAggregateInput
+  suggestedFor?: Prisma.WalkInOrderByRelationAggregateInput
+  chosenFor?: Prisma.WalkInOrderByRelationAggregateInput
 }
 
 export type TechnicianWhereUniqueInput = Prisma.AtLeast<{
@@ -290,6 +296,9 @@ export type TechnicianWhereUniqueInput = Prisma.AtLeast<{
   timeOffRequests?: Prisma.TimeOffRequestListRelationFilter
   calendarEntries?: Prisma.CalendarEntryListRelationFilter
   bookingServices?: Prisma.BookingServiceListRelationFilter
+  askedByWalkIns?: Prisma.WalkInListRelationFilter
+  suggestedFor?: Prisma.WalkInListRelationFilter
+  chosenFor?: Prisma.WalkInListRelationFilter
 }, "id" | "userId">
 
 export type TechnicianOrderByWithAggregationInput = {
@@ -337,6 +346,9 @@ export type TechnicianCreateInput = {
   timeOffRequests?: Prisma.TimeOffRequestCreateNestedManyWithoutTechnicianInput
   calendarEntries?: Prisma.CalendarEntryCreateNestedManyWithoutTechnicianInput
   bookingServices?: Prisma.BookingServiceCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInCreateNestedManyWithoutAskedForInput
+  suggestedFor?: Prisma.WalkInCreateNestedManyWithoutSuggestedInput
+  chosenFor?: Prisma.WalkInCreateNestedManyWithoutChosenInput
 }
 
 export type TechnicianUncheckedCreateInput = {
@@ -354,6 +366,9 @@ export type TechnicianUncheckedCreateInput = {
   timeOffRequests?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutTechnicianInput
   calendarEntries?: Prisma.CalendarEntryUncheckedCreateNestedManyWithoutTechnicianInput
   bookingServices?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInUncheckedCreateNestedManyWithoutAskedForInput
+  suggestedFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutSuggestedInput
+  chosenFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutChosenInput
 }
 
 export type TechnicianUpdateInput = {
@@ -371,6 +386,9 @@ export type TechnicianUpdateInput = {
   timeOffRequests?: Prisma.TimeOffRequestUpdateManyWithoutTechnicianNestedInput
   calendarEntries?: Prisma.CalendarEntryUpdateManyWithoutTechnicianNestedInput
   bookingServices?: Prisma.BookingServiceUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUpdateManyWithoutAskedForNestedInput
+  suggestedFor?: Prisma.WalkInUpdateManyWithoutSuggestedNestedInput
+  chosenFor?: Prisma.WalkInUpdateManyWithoutChosenNestedInput
 }
 
 export type TechnicianUncheckedUpdateInput = {
@@ -388,6 +406,9 @@ export type TechnicianUncheckedUpdateInput = {
   timeOffRequests?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutTechnicianNestedInput
   calendarEntries?: Prisma.CalendarEntryUncheckedUpdateManyWithoutTechnicianNestedInput
   bookingServices?: Prisma.BookingServiceUncheckedUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUncheckedUpdateManyWithoutAskedForNestedInput
+  suggestedFor?: Prisma.WalkInUncheckedUpdateManyWithoutSuggestedNestedInput
+  chosenFor?: Prisma.WalkInUncheckedUpdateManyWithoutChosenNestedInput
 }
 
 export type TechnicianCreateManyInput = {
@@ -601,6 +622,54 @@ export type TechnicianUpdateOneRequiredWithoutCalendarEntriesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.TechnicianUpdateToOneWithWhereWithoutCalendarEntriesInput, Prisma.TechnicianUpdateWithoutCalendarEntriesInput>, Prisma.TechnicianUncheckedUpdateWithoutCalendarEntriesInput>
 }
 
+export type TechnicianCreateNestedOneWithoutAskedByWalkInsInput = {
+  create?: Prisma.XOR<Prisma.TechnicianCreateWithoutAskedByWalkInsInput, Prisma.TechnicianUncheckedCreateWithoutAskedByWalkInsInput>
+  connectOrCreate?: Prisma.TechnicianCreateOrConnectWithoutAskedByWalkInsInput
+  connect?: Prisma.TechnicianWhereUniqueInput
+}
+
+export type TechnicianCreateNestedOneWithoutSuggestedForInput = {
+  create?: Prisma.XOR<Prisma.TechnicianCreateWithoutSuggestedForInput, Prisma.TechnicianUncheckedCreateWithoutSuggestedForInput>
+  connectOrCreate?: Prisma.TechnicianCreateOrConnectWithoutSuggestedForInput
+  connect?: Prisma.TechnicianWhereUniqueInput
+}
+
+export type TechnicianCreateNestedOneWithoutChosenForInput = {
+  create?: Prisma.XOR<Prisma.TechnicianCreateWithoutChosenForInput, Prisma.TechnicianUncheckedCreateWithoutChosenForInput>
+  connectOrCreate?: Prisma.TechnicianCreateOrConnectWithoutChosenForInput
+  connect?: Prisma.TechnicianWhereUniqueInput
+}
+
+export type TechnicianUpdateOneWithoutAskedByWalkInsNestedInput = {
+  create?: Prisma.XOR<Prisma.TechnicianCreateWithoutAskedByWalkInsInput, Prisma.TechnicianUncheckedCreateWithoutAskedByWalkInsInput>
+  connectOrCreate?: Prisma.TechnicianCreateOrConnectWithoutAskedByWalkInsInput
+  upsert?: Prisma.TechnicianUpsertWithoutAskedByWalkInsInput
+  disconnect?: Prisma.TechnicianWhereInput | boolean
+  delete?: Prisma.TechnicianWhereInput | boolean
+  connect?: Prisma.TechnicianWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TechnicianUpdateToOneWithWhereWithoutAskedByWalkInsInput, Prisma.TechnicianUpdateWithoutAskedByWalkInsInput>, Prisma.TechnicianUncheckedUpdateWithoutAskedByWalkInsInput>
+}
+
+export type TechnicianUpdateOneWithoutSuggestedForNestedInput = {
+  create?: Prisma.XOR<Prisma.TechnicianCreateWithoutSuggestedForInput, Prisma.TechnicianUncheckedCreateWithoutSuggestedForInput>
+  connectOrCreate?: Prisma.TechnicianCreateOrConnectWithoutSuggestedForInput
+  upsert?: Prisma.TechnicianUpsertWithoutSuggestedForInput
+  disconnect?: Prisma.TechnicianWhereInput | boolean
+  delete?: Prisma.TechnicianWhereInput | boolean
+  connect?: Prisma.TechnicianWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TechnicianUpdateToOneWithWhereWithoutSuggestedForInput, Prisma.TechnicianUpdateWithoutSuggestedForInput>, Prisma.TechnicianUncheckedUpdateWithoutSuggestedForInput>
+}
+
+export type TechnicianUpdateOneWithoutChosenForNestedInput = {
+  create?: Prisma.XOR<Prisma.TechnicianCreateWithoutChosenForInput, Prisma.TechnicianUncheckedCreateWithoutChosenForInput>
+  connectOrCreate?: Prisma.TechnicianCreateOrConnectWithoutChosenForInput
+  upsert?: Prisma.TechnicianUpsertWithoutChosenForInput
+  disconnect?: Prisma.TechnicianWhereInput | boolean
+  delete?: Prisma.TechnicianWhereInput | boolean
+  connect?: Prisma.TechnicianWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TechnicianUpdateToOneWithWhereWithoutChosenForInput, Prisma.TechnicianUpdateWithoutChosenForInput>, Prisma.TechnicianUncheckedUpdateWithoutChosenForInput>
+}
+
 export type TechnicianCreateWithoutUserInput = {
   id?: string
   name: string
@@ -615,6 +684,9 @@ export type TechnicianCreateWithoutUserInput = {
   timeOffRequests?: Prisma.TimeOffRequestCreateNestedManyWithoutTechnicianInput
   calendarEntries?: Prisma.CalendarEntryCreateNestedManyWithoutTechnicianInput
   bookingServices?: Prisma.BookingServiceCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInCreateNestedManyWithoutAskedForInput
+  suggestedFor?: Prisma.WalkInCreateNestedManyWithoutSuggestedInput
+  chosenFor?: Prisma.WalkInCreateNestedManyWithoutChosenInput
 }
 
 export type TechnicianUncheckedCreateWithoutUserInput = {
@@ -631,6 +703,9 @@ export type TechnicianUncheckedCreateWithoutUserInput = {
   timeOffRequests?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutTechnicianInput
   calendarEntries?: Prisma.CalendarEntryUncheckedCreateNestedManyWithoutTechnicianInput
   bookingServices?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInUncheckedCreateNestedManyWithoutAskedForInput
+  suggestedFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutSuggestedInput
+  chosenFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutChosenInput
 }
 
 export type TechnicianCreateOrConnectWithoutUserInput = {
@@ -663,6 +738,9 @@ export type TechnicianUpdateWithoutUserInput = {
   timeOffRequests?: Prisma.TimeOffRequestUpdateManyWithoutTechnicianNestedInput
   calendarEntries?: Prisma.CalendarEntryUpdateManyWithoutTechnicianNestedInput
   bookingServices?: Prisma.BookingServiceUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUpdateManyWithoutAskedForNestedInput
+  suggestedFor?: Prisma.WalkInUpdateManyWithoutSuggestedNestedInput
+  chosenFor?: Prisma.WalkInUpdateManyWithoutChosenNestedInput
 }
 
 export type TechnicianUncheckedUpdateWithoutUserInput = {
@@ -679,6 +757,9 @@ export type TechnicianUncheckedUpdateWithoutUserInput = {
   timeOffRequests?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutTechnicianNestedInput
   calendarEntries?: Prisma.CalendarEntryUncheckedUpdateManyWithoutTechnicianNestedInput
   bookingServices?: Prisma.BookingServiceUncheckedUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUncheckedUpdateManyWithoutAskedForNestedInput
+  suggestedFor?: Prisma.WalkInUncheckedUpdateManyWithoutSuggestedNestedInput
+  chosenFor?: Prisma.WalkInUncheckedUpdateManyWithoutChosenNestedInput
 }
 
 export type TechnicianCreateWithoutSkillsInput = {
@@ -695,6 +776,9 @@ export type TechnicianCreateWithoutSkillsInput = {
   timeOffRequests?: Prisma.TimeOffRequestCreateNestedManyWithoutTechnicianInput
   calendarEntries?: Prisma.CalendarEntryCreateNestedManyWithoutTechnicianInput
   bookingServices?: Prisma.BookingServiceCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInCreateNestedManyWithoutAskedForInput
+  suggestedFor?: Prisma.WalkInCreateNestedManyWithoutSuggestedInput
+  chosenFor?: Prisma.WalkInCreateNestedManyWithoutChosenInput
 }
 
 export type TechnicianUncheckedCreateWithoutSkillsInput = {
@@ -711,6 +795,9 @@ export type TechnicianUncheckedCreateWithoutSkillsInput = {
   timeOffRequests?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutTechnicianInput
   calendarEntries?: Prisma.CalendarEntryUncheckedCreateNestedManyWithoutTechnicianInput
   bookingServices?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInUncheckedCreateNestedManyWithoutAskedForInput
+  suggestedFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutSuggestedInput
+  chosenFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutChosenInput
 }
 
 export type TechnicianCreateOrConnectWithoutSkillsInput = {
@@ -743,6 +830,9 @@ export type TechnicianUpdateWithoutSkillsInput = {
   timeOffRequests?: Prisma.TimeOffRequestUpdateManyWithoutTechnicianNestedInput
   calendarEntries?: Prisma.CalendarEntryUpdateManyWithoutTechnicianNestedInput
   bookingServices?: Prisma.BookingServiceUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUpdateManyWithoutAskedForNestedInput
+  suggestedFor?: Prisma.WalkInUpdateManyWithoutSuggestedNestedInput
+  chosenFor?: Prisma.WalkInUpdateManyWithoutChosenNestedInput
 }
 
 export type TechnicianUncheckedUpdateWithoutSkillsInput = {
@@ -759,6 +849,9 @@ export type TechnicianUncheckedUpdateWithoutSkillsInput = {
   timeOffRequests?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutTechnicianNestedInput
   calendarEntries?: Prisma.CalendarEntryUncheckedUpdateManyWithoutTechnicianNestedInput
   bookingServices?: Prisma.BookingServiceUncheckedUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUncheckedUpdateManyWithoutAskedForNestedInput
+  suggestedFor?: Prisma.WalkInUncheckedUpdateManyWithoutSuggestedNestedInput
+  chosenFor?: Prisma.WalkInUncheckedUpdateManyWithoutChosenNestedInput
 }
 
 export type TechnicianCreateWithoutWorkingHoursInput = {
@@ -775,6 +868,9 @@ export type TechnicianCreateWithoutWorkingHoursInput = {
   timeOffRequests?: Prisma.TimeOffRequestCreateNestedManyWithoutTechnicianInput
   calendarEntries?: Prisma.CalendarEntryCreateNestedManyWithoutTechnicianInput
   bookingServices?: Prisma.BookingServiceCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInCreateNestedManyWithoutAskedForInput
+  suggestedFor?: Prisma.WalkInCreateNestedManyWithoutSuggestedInput
+  chosenFor?: Prisma.WalkInCreateNestedManyWithoutChosenInput
 }
 
 export type TechnicianUncheckedCreateWithoutWorkingHoursInput = {
@@ -791,6 +887,9 @@ export type TechnicianUncheckedCreateWithoutWorkingHoursInput = {
   timeOffRequests?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutTechnicianInput
   calendarEntries?: Prisma.CalendarEntryUncheckedCreateNestedManyWithoutTechnicianInput
   bookingServices?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInUncheckedCreateNestedManyWithoutAskedForInput
+  suggestedFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutSuggestedInput
+  chosenFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutChosenInput
 }
 
 export type TechnicianCreateOrConnectWithoutWorkingHoursInput = {
@@ -823,6 +922,9 @@ export type TechnicianUpdateWithoutWorkingHoursInput = {
   timeOffRequests?: Prisma.TimeOffRequestUpdateManyWithoutTechnicianNestedInput
   calendarEntries?: Prisma.CalendarEntryUpdateManyWithoutTechnicianNestedInput
   bookingServices?: Prisma.BookingServiceUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUpdateManyWithoutAskedForNestedInput
+  suggestedFor?: Prisma.WalkInUpdateManyWithoutSuggestedNestedInput
+  chosenFor?: Prisma.WalkInUpdateManyWithoutChosenNestedInput
 }
 
 export type TechnicianUncheckedUpdateWithoutWorkingHoursInput = {
@@ -839,6 +941,9 @@ export type TechnicianUncheckedUpdateWithoutWorkingHoursInput = {
   timeOffRequests?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutTechnicianNestedInput
   calendarEntries?: Prisma.CalendarEntryUncheckedUpdateManyWithoutTechnicianNestedInput
   bookingServices?: Prisma.BookingServiceUncheckedUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUncheckedUpdateManyWithoutAskedForNestedInput
+  suggestedFor?: Prisma.WalkInUncheckedUpdateManyWithoutSuggestedNestedInput
+  chosenFor?: Prisma.WalkInUncheckedUpdateManyWithoutChosenNestedInput
 }
 
 export type TechnicianCreateWithoutDayChangesInput = {
@@ -855,6 +960,9 @@ export type TechnicianCreateWithoutDayChangesInput = {
   timeOffRequests?: Prisma.TimeOffRequestCreateNestedManyWithoutTechnicianInput
   calendarEntries?: Prisma.CalendarEntryCreateNestedManyWithoutTechnicianInput
   bookingServices?: Prisma.BookingServiceCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInCreateNestedManyWithoutAskedForInput
+  suggestedFor?: Prisma.WalkInCreateNestedManyWithoutSuggestedInput
+  chosenFor?: Prisma.WalkInCreateNestedManyWithoutChosenInput
 }
 
 export type TechnicianUncheckedCreateWithoutDayChangesInput = {
@@ -871,6 +979,9 @@ export type TechnicianUncheckedCreateWithoutDayChangesInput = {
   timeOffRequests?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutTechnicianInput
   calendarEntries?: Prisma.CalendarEntryUncheckedCreateNestedManyWithoutTechnicianInput
   bookingServices?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInUncheckedCreateNestedManyWithoutAskedForInput
+  suggestedFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutSuggestedInput
+  chosenFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutChosenInput
 }
 
 export type TechnicianCreateOrConnectWithoutDayChangesInput = {
@@ -903,6 +1014,9 @@ export type TechnicianUpdateWithoutDayChangesInput = {
   timeOffRequests?: Prisma.TimeOffRequestUpdateManyWithoutTechnicianNestedInput
   calendarEntries?: Prisma.CalendarEntryUpdateManyWithoutTechnicianNestedInput
   bookingServices?: Prisma.BookingServiceUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUpdateManyWithoutAskedForNestedInput
+  suggestedFor?: Prisma.WalkInUpdateManyWithoutSuggestedNestedInput
+  chosenFor?: Prisma.WalkInUpdateManyWithoutChosenNestedInput
 }
 
 export type TechnicianUncheckedUpdateWithoutDayChangesInput = {
@@ -919,6 +1033,9 @@ export type TechnicianUncheckedUpdateWithoutDayChangesInput = {
   timeOffRequests?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutTechnicianNestedInput
   calendarEntries?: Prisma.CalendarEntryUncheckedUpdateManyWithoutTechnicianNestedInput
   bookingServices?: Prisma.BookingServiceUncheckedUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUncheckedUpdateManyWithoutAskedForNestedInput
+  suggestedFor?: Prisma.WalkInUncheckedUpdateManyWithoutSuggestedNestedInput
+  chosenFor?: Prisma.WalkInUncheckedUpdateManyWithoutChosenNestedInput
 }
 
 export type TechnicianCreateWithoutTimeOffRequestsInput = {
@@ -935,6 +1052,9 @@ export type TechnicianCreateWithoutTimeOffRequestsInput = {
   dayChanges?: Prisma.TechnicianDayChangeCreateNestedManyWithoutTechnicianInput
   calendarEntries?: Prisma.CalendarEntryCreateNestedManyWithoutTechnicianInput
   bookingServices?: Prisma.BookingServiceCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInCreateNestedManyWithoutAskedForInput
+  suggestedFor?: Prisma.WalkInCreateNestedManyWithoutSuggestedInput
+  chosenFor?: Prisma.WalkInCreateNestedManyWithoutChosenInput
 }
 
 export type TechnicianUncheckedCreateWithoutTimeOffRequestsInput = {
@@ -951,6 +1071,9 @@ export type TechnicianUncheckedCreateWithoutTimeOffRequestsInput = {
   dayChanges?: Prisma.TechnicianDayChangeUncheckedCreateNestedManyWithoutTechnicianInput
   calendarEntries?: Prisma.CalendarEntryUncheckedCreateNestedManyWithoutTechnicianInput
   bookingServices?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInUncheckedCreateNestedManyWithoutAskedForInput
+  suggestedFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutSuggestedInput
+  chosenFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutChosenInput
 }
 
 export type TechnicianCreateOrConnectWithoutTimeOffRequestsInput = {
@@ -983,6 +1106,9 @@ export type TechnicianUpdateWithoutTimeOffRequestsInput = {
   dayChanges?: Prisma.TechnicianDayChangeUpdateManyWithoutTechnicianNestedInput
   calendarEntries?: Prisma.CalendarEntryUpdateManyWithoutTechnicianNestedInput
   bookingServices?: Prisma.BookingServiceUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUpdateManyWithoutAskedForNestedInput
+  suggestedFor?: Prisma.WalkInUpdateManyWithoutSuggestedNestedInput
+  chosenFor?: Prisma.WalkInUpdateManyWithoutChosenNestedInput
 }
 
 export type TechnicianUncheckedUpdateWithoutTimeOffRequestsInput = {
@@ -999,6 +1125,9 @@ export type TechnicianUncheckedUpdateWithoutTimeOffRequestsInput = {
   dayChanges?: Prisma.TechnicianDayChangeUncheckedUpdateManyWithoutTechnicianNestedInput
   calendarEntries?: Prisma.CalendarEntryUncheckedUpdateManyWithoutTechnicianNestedInput
   bookingServices?: Prisma.BookingServiceUncheckedUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUncheckedUpdateManyWithoutAskedForNestedInput
+  suggestedFor?: Prisma.WalkInUncheckedUpdateManyWithoutSuggestedNestedInput
+  chosenFor?: Prisma.WalkInUncheckedUpdateManyWithoutChosenNestedInput
 }
 
 export type TechnicianCreateWithoutBookingServicesInput = {
@@ -1015,6 +1144,9 @@ export type TechnicianCreateWithoutBookingServicesInput = {
   dayChanges?: Prisma.TechnicianDayChangeCreateNestedManyWithoutTechnicianInput
   timeOffRequests?: Prisma.TimeOffRequestCreateNestedManyWithoutTechnicianInput
   calendarEntries?: Prisma.CalendarEntryCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInCreateNestedManyWithoutAskedForInput
+  suggestedFor?: Prisma.WalkInCreateNestedManyWithoutSuggestedInput
+  chosenFor?: Prisma.WalkInCreateNestedManyWithoutChosenInput
 }
 
 export type TechnicianUncheckedCreateWithoutBookingServicesInput = {
@@ -1031,6 +1163,9 @@ export type TechnicianUncheckedCreateWithoutBookingServicesInput = {
   dayChanges?: Prisma.TechnicianDayChangeUncheckedCreateNestedManyWithoutTechnicianInput
   timeOffRequests?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutTechnicianInput
   calendarEntries?: Prisma.CalendarEntryUncheckedCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInUncheckedCreateNestedManyWithoutAskedForInput
+  suggestedFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutSuggestedInput
+  chosenFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutChosenInput
 }
 
 export type TechnicianCreateOrConnectWithoutBookingServicesInput = {
@@ -1063,6 +1198,9 @@ export type TechnicianUpdateWithoutBookingServicesInput = {
   dayChanges?: Prisma.TechnicianDayChangeUpdateManyWithoutTechnicianNestedInput
   timeOffRequests?: Prisma.TimeOffRequestUpdateManyWithoutTechnicianNestedInput
   calendarEntries?: Prisma.CalendarEntryUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUpdateManyWithoutAskedForNestedInput
+  suggestedFor?: Prisma.WalkInUpdateManyWithoutSuggestedNestedInput
+  chosenFor?: Prisma.WalkInUpdateManyWithoutChosenNestedInput
 }
 
 export type TechnicianUncheckedUpdateWithoutBookingServicesInput = {
@@ -1079,6 +1217,9 @@ export type TechnicianUncheckedUpdateWithoutBookingServicesInput = {
   dayChanges?: Prisma.TechnicianDayChangeUncheckedUpdateManyWithoutTechnicianNestedInput
   timeOffRequests?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutTechnicianNestedInput
   calendarEntries?: Prisma.CalendarEntryUncheckedUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUncheckedUpdateManyWithoutAskedForNestedInput
+  suggestedFor?: Prisma.WalkInUncheckedUpdateManyWithoutSuggestedNestedInput
+  chosenFor?: Prisma.WalkInUncheckedUpdateManyWithoutChosenNestedInput
 }
 
 export type TechnicianCreateWithoutCalendarEntriesInput = {
@@ -1095,6 +1236,9 @@ export type TechnicianCreateWithoutCalendarEntriesInput = {
   dayChanges?: Prisma.TechnicianDayChangeCreateNestedManyWithoutTechnicianInput
   timeOffRequests?: Prisma.TimeOffRequestCreateNestedManyWithoutTechnicianInput
   bookingServices?: Prisma.BookingServiceCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInCreateNestedManyWithoutAskedForInput
+  suggestedFor?: Prisma.WalkInCreateNestedManyWithoutSuggestedInput
+  chosenFor?: Prisma.WalkInCreateNestedManyWithoutChosenInput
 }
 
 export type TechnicianUncheckedCreateWithoutCalendarEntriesInput = {
@@ -1111,6 +1255,9 @@ export type TechnicianUncheckedCreateWithoutCalendarEntriesInput = {
   dayChanges?: Prisma.TechnicianDayChangeUncheckedCreateNestedManyWithoutTechnicianInput
   timeOffRequests?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutTechnicianInput
   bookingServices?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInUncheckedCreateNestedManyWithoutAskedForInput
+  suggestedFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutSuggestedInput
+  chosenFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutChosenInput
 }
 
 export type TechnicianCreateOrConnectWithoutCalendarEntriesInput = {
@@ -1143,6 +1290,9 @@ export type TechnicianUpdateWithoutCalendarEntriesInput = {
   dayChanges?: Prisma.TechnicianDayChangeUpdateManyWithoutTechnicianNestedInput
   timeOffRequests?: Prisma.TimeOffRequestUpdateManyWithoutTechnicianNestedInput
   bookingServices?: Prisma.BookingServiceUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUpdateManyWithoutAskedForNestedInput
+  suggestedFor?: Prisma.WalkInUpdateManyWithoutSuggestedNestedInput
+  chosenFor?: Prisma.WalkInUpdateManyWithoutChosenNestedInput
 }
 
 export type TechnicianUncheckedUpdateWithoutCalendarEntriesInput = {
@@ -1159,6 +1309,285 @@ export type TechnicianUncheckedUpdateWithoutCalendarEntriesInput = {
   dayChanges?: Prisma.TechnicianDayChangeUncheckedUpdateManyWithoutTechnicianNestedInput
   timeOffRequests?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutTechnicianNestedInput
   bookingServices?: Prisma.BookingServiceUncheckedUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUncheckedUpdateManyWithoutAskedForNestedInput
+  suggestedFor?: Prisma.WalkInUncheckedUpdateManyWithoutSuggestedNestedInput
+  chosenFor?: Prisma.WalkInUncheckedUpdateManyWithoutChosenNestedInput
+}
+
+export type TechnicianCreateWithoutAskedByWalkInsInput = {
+  id?: string
+  name: string
+  leaveDays?: number | null
+  isActive?: boolean
+  sortOrder?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user?: Prisma.UserCreateNestedOneWithoutTechnicianInput
+  skills?: Prisma.TechnicianSkillCreateNestedManyWithoutTechnicianInput
+  workingHours?: Prisma.TechnicianWorkingHoursCreateNestedManyWithoutTechnicianInput
+  dayChanges?: Prisma.TechnicianDayChangeCreateNestedManyWithoutTechnicianInput
+  timeOffRequests?: Prisma.TimeOffRequestCreateNestedManyWithoutTechnicianInput
+  calendarEntries?: Prisma.CalendarEntryCreateNestedManyWithoutTechnicianInput
+  bookingServices?: Prisma.BookingServiceCreateNestedManyWithoutTechnicianInput
+  suggestedFor?: Prisma.WalkInCreateNestedManyWithoutSuggestedInput
+  chosenFor?: Prisma.WalkInCreateNestedManyWithoutChosenInput
+}
+
+export type TechnicianUncheckedCreateWithoutAskedByWalkInsInput = {
+  id?: string
+  userId?: string | null
+  name: string
+  leaveDays?: number | null
+  isActive?: boolean
+  sortOrder?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  skills?: Prisma.TechnicianSkillUncheckedCreateNestedManyWithoutTechnicianInput
+  workingHours?: Prisma.TechnicianWorkingHoursUncheckedCreateNestedManyWithoutTechnicianInput
+  dayChanges?: Prisma.TechnicianDayChangeUncheckedCreateNestedManyWithoutTechnicianInput
+  timeOffRequests?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutTechnicianInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedCreateNestedManyWithoutTechnicianInput
+  bookingServices?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutTechnicianInput
+  suggestedFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutSuggestedInput
+  chosenFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutChosenInput
+}
+
+export type TechnicianCreateOrConnectWithoutAskedByWalkInsInput = {
+  where: Prisma.TechnicianWhereUniqueInput
+  create: Prisma.XOR<Prisma.TechnicianCreateWithoutAskedByWalkInsInput, Prisma.TechnicianUncheckedCreateWithoutAskedByWalkInsInput>
+}
+
+export type TechnicianCreateWithoutSuggestedForInput = {
+  id?: string
+  name: string
+  leaveDays?: number | null
+  isActive?: boolean
+  sortOrder?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user?: Prisma.UserCreateNestedOneWithoutTechnicianInput
+  skills?: Prisma.TechnicianSkillCreateNestedManyWithoutTechnicianInput
+  workingHours?: Prisma.TechnicianWorkingHoursCreateNestedManyWithoutTechnicianInput
+  dayChanges?: Prisma.TechnicianDayChangeCreateNestedManyWithoutTechnicianInput
+  timeOffRequests?: Prisma.TimeOffRequestCreateNestedManyWithoutTechnicianInput
+  calendarEntries?: Prisma.CalendarEntryCreateNestedManyWithoutTechnicianInput
+  bookingServices?: Prisma.BookingServiceCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInCreateNestedManyWithoutAskedForInput
+  chosenFor?: Prisma.WalkInCreateNestedManyWithoutChosenInput
+}
+
+export type TechnicianUncheckedCreateWithoutSuggestedForInput = {
+  id?: string
+  userId?: string | null
+  name: string
+  leaveDays?: number | null
+  isActive?: boolean
+  sortOrder?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  skills?: Prisma.TechnicianSkillUncheckedCreateNestedManyWithoutTechnicianInput
+  workingHours?: Prisma.TechnicianWorkingHoursUncheckedCreateNestedManyWithoutTechnicianInput
+  dayChanges?: Prisma.TechnicianDayChangeUncheckedCreateNestedManyWithoutTechnicianInput
+  timeOffRequests?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutTechnicianInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedCreateNestedManyWithoutTechnicianInput
+  bookingServices?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInUncheckedCreateNestedManyWithoutAskedForInput
+  chosenFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutChosenInput
+}
+
+export type TechnicianCreateOrConnectWithoutSuggestedForInput = {
+  where: Prisma.TechnicianWhereUniqueInput
+  create: Prisma.XOR<Prisma.TechnicianCreateWithoutSuggestedForInput, Prisma.TechnicianUncheckedCreateWithoutSuggestedForInput>
+}
+
+export type TechnicianCreateWithoutChosenForInput = {
+  id?: string
+  name: string
+  leaveDays?: number | null
+  isActive?: boolean
+  sortOrder?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user?: Prisma.UserCreateNestedOneWithoutTechnicianInput
+  skills?: Prisma.TechnicianSkillCreateNestedManyWithoutTechnicianInput
+  workingHours?: Prisma.TechnicianWorkingHoursCreateNestedManyWithoutTechnicianInput
+  dayChanges?: Prisma.TechnicianDayChangeCreateNestedManyWithoutTechnicianInput
+  timeOffRequests?: Prisma.TimeOffRequestCreateNestedManyWithoutTechnicianInput
+  calendarEntries?: Prisma.CalendarEntryCreateNestedManyWithoutTechnicianInput
+  bookingServices?: Prisma.BookingServiceCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInCreateNestedManyWithoutAskedForInput
+  suggestedFor?: Prisma.WalkInCreateNestedManyWithoutSuggestedInput
+}
+
+export type TechnicianUncheckedCreateWithoutChosenForInput = {
+  id?: string
+  userId?: string | null
+  name: string
+  leaveDays?: number | null
+  isActive?: boolean
+  sortOrder?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  skills?: Prisma.TechnicianSkillUncheckedCreateNestedManyWithoutTechnicianInput
+  workingHours?: Prisma.TechnicianWorkingHoursUncheckedCreateNestedManyWithoutTechnicianInput
+  dayChanges?: Prisma.TechnicianDayChangeUncheckedCreateNestedManyWithoutTechnicianInput
+  timeOffRequests?: Prisma.TimeOffRequestUncheckedCreateNestedManyWithoutTechnicianInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedCreateNestedManyWithoutTechnicianInput
+  bookingServices?: Prisma.BookingServiceUncheckedCreateNestedManyWithoutTechnicianInput
+  askedByWalkIns?: Prisma.WalkInUncheckedCreateNestedManyWithoutAskedForInput
+  suggestedFor?: Prisma.WalkInUncheckedCreateNestedManyWithoutSuggestedInput
+}
+
+export type TechnicianCreateOrConnectWithoutChosenForInput = {
+  where: Prisma.TechnicianWhereUniqueInput
+  create: Prisma.XOR<Prisma.TechnicianCreateWithoutChosenForInput, Prisma.TechnicianUncheckedCreateWithoutChosenForInput>
+}
+
+export type TechnicianUpsertWithoutAskedByWalkInsInput = {
+  update: Prisma.XOR<Prisma.TechnicianUpdateWithoutAskedByWalkInsInput, Prisma.TechnicianUncheckedUpdateWithoutAskedByWalkInsInput>
+  create: Prisma.XOR<Prisma.TechnicianCreateWithoutAskedByWalkInsInput, Prisma.TechnicianUncheckedCreateWithoutAskedByWalkInsInput>
+  where?: Prisma.TechnicianWhereInput
+}
+
+export type TechnicianUpdateToOneWithWhereWithoutAskedByWalkInsInput = {
+  where?: Prisma.TechnicianWhereInput
+  data: Prisma.XOR<Prisma.TechnicianUpdateWithoutAskedByWalkInsInput, Prisma.TechnicianUncheckedUpdateWithoutAskedByWalkInsInput>
+}
+
+export type TechnicianUpdateWithoutAskedByWalkInsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  leaveDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneWithoutTechnicianNestedInput
+  skills?: Prisma.TechnicianSkillUpdateManyWithoutTechnicianNestedInput
+  workingHours?: Prisma.TechnicianWorkingHoursUpdateManyWithoutTechnicianNestedInput
+  dayChanges?: Prisma.TechnicianDayChangeUpdateManyWithoutTechnicianNestedInput
+  timeOffRequests?: Prisma.TimeOffRequestUpdateManyWithoutTechnicianNestedInput
+  calendarEntries?: Prisma.CalendarEntryUpdateManyWithoutTechnicianNestedInput
+  bookingServices?: Prisma.BookingServiceUpdateManyWithoutTechnicianNestedInput
+  suggestedFor?: Prisma.WalkInUpdateManyWithoutSuggestedNestedInput
+  chosenFor?: Prisma.WalkInUpdateManyWithoutChosenNestedInput
+}
+
+export type TechnicianUncheckedUpdateWithoutAskedByWalkInsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  leaveDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  skills?: Prisma.TechnicianSkillUncheckedUpdateManyWithoutTechnicianNestedInput
+  workingHours?: Prisma.TechnicianWorkingHoursUncheckedUpdateManyWithoutTechnicianNestedInput
+  dayChanges?: Prisma.TechnicianDayChangeUncheckedUpdateManyWithoutTechnicianNestedInput
+  timeOffRequests?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutTechnicianNestedInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedUpdateManyWithoutTechnicianNestedInput
+  bookingServices?: Prisma.BookingServiceUncheckedUpdateManyWithoutTechnicianNestedInput
+  suggestedFor?: Prisma.WalkInUncheckedUpdateManyWithoutSuggestedNestedInput
+  chosenFor?: Prisma.WalkInUncheckedUpdateManyWithoutChosenNestedInput
+}
+
+export type TechnicianUpsertWithoutSuggestedForInput = {
+  update: Prisma.XOR<Prisma.TechnicianUpdateWithoutSuggestedForInput, Prisma.TechnicianUncheckedUpdateWithoutSuggestedForInput>
+  create: Prisma.XOR<Prisma.TechnicianCreateWithoutSuggestedForInput, Prisma.TechnicianUncheckedCreateWithoutSuggestedForInput>
+  where?: Prisma.TechnicianWhereInput
+}
+
+export type TechnicianUpdateToOneWithWhereWithoutSuggestedForInput = {
+  where?: Prisma.TechnicianWhereInput
+  data: Prisma.XOR<Prisma.TechnicianUpdateWithoutSuggestedForInput, Prisma.TechnicianUncheckedUpdateWithoutSuggestedForInput>
+}
+
+export type TechnicianUpdateWithoutSuggestedForInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  leaveDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneWithoutTechnicianNestedInput
+  skills?: Prisma.TechnicianSkillUpdateManyWithoutTechnicianNestedInput
+  workingHours?: Prisma.TechnicianWorkingHoursUpdateManyWithoutTechnicianNestedInput
+  dayChanges?: Prisma.TechnicianDayChangeUpdateManyWithoutTechnicianNestedInput
+  timeOffRequests?: Prisma.TimeOffRequestUpdateManyWithoutTechnicianNestedInput
+  calendarEntries?: Prisma.CalendarEntryUpdateManyWithoutTechnicianNestedInput
+  bookingServices?: Prisma.BookingServiceUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUpdateManyWithoutAskedForNestedInput
+  chosenFor?: Prisma.WalkInUpdateManyWithoutChosenNestedInput
+}
+
+export type TechnicianUncheckedUpdateWithoutSuggestedForInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  leaveDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  skills?: Prisma.TechnicianSkillUncheckedUpdateManyWithoutTechnicianNestedInput
+  workingHours?: Prisma.TechnicianWorkingHoursUncheckedUpdateManyWithoutTechnicianNestedInput
+  dayChanges?: Prisma.TechnicianDayChangeUncheckedUpdateManyWithoutTechnicianNestedInput
+  timeOffRequests?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutTechnicianNestedInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedUpdateManyWithoutTechnicianNestedInput
+  bookingServices?: Prisma.BookingServiceUncheckedUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUncheckedUpdateManyWithoutAskedForNestedInput
+  chosenFor?: Prisma.WalkInUncheckedUpdateManyWithoutChosenNestedInput
+}
+
+export type TechnicianUpsertWithoutChosenForInput = {
+  update: Prisma.XOR<Prisma.TechnicianUpdateWithoutChosenForInput, Prisma.TechnicianUncheckedUpdateWithoutChosenForInput>
+  create: Prisma.XOR<Prisma.TechnicianCreateWithoutChosenForInput, Prisma.TechnicianUncheckedCreateWithoutChosenForInput>
+  where?: Prisma.TechnicianWhereInput
+}
+
+export type TechnicianUpdateToOneWithWhereWithoutChosenForInput = {
+  where?: Prisma.TechnicianWhereInput
+  data: Prisma.XOR<Prisma.TechnicianUpdateWithoutChosenForInput, Prisma.TechnicianUncheckedUpdateWithoutChosenForInput>
+}
+
+export type TechnicianUpdateWithoutChosenForInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  leaveDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneWithoutTechnicianNestedInput
+  skills?: Prisma.TechnicianSkillUpdateManyWithoutTechnicianNestedInput
+  workingHours?: Prisma.TechnicianWorkingHoursUpdateManyWithoutTechnicianNestedInput
+  dayChanges?: Prisma.TechnicianDayChangeUpdateManyWithoutTechnicianNestedInput
+  timeOffRequests?: Prisma.TimeOffRequestUpdateManyWithoutTechnicianNestedInput
+  calendarEntries?: Prisma.CalendarEntryUpdateManyWithoutTechnicianNestedInput
+  bookingServices?: Prisma.BookingServiceUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUpdateManyWithoutAskedForNestedInput
+  suggestedFor?: Prisma.WalkInUpdateManyWithoutSuggestedNestedInput
+}
+
+export type TechnicianUncheckedUpdateWithoutChosenForInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  leaveDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  skills?: Prisma.TechnicianSkillUncheckedUpdateManyWithoutTechnicianNestedInput
+  workingHours?: Prisma.TechnicianWorkingHoursUncheckedUpdateManyWithoutTechnicianNestedInput
+  dayChanges?: Prisma.TechnicianDayChangeUncheckedUpdateManyWithoutTechnicianNestedInput
+  timeOffRequests?: Prisma.TimeOffRequestUncheckedUpdateManyWithoutTechnicianNestedInput
+  calendarEntries?: Prisma.CalendarEntryUncheckedUpdateManyWithoutTechnicianNestedInput
+  bookingServices?: Prisma.BookingServiceUncheckedUpdateManyWithoutTechnicianNestedInput
+  askedByWalkIns?: Prisma.WalkInUncheckedUpdateManyWithoutAskedForNestedInput
+  suggestedFor?: Prisma.WalkInUncheckedUpdateManyWithoutSuggestedNestedInput
 }
 
 
@@ -1173,6 +1602,9 @@ export type TechnicianCountOutputType = {
   timeOffRequests: number
   calendarEntries: number
   bookingServices: number
+  askedByWalkIns: number
+  suggestedFor: number
+  chosenFor: number
 }
 
 export type TechnicianCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1182,6 +1614,9 @@ export type TechnicianCountOutputTypeSelect<ExtArgs extends runtime.Types.Extens
   timeOffRequests?: boolean | TechnicianCountOutputTypeCountTimeOffRequestsArgs
   calendarEntries?: boolean | TechnicianCountOutputTypeCountCalendarEntriesArgs
   bookingServices?: boolean | TechnicianCountOutputTypeCountBookingServicesArgs
+  askedByWalkIns?: boolean | TechnicianCountOutputTypeCountAskedByWalkInsArgs
+  suggestedFor?: boolean | TechnicianCountOutputTypeCountSuggestedForArgs
+  chosenFor?: boolean | TechnicianCountOutputTypeCountChosenForArgs
 }
 
 /**
@@ -1236,6 +1671,27 @@ export type TechnicianCountOutputTypeCountBookingServicesArgs<ExtArgs extends ru
   where?: Prisma.BookingServiceWhereInput
 }
 
+/**
+ * TechnicianCountOutputType without action
+ */
+export type TechnicianCountOutputTypeCountAskedByWalkInsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WalkInWhereInput
+}
+
+/**
+ * TechnicianCountOutputType without action
+ */
+export type TechnicianCountOutputTypeCountSuggestedForArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WalkInWhereInput
+}
+
+/**
+ * TechnicianCountOutputType without action
+ */
+export type TechnicianCountOutputTypeCountChosenForArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WalkInWhereInput
+}
+
 
 export type TechnicianSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1253,6 +1709,9 @@ export type TechnicianSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   timeOffRequests?: boolean | Prisma.Technician$timeOffRequestsArgs<ExtArgs>
   calendarEntries?: boolean | Prisma.Technician$calendarEntriesArgs<ExtArgs>
   bookingServices?: boolean | Prisma.Technician$bookingServicesArgs<ExtArgs>
+  askedByWalkIns?: boolean | Prisma.Technician$askedByWalkInsArgs<ExtArgs>
+  suggestedFor?: boolean | Prisma.Technician$suggestedForArgs<ExtArgs>
+  chosenFor?: boolean | Prisma.Technician$chosenForArgs<ExtArgs>
   _count?: boolean | Prisma.TechnicianCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["technician"]>
 
@@ -1300,6 +1759,9 @@ export type TechnicianInclude<ExtArgs extends runtime.Types.Extensions.InternalA
   timeOffRequests?: boolean | Prisma.Technician$timeOffRequestsArgs<ExtArgs>
   calendarEntries?: boolean | Prisma.Technician$calendarEntriesArgs<ExtArgs>
   bookingServices?: boolean | Prisma.Technician$bookingServicesArgs<ExtArgs>
+  askedByWalkIns?: boolean | Prisma.Technician$askedByWalkInsArgs<ExtArgs>
+  suggestedFor?: boolean | Prisma.Technician$suggestedForArgs<ExtArgs>
+  chosenFor?: boolean | Prisma.Technician$chosenForArgs<ExtArgs>
   _count?: boolean | Prisma.TechnicianCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type TechnicianIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1319,6 +1781,9 @@ export type $TechnicianPayload<ExtArgs extends runtime.Types.Extensions.Internal
     timeOffRequests: Prisma.$TimeOffRequestPayload<ExtArgs>[]
     calendarEntries: Prisma.$CalendarEntryPayload<ExtArgs>[]
     bookingServices: Prisma.$BookingServicePayload<ExtArgs>[]
+    askedByWalkIns: Prisma.$WalkInPayload<ExtArgs>[]
+    suggestedFor: Prisma.$WalkInPayload<ExtArgs>[]
+    chosenFor: Prisma.$WalkInPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1730,6 +2195,9 @@ export interface Prisma__TechnicianClient<T, Null = never, ExtArgs extends runti
   timeOffRequests<T extends Prisma.Technician$timeOffRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Technician$timeOffRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TimeOffRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   calendarEntries<T extends Prisma.Technician$calendarEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Technician$calendarEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CalendarEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   bookingServices<T extends Prisma.Technician$bookingServicesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Technician$bookingServicesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BookingServicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  askedByWalkIns<T extends Prisma.Technician$askedByWalkInsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Technician$askedByWalkInsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WalkInPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  suggestedFor<T extends Prisma.Technician$suggestedForArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Technician$suggestedForArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WalkInPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  chosenFor<T extends Prisma.Technician$chosenForArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Technician$chosenForArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WalkInPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2328,6 +2796,78 @@ export type Technician$bookingServicesArgs<ExtArgs extends runtime.Types.Extensi
   take?: number
   skip?: number
   distinct?: Prisma.BookingServiceScalarFieldEnum | Prisma.BookingServiceScalarFieldEnum[]
+}
+
+/**
+ * Technician.askedByWalkIns
+ */
+export type Technician$askedByWalkInsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WalkIn
+   */
+  select?: Prisma.WalkInSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WalkIn
+   */
+  omit?: Prisma.WalkInOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WalkInInclude<ExtArgs> | null
+  where?: Prisma.WalkInWhereInput
+  orderBy?: Prisma.WalkInOrderByWithRelationInput | Prisma.WalkInOrderByWithRelationInput[]
+  cursor?: Prisma.WalkInWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WalkInScalarFieldEnum | Prisma.WalkInScalarFieldEnum[]
+}
+
+/**
+ * Technician.suggestedFor
+ */
+export type Technician$suggestedForArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WalkIn
+   */
+  select?: Prisma.WalkInSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WalkIn
+   */
+  omit?: Prisma.WalkInOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WalkInInclude<ExtArgs> | null
+  where?: Prisma.WalkInWhereInput
+  orderBy?: Prisma.WalkInOrderByWithRelationInput | Prisma.WalkInOrderByWithRelationInput[]
+  cursor?: Prisma.WalkInWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WalkInScalarFieldEnum | Prisma.WalkInScalarFieldEnum[]
+}
+
+/**
+ * Technician.chosenFor
+ */
+export type Technician$chosenForArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WalkIn
+   */
+  select?: Prisma.WalkInSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WalkIn
+   */
+  omit?: Prisma.WalkInOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WalkInInclude<ExtArgs> | null
+  where?: Prisma.WalkInWhereInput
+  orderBy?: Prisma.WalkInOrderByWithRelationInput | Prisma.WalkInOrderByWithRelationInput[]
+  cursor?: Prisma.WalkInWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WalkInScalarFieldEnum | Prisma.WalkInScalarFieldEnum[]
 }
 
 /**

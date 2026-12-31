@@ -84,7 +84,7 @@ export default function BottomSheet({ open, onClose, title, children }: BottomSh
       {/* Sheet content */}
       <div
         ref={sheetRef}
-        className="absolute bottom-0 left-0 right-0 overflow-auto md:bottom-auto md:left-1/2 md:top-1/2 md:w-full md:max-w-lg md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-(--radius-xl)!"
+        className="absolute bottom-0 left-0 right-0 overflow-auto text-ink md:bottom-auto md:left-1/2 md:top-1/2 md:w-full md:max-w-lg md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-(--radius-xl)!"
         style={{
           background: "var(--color-surface)",
           borderRadius: "var(--radius-xl) var(--radius-xl) 0 0",

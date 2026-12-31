@@ -11,7 +11,7 @@ export interface PushMessage {
   userId: string;
   title: string;
   body: string;
-  bookingId: string;
+  bookingId: string | null;
 }
 
 /** Sends to every device the staff member turned notifications on for. */
@@ -24,7 +24,7 @@ export async function sendPush(message: PushMessage): Promise<void> {
     title: message.title,
     body: message.body,
     icon: "/icons/192.png",
-    data: { url: `/admin/bookings/${message.bookingId}`, notificationId: message.id },
+    data: { url: message.bookingId ? `/admin/bookings/${message.bookingId}` : "/admin/walk-ins", notificationId: message.id },
     tag: message.id,
   });
 

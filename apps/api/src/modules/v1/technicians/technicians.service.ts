@@ -1,4 +1,5 @@
 import { addDays, fromNairobi, isOverlapError, nairobiDate, nairobiWeekday, type DatabaseTransaction } from "@nailbook/core";
+import { clientOf, WALK_IN_CONTACT } from "../bookings/bookings.client.js";
 import { prisma } from "../../../shared/lib/index.js";
 import { publishEvent } from "../../../shared/lib/events.js";
 import { ConflictError, NotFoundError, UnprocessableError } from "../../../shared/types/errors.js";
@@ -107,7 +108,7 @@ export async function affectedBookings(technicianId: string, change: Change): Pr
   );
   const entries = await prisma.calendarEntry.findMany({
     where: { technicianId, kind: "BOOKING", isActive: true, startsAt: { gte: new Date() } },
-    include: { booking: { include: { customer: true, services: true } } },
+    include: { booking: { include: { customer: true, walkIn: WALK_IN_CONTACT, services: true } } },
     orderBy: { startsAt: "asc" },
   });
   return entries.flatMap((entry) => {
@@ -117,7 +118,7 @@ export async function affectedBookings(technicianId: string, change: Change): Pr
     return reason
       ? [{
           id: booking.id, reference: booking.reference, appointmentAt: booking.appointmentAt.toISOString(),
-          customerName: booking.customer.name, reason,
+          customerName: clientOf(booking).name, reason,
         }]
       : [];
   });
@@ -186,14 +187,14 @@ export async function blockCalendar(
     if (!isOverlapError(error)) throw error;
     const clashes = await prisma.calendarEntry.findMany({
       where: { technicianId, isActive: true, startsAt: { lt: endsAt }, busyUntil: { gt: startsAt } },
-      include: { booking: { include: { customer: true } } },
+      include: { booking: { include: { customer: true, walkIn: WALK_IN_CONTACT } } },
       orderBy: { startsAt: "asc" },
     });
     throw new ConflictError("TIME_OFF_CLASHES", "Reschedule or cancel the bookings in this period first", {
       bookings: clashes.flatMap(({ booking }) => booking
         ? [{
             id: booking.id, reference: booking.reference, appointmentAt: booking.appointmentAt.toISOString(),
-            customerName: booking.customer.name, reason: "Booked during this time off",
+            customerName: clientOf(booking).name, reason: "Booked during this time off",
           }]
         : []),
     });

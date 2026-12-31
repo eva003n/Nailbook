@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { CalendarCheck, Plus } from "lucide-react";
 import PageHeader, { StaffPage } from "@/components/layout/PageHeader";
 import Badge from "@/components/ui/Badge";
@@ -8,15 +8,20 @@ import Skeleton from "@/components/ui/Skeleton";
 import { Panel } from "@/components/ui/Panel";
 import { TextLink } from "@/components/ui/TextButton";
 import { StatCards } from "@/components/ui/StatCards";
+import { AppointmentRow } from "@/components/AppointmentRow";
+import { InChairPanel } from "@/components/InChairPanel";
+import { LateClientActions, lateAdvice } from "@/components/LateClientActions";
+import Avatar from "@/components/ui/Avatar";
+import { useWalkIns } from "@/hooks/useWalkIns";
+import { turnWords } from "@/pages/walk-ins/words";
 import { ApprovalCard } from "@/pages/dashboard/components/ApprovalCard";
 import { useDashboardStats } from "@/hooks/useDashboard";
 import { useBookings } from "@/hooks/useBookings";
 import { useCalendarDay } from "@/hooks/useTechnicians";
 import { useNow } from "@/hooks/useNow";
 import { useAuthStore } from "@/store/auth.store";
-import { chairsNow, inChair, nextToday } from "@/lib/day";
+import { chairsNow, lateClients, nextToday } from "@/lib/day";
 import { firstName, formatDateShort, formatKes, formatTime, plural } from "@/lib/format";
-import { badgeStatuses } from "@/lib/status";
 import { minutesOfDay, nairobiDay } from "@/lib/time";
 
 const SHOWN = 6;
@@ -35,6 +40,8 @@ export function OwnerToday() {
   const stats = useDashboardStats();
   const day = useCalendarDay(nairobiDay(now));
   const pending = useBookings({ status: "PENDING", awaitingDeposit: false, sort: "appointmentAt:asc", limit: 3 });
+
+  const walkInList = useWalkIns();
 
   const waiting = pending.data?.data ?? [];
   const waitingCount = stats.data?.pendingCount ?? waiting.length;
@@ -72,10 +79,9 @@ export function OwnerToday() {
 
   const chairs = day.data ? chairsNow(day.data, now) : null;
   const next = day.data ? nextToday(day.data, now) : [];
-  const inChairs = (day.data?.technicians ?? []).flatMap((technician) => {
-    const entry = inChair(technician, now);
-    return entry ? [{ technician, entry }] : [];
-  });
+  const late = day.data ? lateClients(day.data, now) : [];
+  const walkIns = walkInList.data?.waiting ?? [];
+  const [nextWalkIn] = walkIns;
 
   return (
     <StaffPage>
@@ -104,54 +110,65 @@ export function OwnerToday() {
             ) : (
               <ul>
                 {next.slice(0, SHOWN).map(({ entry, technician }) => (
-                  <li key={entry.id} className="border-t border-line">
-                    <Link
-                      to={`/admin/bookings/${entry.booking.id}`}
-                      className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5 hover:bg-paper sm:flex-nowrap"
-                    >
-                      <span className="w-19 shrink-0 font-semibold text-ink tabular-nums">{formatTime(entry.startsAt)}</span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold text-ink">{entry.booking.customer.name}</span>
-                        <span className="block truncate text-[0.9375rem] text-ink-2">
-                          {entry.booking.services[0]?.name ?? "Nail service"}, {technician.name}
-                        </span>
-                      </span>
-                      <span className="flex w-full flex-wrap gap-1.5 sm:w-auto">
-                        <Badge kind="booking" status={badgeStatuses(entry.booking).booking} />
-                        <Badge kind="payment" status={badgeStatuses(entry.booking).payment} />
-                      </span>
-                    </Link>
-                  </li>
+                  <AppointmentRow
+                    key={entry.id}
+                    entry={entry}
+                    details={`${entry.booking.services[0]?.name ?? "Nail service"}, ${technician.name}`}
+                    now={now}
+                    hideButtonWhenLate
+                  />
                 ))}
               </ul>
             )}
             {next.length > SHOWN && <p className="border-t border-line pt-3 text-sm text-ink-2">{next.length - SHOWN} more today, in the calendar.</p>}
           </Panel>
 
-          <Panel title="In the chair now" className="order-2">
-            {inChairs.length === 0 ? (
-              <p className="border-t border-line pt-4 text-[0.9375rem] text-ink-2">Nobody right now.</p>
-            ) : (
-              <ul>
-                {inChairs.map(({ technician, entry }) => (
-                  <li key={entry.id} className="flex items-center justify-between gap-3 border-t border-line py-2.5">
-                    <span className="min-w-0">
-                      <span className="block truncate font-semibold text-ink">{entry.booking.customer.name}</span>
-                      <span className="block text-[0.9375rem] text-ink-2">{technician.name}, until {formatTime(entry.endsAt)}</span>
-                    </span>
-                    <TextLink to={`/admin/bookings/${entry.booking.id}`} label={`Open the booking for ${entry.booking.customer.name}`}>Open</TextLink>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
+          <InChairPanel day={day.data} now={now} className="order-2" />
         </div>
 
         <Panel
           title="Needs attention"
-          action={waitingCount > 0 ? <Badge variant="warning">{waitingCount} waiting for approval</Badge> : undefined}
+          action={
+            late.length > 0 || waitingCount > 0 ? (
+              <span className="flex flex-wrap gap-1.5">
+                {late.length > 0 && <Badge variant="warning">{plural(late.length, "client")} late</Badge>}
+                {waitingCount > 0 && <Badge variant="warning">{waitingCount} waiting for approval</Badge>}
+              </span>
+            ) : undefined
+          }
           className="order-1 lg:order-none"
         >
+          {late.map((client) => {
+            const { booking, startsAt } = client.entry;
+            return (
+              <article key={client.entry.id} className="border-t border-line py-3.5" aria-label={`${booking.customer.name} is late`}>
+                <div className="flex items-center gap-3">
+                  <Avatar name={booking.customer.name} />
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-ink">{booking.customer.name}</p>
+                    <p className="truncate text-[0.9375rem] text-ink-2">{booking.services.map((s) => s.name).join(", ")}</p>
+                  </div>
+                </div>
+                <Badge variant="warning" className="mt-2.5">{client.minutes} minutes late</Badge>
+                <p className="mt-2.5 mb-3 text-[0.9375rem]">
+                  Today, {formatTime(startsAt)} with {client.technician.name}
+                  <span className="block text-ink-2">{lateAdvice(client)}</span>
+                </p>
+                <LateClientActions late={client} fill />
+              </article>
+            );
+          })}
+          {nextWalkIn && (
+            <div className="flex items-center justify-between gap-3 border-t border-line py-2.5">
+              <span>
+                <span className="block font-semibold text-ink">{plural(walkIns.length, "walk-in")} waiting</span>
+                <span className="block text-[0.9375rem] text-ink-2">
+                  {nextWalkIn.name ?? "First in line"}, {nextWalkIn.turn?.isNow ? `now with ${nextWalkIn.turn.technicianName}` : turnWords(nextWalkIn)}
+                </span>
+              </span>
+              <TextLink to="/admin/walk-ins?tab=waiting" label="See the waiting list">See</TextLink>
+            </div>
+          )}
           {waiting.map((booking) => <ApprovalCard key={booking.id} booking={booking} />)}
           {waitingCount > waiting.length && (
             <div className="border-t border-line pt-1">
@@ -176,7 +193,7 @@ export function OwnerToday() {
               <TextLink to="/admin/payments?view=review">Review</TextLink>
             </div>
           )}
-          {!pending.isLoading && waitingCount === 0 && reviewCount === 0 && refundsDue === 0 && (
+          {!pending.isLoading && waitingCount === 0 && reviewCount === 0 && refundsDue === 0 && late.length === 0 && walkIns.length === 0 && (
             <p className="flex items-center gap-2.5 border-t border-line pt-4 text-[0.9375rem] text-ink-2">
               <CalendarCheck size={18} className="text-success" aria-hidden="true" />
               Nothing is waiting for you.

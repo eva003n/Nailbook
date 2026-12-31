@@ -81,7 +81,7 @@ async function getOwnedBooking(reference: string, phone: string): Promise<Bookin
     if (error instanceof BookingNotFoundError) return null;
     throw error;
   });
-  if (!booking || !normalised || booking.customer.phone !== normalised) throw new BookingNotFoundError();
+  if (!booking?.customerId || !normalised || booking.customer.phone !== normalised) throw new BookingNotFoundError();
   return booking;
 }
 

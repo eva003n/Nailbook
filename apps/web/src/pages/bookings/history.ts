@@ -34,14 +34,16 @@ export interface TimelineRow {
 
 /** What happened to a booking, oldest first. */
 export function bookingTimeline(booking: Booking): TimelineRow[] {
+  // A walk-in was never booked: their first line is when they started.
+  const isWalkIn = booking.source === "WALK_IN";
   const rows: TimelineRow[] = (booking.statusHistory ?? []).map((entry) => ({
     key: entry.id,
-    label: historyLabel(entry),
+    label: isWalkIn && entry.fromStatus === null ? "Walked in" : historyLabel(entry),
     detail: entry.reason ?? undefined,
     at: entry.createdAt,
   }));
-  if (!rows.some((r) => r.label.startsWith("Booked"))) {
-    rows.push({ key: "created", label: "Booked", at: booking.createdAt });
+  if (!rows.some((r) => r.label.startsWith("Booked") || r.label === "Walked in")) {
+    rows.push({ key: "created", label: isWalkIn ? "Walked in" : "Booked", at: booking.createdAt });
   }
   const payments = booking.payments.length > 0 ? booking.payments : booking.payment ? [booking.payment] : [];
   for (const p of payments) {
