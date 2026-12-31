@@ -683,6 +683,7 @@ Safaricom's developer portal could not be read, so this comes from third parties
 - **STK Push is still v1:** `/mpesa/stkpush/v1/processrequest`. "Daraja 3.0" reportedly changes only C2B and B2C. The code is right; ADR-006 and the diagrams that say `/stkpush/v3` are wrong.
 - **Callbacks aren't signed.** Treat one as a hint, then confirm with a status query before crediting money. Add a long random token to the callback URL as well.
 - **Don't query too soon.** Queries within about 30 seconds of a push return errors. The existing 90-second wait is fine.
+- **The sandbox is unreliable [C].** On 30 and 31 December 2026 some prompt requests got no answer within 2 minutes, while requests with a fake sign-in were answered in about a second. Two prompts on 30 December were accepted, then ended with code `1037` (phone not reached, or no response). The cause isn't known. The app now waits 30 seconds and doesn't resend a prompt that may have gone out.
 - **Text limits:** 12 characters for the account reference, 13 for the description. `WN-2026-00123` is 13 characters and "Booking payment" is 15, so check how both are handled.
 - **Code `2001` is disputed.** One source says wrong PIN, another says bad credentials. Don't alert the admin on it until tested.
 - **Reversals** need an initiator name and security credential, and reportedly work only for payments received. Start with owner-made refunds recorded in the app, and automate later.
