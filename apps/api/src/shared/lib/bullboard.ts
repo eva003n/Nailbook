@@ -50,12 +50,6 @@ class GroupedBullBoard {
             default: "/512.png",
             alternative: "/192.png",
           },
-          miscLinks: [
-            {
-              text: "Documentation",
-              url: _config.API_DOC_URL as string,
-            },
-          ],
         },
       },
     });
