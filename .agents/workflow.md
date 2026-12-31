@@ -6,8 +6,22 @@
 | Type | Scope | DB |
 |---|---|---|
 | Unit | Pure functions: slot engine, phone normalisation | None |
-| Integration | API modules end-to-end | `wannysnails_test` (real PostgreSQL) |
+| Integration | API modules end-to-end | `nailbook_test` (real PostgreSQL; CI makes its own, `wannysnails_test`) |
 | Component | React components and hooks | None (React Testing Library) |
+
+### Before running the API tests
+These tests **empty the database and Redis** they are pointed at, so both must be separate from the ones the app uses.
+
+**The owner creates these files and the database. Claude doesn't create, open or change them.** If one is missing or wrong, Claude stops and says which one.
+
+| What | Where | Must be |
+|---|---|---|
+| Test database | PostgreSQL | Named `nailbook_test`. The name must contain "test" |
+| Settings for the API tests | `apps/api/.env.test` | `DATABASE_URL` names the test database, and `REDIS_URL` ends in `/1`. Number 0 is the app's own |
+| Settings to update the test database | A test settings file in `apps/packages/core` | The same test database |
+
+- After adding a migration, apply it to the test database too.
+- The tests refuse to start if the database name or the Redis number is wrong. This was added after a test run on 31 December 2026 cleared the development queue and logins.
 
 ### Rules
 - Test files colocated with source: `foo.ts` → `foo.test.ts`.

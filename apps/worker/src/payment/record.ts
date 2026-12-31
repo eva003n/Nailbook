@@ -4,7 +4,7 @@ import { publishEvent } from "../lib/events.js";
 import { notifications } from "../notification/service.js";
 import { getFailureReason, getTerminalStatus } from "./utils/index.js";
 
-type Details = Pick<PaymentResult, "amountKes" | "receiptNumber" | "paidAt" | "rawCallback">;
+type Details = Pick<PaymentResult, "attemptId" | "amountKes" | "receiptNumber" | "paidAt" | "rawCallback">;
 
 /** Save a Daraja result, then tell people about it. */
 export async function saveResult(checkoutRequestId: string, resultCode: number, details: Details = {}): Promise<RecordedPayment> {
