@@ -1,5 +1,5 @@
 import type { Job } from "bullmq";
-import { JOB_NAMES } from "@nailbook/core";
+import { HttpClientError, JOB_NAMES } from "@nailbook/core";
 import { log as logger, prisma, _config as config } from "../../lib/index.js";
 import { mpesaHttpClient } from "../../lib/mpesa-httpclient.js";
 import { paymentQueue } from "../../lib/queues.js";
@@ -23,13 +23,30 @@ interface DarajaPromptResponse {
   ResponseDescription: string;
 }
 
+/** These fail before anything reaches Daraja. */
+const NEVER_CONNECTED = ["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED"];
+
+/** No clear answer, so the prompt may be on the phone. Sending again could charge the client twice. */
+function mayHaveBeenSent(error: unknown): boolean {
+  if (!(error instanceof HttpClientError)) return false;
+  if (error.status !== undefined) return [502, 504].includes(error.status);
+  return !NEVER_CONNECTED.includes(error.code ?? "");
+}
+
 /** Sends the M-Pesa prompt to the client's phone. */
 export async function stkPushProcessor(job: Job<StkPushJobData>): Promise<void> {
   const { bookingId, paymentId, phoneNumber, accountReference } = job.data;
 
   const payment = await prisma.payment.findUnique({ where: { id: paymentId }, include: { booking: true } });
-  if (!payment || payment.status !== "PENDING" || payment.booking.status === "CANCELLED") {
+  // A saved checkout ID means a prompt already went out. Asking for another one clears it.
+  if (!payment || payment.status !== "PENDING" || payment.checkoutRequestId) {
     log.info({ event: "stk_push.skipped", paymentId, status: payment?.status }, "Nothing to collect, prompt not sent");
+    return;
+  }
+  const { status, holdExpiresAt } = payment.booking;
+  if (status === "CANCELLED" || (status === "PENDING" && holdExpiresAt && holdExpiresAt <= new Date())) {
+    await markPromptNotSent(paymentId, bookingId, "EXPIRED");
+    log.warn({ event: "stk_push.too_late", bookingId, paymentId }, "The booking is cancelled or its time to pay is over, prompt not sent");
     return;
   }
 
@@ -49,6 +66,11 @@ export async function stkPushProcessor(job: Job<StkPushJobData>): Promise<void> 
     prompt = response.data;
     if (prompt.ResponseCode !== "0") throw new Error(`Daraja rejected the prompt: ${prompt.ResponseDescription}`);
   } catch (error) {
+    if (mayHaveBeenSent(error)) {
+      // Stays pending: the client can ask again in 90 seconds, and the sweep expires it if they don't.
+      log.error({ event: "stk_push.no_answer", bookingId, paymentId, error: String(error) }, "M-Pesa didn't answer, so the prompt may or may not have been sent");
+      return;
+    }
     log.error({ event: "stk_push.failed", bookingId, error: String(error) }, "Could not send the M-Pesa prompt");
     // Last try: let the client see it failed, so they can ask for another.
     if (job.attemptsMade + 1 >= (job.opts.attempts ?? 1)) await markPromptNotSent(paymentId, bookingId, "FAILED");

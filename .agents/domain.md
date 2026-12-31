@@ -31,7 +31,9 @@ Built; see `DATABASE_DESIGN.md`. Every active booking needs a calendar entry, sa
 ### STK Push
 - Initiate async via BullMQ — never inline.
 - After Daraja responds, update `payments.checkoutRequestId`.
-- Max 2 retries with 30s backoff before marking `PAYMENT_FAILED`.
+- Prompt known not to be sent (sign-in failed, no connection, rejected): max 2 retries, 10s apart, then mark the payment `FAILED`.
+- No answer within 30s: never resend automatically, because the prompt may be on the phone and the client could pay twice. The payment stays `PENDING`; the client can ask again after 90s, and the sweep expires it after 10 minutes.
+- Don't send once the booking is cancelled or its hold has ended. Mark the payment `EXPIRED`.
 
 ### Callback processing
 - Idempotency check on `mpesaReceiptNumber` before any DB write.
