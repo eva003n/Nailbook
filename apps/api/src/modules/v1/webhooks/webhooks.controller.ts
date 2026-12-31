@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { JOB_NAMES } from "@nailbook/core";
+import { z } from "zod";
 import { logger, paymentQueue } from "../../../shared/lib/index.js";
 import { DarajaCallbackSchema } from "./schemas.js";
 
@@ -31,6 +32,9 @@ export const handleDaraja = async (
     const { stkCallback } = parsed.data.Body;
     const { CheckoutRequestID, ResultCode } = stkCallback;
 
+    // Without a usable ID, the result is matched by M-Pesa's own ID only.
+    const attemptId = z.uuid().safeParse(req.params.attemptId).data;
+
     // 3. Enqueue payment-callback job for async processing
     //    The worker handles all DB mutations and side effects inside a
     //    transaction — never mutate payment state inline in the HTTP handler.
@@ -40,6 +44,7 @@ export const handleDaraja = async (
         checkoutRequestId: CheckoutRequestID,
         resultCode: ResultCode,
         rawCallback: req.body, // pass full body for metadata extraction
+        ...(attemptId ? { attemptId } : {}),
       },
       {
         jobId: CheckoutRequestID, // Daraja may send the same result twice

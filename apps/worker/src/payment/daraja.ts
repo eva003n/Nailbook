@@ -17,6 +17,13 @@ export function darajaCredentials(now = new Date()) {
   };
 }
 
+/** Where Daraja sends this prompt's result. It ends in our own ID, in case Daraja's reply never reaches us. */
+export function callbackUrlFor(attemptId: string): string {
+  const url = new URL(config.DARAJA_CALLBACK_URL);
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}/${attemptId}`;
+  return url.toString();
+}
+
 /** Daraja sends TransactionDate as "YYYYMMDDHHmmss" in Nairobi time. */
 export function parseDarajaDate(raw: string): Date | undefined {
   const m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(raw);
