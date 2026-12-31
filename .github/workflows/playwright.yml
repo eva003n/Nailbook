@@ -66,7 +66,7 @@ jobs:
 
       - name: Create throwaway secrets
         run: |
-          for name in JWT_SECRET COOKIE_SECRET PASSWORD_PEPPER; do
+          for name in COOKIE_SECRET PASSWORD_PEPPER; do
             value=$(openssl rand -hex 32)
             echo "::add-mask::$value"
             echo "$name=$value" >> "$GITHUB_ENV"
