@@ -159,7 +159,7 @@ Targets, features and the release each one belongs to are in [PRODUCT_REQUIREMEN
 ### Infrastructure
 | Component | Technology |
 |---|---|
-| Hosting | Railway / Render |
+| Hosting | Vercel for the website, Render for the API, worker and database |
 | Container | Docker |
 | CI/CD | GitHub Actions |
 | Monitoring | Better Stack (Logtail + Uptime) |

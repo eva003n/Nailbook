@@ -61,6 +61,14 @@ flowchart LR
 - [ ] You know how database changes are applied on the live server. This hasn't been tried yet.
 - [ ] Database backups are switched on, and you have tried restoring one.
 
+**Where the live app runs:** the website is on Vercel, and the API, worker and database belong on Render. Three limits of Render's free plan matter here ([source](https://render.com/docs/free)):
+
+- **A free database stops working after 30 days.** You then have 14 days to move it to a paid plan before Render deletes it with everything in it.
+- **A free database has no backups.**
+- **There is no free background worker.** Without a worker, no SMS, email or M-Pesa prompt is sent.
+
+So don't use a free database for real clients. To check the live API and its database at any time, open the API's address ending in `/api/v1/health`. The database should say "ok".
+
 **Still missing:** `staging` is only a branch today. To try a release there, it needs its own website, API, worker and database, with test keys. Never connect it to the live database.
 
 ## 3. Urgent fixes and undoing
