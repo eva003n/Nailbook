@@ -24,7 +24,7 @@ const router: ReturnType<typeof Router> = Router();
 // Health check endpoint (public, no auth)
 router.use("/health", healthRoutes);
 
-// Webhook endpoints (public, no JWT, results are confirmed with the provider)
+// Webhook endpoints (public, no login, results are confirmed with the provider)
 router.use("/webhooks", webhooksRoutes);
 
 // Customer website endpoints (public, rate-limited, reference + phone checks)
