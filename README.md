@@ -135,7 +135,7 @@ Targets, features and the release each one belongs to are in [PRODUCT_REQUIREMEN
 | Database | PostgreSQL 16 | ACID, relational integrity |
 | Cache / Sessions | Redis 7 | Fast, pub/sub, session TTL |
 | Queue | BullMQ | Reliable job processing on Redis |
-| Auth | JWT + refresh tokens | Stateless, works across devices |
+| Auth | Sessions in Redis, with a signed cookie | A login can be ended straight away, on every device |
 | Logging | Pino + pino-http | Structured JSON logs |
 
 ### Frontend (PWA)
@@ -252,8 +252,9 @@ pnpm install
 # Environment files
 cp apps/api/.env.example apps/api/.env
 cp apps/worker/.env.example apps/worker/.env.development
+cp apps/web/.env.example apps/web/.env.development
 cp apps/packages/core/.env.example apps/packages/core/.env.development
-# Fill in all three. The last one is for the migration and seed commands, and needs
+# Fill in all four. The last one is for the migration and seed commands, and needs
 # the same PASSWORD_PEPPER as the API.
 
 # Start PostgreSQL and Redis
