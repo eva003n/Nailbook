@@ -443,7 +443,7 @@ A request that is only waiting doesn't block the calendar, because it may be ref
 | FR-PM-05 | Every M-Pesa payment keeps its receipt number | 1 |
 | FR-PM-06 | The owner or receptionist can record cash | 1 |
 | FR-PM-07 | Payments can be searched by date, client and status | 1 |
-| FR-PM-08 | A prompt that couldn't be sent is retried up to twice. A client who declined is never prompted again automatically | 1 |
+| FR-PM-08 | A prompt that we know wasn't sent is retried up to twice. If M-Pesa doesn't answer, it may be on the phone already, so the client decides whether to try again. A client who declined is never prompted again automatically | 1 |
 | FR-PM-09 | One bill can be paid with both cash and M-Pesa | 3 |
 | FR-PM-10 | Payments that can't be matched go to a review list | 2 |
 | FR-PM-11 | Refunds record the amount, reason and who approved them | 2 |

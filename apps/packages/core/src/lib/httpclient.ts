@@ -107,6 +107,7 @@ export function createHttpClient(
           status,
           error.message,
           error.response?.data,
+          error.code,
         ),
       );
     },
@@ -121,6 +122,8 @@ export class HttpClientError extends Error {
     public readonly status: number | undefined,
     message: string,
     public readonly responseBody?: unknown,
+    /** Why there was no answer, e.g. "ECONNABORTED" (timeout) or "ENOTFOUND" */
+    public readonly code?: string,
   ) {
     let { stackTraceLimit } = Error;
     const limit = stackTraceLimit;
