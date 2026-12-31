@@ -21,6 +21,11 @@ subscriber.on("message", (_channel, message) => {
   for (const { res } of clients.values()) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 });
 
+/** Open staff screens call this at every ping, which renews the login. */
+export const keepSignedIn = (_req: Request, res: Response): void => {
+  res.status(204).end();
+};
+
 export const connectSse = asyncHandler(async (req: Request, res: Response) => {
   res.writeHead(200, {
     "Content-Type": "text/event-stream",

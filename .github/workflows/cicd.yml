@@ -95,16 +95,7 @@ jobs:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/wannysnails_test?schema=public
       REDIS_URL: redis://localhost:6379
-      JWT_EXPIRES_IN: 15m
-      JWT_REFRESH_EXPIRES_IN: 7d
       CORS_ORIGIN: http://localhost:5173
-      DARAJA_CONSUMER_KEY: test-consumer-key
-      DARAJA_CONSUMER_SECRET: test-consumer-secret
-      DARAJA_SHORTCODE: "174379"
-      DARAJA_PASSKEY: test-passkey
-      DARAJA_STK_PUSH_URL: daraja_url
-      DARAJA_STK_QUERY_URL: daraja_url
-      DARAJA_CALLBACK_URL: https://example.com/api/v1/webhooks/daraja
       APP_NAME: Nailbook
       LOG_LEVEL: silent
     steps:
@@ -113,7 +104,7 @@ jobs:
 
       - name: Create throwaway secrets
         run: |
-          for name in JWT_SECRET COOKIE_SECRET PASSWORD_PEPPER; do
+          for name in COOKIE_SECRET PASSWORD_PEPPER; do
             value=$(openssl rand -hex 32)
             echo "::add-mask::$value"
             echo "$name=$value" >> "$GITHUB_ENV"

@@ -1,35 +1,12 @@
-import { z } from "zod";
+/** The settings the shared logger needs. Each app checks its own settings in its own config.ts. */
+export type Config = {
+  APP_NAME: string;
+  NODE_ENV: "development" | "staging" | "production" | "test";
+  LOG_LEVEL: string;
+  LOGTAIL_INGESTION_HOST: string;
+  LOGTAIL_SOURCE_TOKEN: string;
+};
 
-
-export const configSchema = z.object({
-  BASE_URL: z.string().default(""),
-  DATABASE_URL: z.string().default(""),
-  API_DOC_URL: z.string().default(""),
-  REDIS_URL: z.string().default(""),
-  JWT_SECRET: z.string().default(""),
-  JWT_EXPIRES_IN: z.string().default("15m"),
-  JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
-  CORS_ORIGIN: z.string().default(""),
-  COOKIE_SECRET: z.string().default(""),
-  /** Website address used in links sent to clients */
-  WEB_URL: z.string().default(""),
-  SALON_NAME: z.string().default("Nailbook"),
-  DARAJA_CONSUMER_KEY: z.string().default(""),
-  DARAJA_CONSUMER_SECRET: z.string().default(""),
-  DARAJA_SHORTCODE: z.string().default(""),
-  DARAJA_PASSKEY: z.string().default(""),
-  DARAJA_STK_PUSH_URL: z.string().default(""),
-  DARAJA_STK_QUERY_URL: z.string().default(""),
-  DARAJA_CALLBACK_URL: z.string().default(""),
-  RESEND_API_KEY: z.string().default(""),
-  APP_NAME: z.string().default("Nailbook"),
-  LOG_LEVEL: z.string().default("info"),
-  LOGTAIL_INGESTION_HOST: z.string().default(""),
-  LOGTAIL_SOURCE_TOKEN: z.string().default(""),
-  NODE_ENV: z
-    .enum(["development", "staging", "production", "test"])
-    .default("development"),
-  PORT: z.coerce.number().default(8000),
-});
-
-export type Config = z.infer<typeof configSchema>;
+/** A setting left blank (`PORT=`) counts as not set, so its default applies or it is reported as missing. */
+export const withoutBlanks = (env: Record<string, string | undefined>): Record<string, string | undefined> =>
+  Object.fromEntries(Object.entries(env).filter(([, value]) => value?.trim()));

@@ -8,7 +8,7 @@ import {
 import * as publicController from "./public.controller.js";
 
 /**
- * Customer-facing website endpoints. No JWT: access to a booking is checked
+ * Customer-facing website endpoints. No login: access to a booking is checked
  * with its reference + the customer's phone number.
  */
 const router: ReturnType<typeof Router> = Router();

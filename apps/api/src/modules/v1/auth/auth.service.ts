@@ -1,10 +1,8 @@
 import { compare, hash } from "bcrypt";
-import jwt from "jsonwebtoken";
 import { prisma } from "../../../shared/lib/index.js";
 import { redis } from "../../../shared/lib/index.js";
 import { _config } from "../../../shared/lib/index.js";
 import { UnauthorizedError, AccountLockedError, AppError } from "../../../shared/types/errors.js";
-import type { JwtPayload } from "../../../shared/middleware/auth.middleware.js";
 import { getPrehash, hashLoginToken } from "@nailbook/core";
 import { endSessions } from "../../../shared/lib/sessions.js";
 
@@ -14,8 +12,6 @@ interface LoginInput {
 }
 
 const SALT_ROUNDS = 12;
-const ACCESS_TOKEN_EXPIRES = "1h";
-const REFRESH_TOKEN_EXPIRES = "7d";
 
 /** Account lockout after 5 failed attempts in 15 minutes. */
 const FAILED_ATTEMPTS_KEY_PREFIX = "auth:failed_attempts:";
@@ -23,14 +19,6 @@ const LOCKOUT_KEY_PREFIX = "auth:lockout:";
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_DURATION_SECONDS = 30 * 60; // 30 minutes
 const RATE_WINDOW_SECONDS = 15 * 60; // 15 minutes
-
-function signAccessToken(payload: JwtPayload): string {
-  return jwt.sign(payload, _config.JWT_SECRET, { expiresIn: ACCESS_TOKEN_EXPIRES });
-}
-
-function signRefreshToken(userId: string): string {
-  return jwt.sign({ userId }, _config.JWT_SECRET, { expiresIn: REFRESH_TOKEN_EXPIRES });
-}
 
 const usableLink = (token: string) => ({
   loginLinkHash: hashLoginToken(token), loginLinkExpiresAt: { gt: new Date() }, isActive: true, deletedAt: null,
@@ -91,40 +79,6 @@ export const authService = {
         role: user.role,
       },
     };
-  },
-
-  async refreshToken(token: string) {
-    try {
-      const decoded = jwt.verify(token, _config.JWT_SECRET) as { userId: string };
-
-      const user = await prisma.user.findUnique({
-        where: { id: decoded.userId },
-      });
-
-      if (!user || user.deletedAt || !user.isActive) {
-        throw new UnauthorizedError("User not found or inactive");
-      }
-
-      const payload: JwtPayload = {
-        userId: user.id,
-        email: user.email,
-        role: user.role,
-      };
-
-      const accessToken = signAccessToken(payload);
-      const newRefreshToken = signRefreshToken(user.id);
-
-      return { accessToken, refreshToken: newRefreshToken };
-    } catch (error) {
-      if (error instanceof UnauthorizedError) throw error;
-      throw new UnauthorizedError("Invalid refresh token");
-    }
-  },
-
-  async logout(_userId: string) {
-    // Token revocation could be implemented with a Redis blocklist
-    // For now, the client discards the tokens
-    return;
   },
 
   async hashPassword(password: string): Promise<string> {

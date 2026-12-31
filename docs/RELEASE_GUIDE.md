@@ -56,6 +56,7 @@ flowchart LR
 
 - [ ] The live worker has `NODE_ENV` set to `production`. Its image doesn't set this for you.
 - [ ] The live worker has `DARAJA_CALLBACK_URL`: your API's address ending in `/api/v1/webhooks/daraja`. The worker won't start without it.
+- [ ] The live API has `DATABASE_URL`, `REDIS_URL`, `PASSWORD_PEPPER`, `COOKIE_SECRET` and `CORS_ORIGIN`. It won't start without them, and the log names the one that is missing or wrong. This is so a mistake shows up at release, not when someone logs in.
 - [ ] One real SMS arrived, and one small M-Pesa payment was marked as paid.
 - [ ] The website shows the salon's real phone number, not `0700XXXXXX`.
 - [ ] You know how database changes are applied on the live server. This hasn't been tried yet.
@@ -122,7 +123,8 @@ First decide which kind it is.
 
 - **Never write a real secret in a file that git tracks.** The repository is public, and deleting it later doesn't help. If it happens, replace the secret with the provider straight away.
 - **You can't read a secret back from GitHub**, only replace it. Keep your own copy somewhere safe.
-- **If the app needs the setting,** also add it to that app's `config.ts`, and its name, without the value, to `.env.example`.
+- **If the app needs the setting,** also add it to that app's `config.ts`, and its name, without the value, to `.env.example`. A blank value counts as not set.
+- **If nothing uses a setting any more,** remove it from all of these places. Don't leave it blank.
 - **The browser tests have their own list** in `.github/workflows/playwright.yml`.
 
 ## 6. Change a version

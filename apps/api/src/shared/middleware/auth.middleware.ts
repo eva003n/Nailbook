@@ -3,13 +3,6 @@ import { isSessionEnded, SESSION_LIFETIME_MS } from "../lib/sessions.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { UnauthorizedError, ForbiddenError } from "../types/errors.js";
 
-export interface JwtPayload {
-  userId: string;
-  email: string;
-  role: string;
-}
-
-
 export const authenticate = asyncHandler(async (req: Request, _res: Response, next: NextFunction) => {
   if (!req.session.userId) {
     next(new UnauthorizedError());
