@@ -152,4 +152,4 @@ To see or change them, open **Settings → Branches** on GitHub and choose **Edi
 
 **`dev` isn't protected**, so you can push to it directly. Take care not to delete it.
 
-**`archive/old-dev`** holds the project's older history, from before it was restarted. Nothing uses it. Keep it unless you are sure you will never need that history.
+**The project's older history**, from before it was restarted, was in a branch called `archive/old-dev`. It was deleted on 31 December 2026 because nothing used it. The owner has a backup file of it, `nailbook-old-dev-backup.bundle`, which Git can open.
