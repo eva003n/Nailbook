@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
+import { fromNairobi, nairobiDate } from "@nailbook/core";
 import { prisma } from "../../../shared/lib/prisma.js";
 import {
   authHeader,
@@ -40,8 +41,8 @@ describe("dashboard routes — integration (TESTING.md §4.3)", () => {
       const customer = await createCustomer();
       const service = await createService();
       // A PENDING booking today
-      const today = new Date();
-      today.setHours(12, 0, 0, 0);
+      // "Today" is the salon's day in Nairobi, whatever timezone the tests run in
+      const today = fromNairobi(nairobiDate(), "12:00");
       await createBooking({
         customerId: customer.id,
         serviceId: service.id,

@@ -58,7 +58,7 @@ Scope = module name (`bookings`, `payments`, `web`, `db`, etc.).
 - **No AI attribution.** The author is the person whose git identity is configured.
 
 ### Rules
-- Change `staging` and `main` only through a pull request.
+- Change `staging` and `main` only through a pull request. GitHub enforces this and a passing CI, for the owner too. The steps are in [RELEASE_GUIDE.md](../docs/RELEASE_GUIDE.md).
 - Squash pull requests into `dev`. Everywhere else, use a merge commit: squashing between long-lived branches makes them drift apart and conflict again and again.
 - CI must pass (typecheck + lint + tests) before merge. It runs on `dev`, `staging` and `main`, and on pull requests to them.
 - No unfinished work on `dev`, `staging` or `main`.

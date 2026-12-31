@@ -122,7 +122,9 @@ export const useAuthStore = create<AuthState>()(
             if (offline && user) {
               set({ status: "authenticated", isAuthenticated: true });
             } else {
-              get().clearAuth();
+              // Not clearAuth(): nothing private is loaded yet, and clearing the queries here
+              // would leave the open page waiting forever for an answer that was thrown away.
+              set({ user: null, status: "unauthenticated", isAuthenticated: false });
             }
           } finally {
             set({ isLoading: false });

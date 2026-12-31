@@ -1,21 +1,11 @@
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {hash} from "bcrypt";
 import { getPrehash, LOGIN_LINK_HOURS, loginLinkUrl, newLoginLink } from "../src/utils/index"
+import { loadEnv } from "./load-env";
 
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-const isDevelopment = (process.env.NODE_ENV || "development") === "development";
-
-if (isDevelopment) {
-  const dotenv = await import("dotenv");
-  const relativeFilePath = "../.env";
-  dotenv.config({ path: path.resolve(__dirname, relativeFilePath)});
-}
+const isDevelopment = (await loadEnv()) === "development";
+if (!process.env.DATABASE_URL) throw new Error("Set DATABASE_URL first");
 
 /**
  * Sample logins have published passwords, so they need proof that this is a developer's computer:
@@ -23,10 +13,9 @@ if (isDevelopment) {
  * and the database must be local. "postgres" is the database in docker-compose.dev.yml.
  */
 const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]", "postgres"];
-const isDeveloperComputer =
-  process.env.NODE_ENV === "development" &&
-  URL.canParse(process.env.DATABASE_URL ?? "") &&
-  LOCAL_HOSTS.includes(new URL(process.env.DATABASE_URL ?? "").hostname);
+const isLocalDatabase =
+  URL.canParse(process.env.DATABASE_URL) && LOCAL_HOSTS.includes(new URL(process.env.DATABASE_URL).hostname);
+const isDeveloperComputer = process.env.NODE_ENV === "development" && isLocalDatabase;
 
 const SALT_ROUNDS = 12;
 let dbOptions: Record<string, unknown> = {};
@@ -374,7 +363,12 @@ async function main() {
     console.error("❌ Technicians seeding failed:", err);
   }
 
-  if (usersFailed) throw new Error("No logins were created. See the error above.");
+  if (usersFailed) {
+    const hint = isDevelopment && !isLocalDatabase
+      ? " This database isn't on your computer, but NODE_ENV isn't set to production, so the connection isn't encrypted and most hosts refuse it. Set NODE_ENV=production in .env and run this again."
+      : "";
+    throw new Error(`No logins were created. See the error above.${hint}`);
+  }
   console.log("\n🎉 Database seeded successfully!");
 }
 

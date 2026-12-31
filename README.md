@@ -28,6 +28,8 @@ New to the project? Read these in order.
 | 5 | [RESEARCH.md](docs/RESEARCH.md) | The evidence behind the decisions. Read it when you need to know why |
 | 6 | [PROPOSALS.md](docs/PROPOSALS.md) | Ideas waiting for a decision, and the interview questions. Approved ideas move to the product requirements |
 
+To release a new version, or when a check fails on GitHub, use [RELEASE_GUIDE.md](docs/RELEASE_GUIDE.md).
+
 Steps 2 to 4 hold decisions, not code. The research is background: the decisions win if they differ.
 
 ---
@@ -157,7 +159,7 @@ Targets, features and the release each one belongs to are in [PRODUCT_REQUIREMEN
 ### Infrastructure
 | Component | Technology |
 |---|---|
-| Hosting | Railway / Render |
+| Hosting | Vercel for the website, Render for the API, worker and database |
 | Container | Docker |
 | CI/CD | GitHub Actions |
 | Monitoring | Better Stack (Logtail + Uptime) |
@@ -232,7 +234,7 @@ wanny-s-nails/
 1. **Documentation first** — All features are specified in docs before any code is written.
 2. **Schema first** — Database schema is finalised before writing service logic.
 3. **API contract first** — API shapes are agreed before frontend work begins.
-4. **Feature branches** — `feature/`, `fix/` and `chore/` branches start from `dev` and are squashed back into it. Releases go `dev` → `staging` → `main`. See [Branches](.agents/workflow.md#branches).
+4. **Feature branches** — `feature/`, `fix/` and `chore/` branches start from `dev` and are squashed back into it. Releases go `dev` → `staging` → `main`. See [Branches](.agents/workflow.md#branches) for the rules and the [release guide](docs/RELEASE_GUIDE.md) for the steps.
 5. **CI gates** — Tests, linting, and type-check must pass before merge.
 6. **Staging before production** — Every release is deployed to staging and smoke-tested first.
 
@@ -250,9 +252,9 @@ pnpm install
 # Environment files
 cp apps/api/.env.example apps/api/.env
 cp apps/worker/.env.example apps/worker/.env.development
-# Fill in both. Also create apps/packages/core/.env, which the migration and
-# seed commands read. It needs NODE_ENV=development, DATABASE_URL, and the same
-# PASSWORD_PEPPER as the API.
+cp apps/packages/core/.env.example apps/packages/core/.env.development
+# Fill in all three. The last one is for the migration and seed commands, and needs
+# the same PASSWORD_PEPPER as the API.
 
 # Start PostgreSQL and Redis
 docker compose -f docker-compose.dev.yml up -d postgres redis
@@ -272,10 +274,33 @@ pnpm --filter ./apps/worker dev     # Background worker
 ### Logins
 
 - **On your computer**, the seed creates sample logins, listed in `apps/packages/core/prisma/seed.ts`. It does this only when `NODE_ENV` is `development` and the database is local.
-- **Anywhere else**, no sample logins are created. For a new salon, set `OWNER_EMAIL`, `WEB_URL` and, if you like, `OWNER_NAME`, then run the seed. It prints a one-time link, which works for 48 hours. Send it to the owner, who chooses a password that nobody else sees. If it expires, run the seed again for a new one.
+- **Anywhere else**, no sample logins are created. For a new salon, set `OWNER_EMAIL`, `WEB_URL` and, if you like, `OWNER_NAME`, then run the seed as described below. It prints a one-time link, which works for 48 hours. Send it to the owner, who chooses a password that nobody else sees. If it expires, run the seed again for a new one.
 - **Everyone else** gets a login from the owner, in Settings > Logins.
 - **If the owner forgets their password**, run `pnpm --filter ./apps/packages/core db:owner-link` on the server and send them the new link. Set `OWNER_EMAIL` if there is more than one owner.
 - **The link is printed in the log**, so send it soon. It stops working once used.
+
+### Setting up the live database
+
+Do this once for a new, empty database, from your own computer. It is safe to repeat: anything that already exists is skipped.
+
+The folder `apps/packages/core` has three settings files. Git ignores all of them, so they stay on your computer.
+
+| File | What goes in it |
+|---|---|
+| `.env` | Only `NODE_ENV`. It chooses which file below is used |
+| `.env.development` | Your own database |
+| `.env.production` | The live database: `DATABASE_URL`, `WEB_URL` and `OWNER_EMAIL`. On Render, use the database's **External** address |
+
+1. In `.env`, set `NODE_ENV` to `production`.
+2. In a terminal in that folder, run:
+
+```bash
+pnpm exec prisma migrate deploy --config prisma/prisma.config.ts   # creates the tables
+pnpm db:seed                                                       # services, hours and the owner's link
+```
+
+3. Check that it says "Using production settings". Then open the owner's link and choose a password.
+4. **Set `NODE_ENV` in `.env` back to `development`.** Until you do, the commands in this folder use the live database. The ones that can erase data are blocked there.
 
 ---
 

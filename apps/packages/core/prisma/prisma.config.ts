@@ -1,25 +1,19 @@
-import {resolve, dirname, join} from "path";
+import { dirname, join } from "path";
 import { defineConfig, env } from "prisma/config";
-// import dotenv from "dotenv";
 import { fileURLToPath } from "url";
+import { loadEnv } from "./load-env";
 
+const __dirName = dirname(fileURLToPath(import.meta.url));
 
+const environment = await loadEnv();
 
-const environment = process.env.NODE_ENV || "development"
-
-const isDevelopment = environment === "development"
-  const __fileName = fileURLToPath(import.meta.url)
-const __dirName = dirname(__fileName)
-
-if(isDevelopment) {
-  const dotenv = await import("dotenv")
-
-dotenv.config({ path: resolve(__dirName, `../.env`) });
+// These can erase data, so they are for a developer's own database only
+const ERASING = ["migrate reset", "migrate dev", "db push"];
+const command = process.argv.slice(2).filter((arg) => !arg.startsWith("-")).join(" ");
+const erasing = ERASING.find((name) => command.startsWith(name));
+if (environment === "production" && erasing) {
+  throw new Error(`"prisma ${erasing}" can erase data, so it is blocked in production. To add tables there, use "prisma migrate deploy". To work on your own database, set NODE_ENV=development in .env`);
 }
-
-
-
-
 
 export default defineConfig({
   schema: join(__dirName, "schema.prisma"),
