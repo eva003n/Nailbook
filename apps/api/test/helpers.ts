@@ -32,18 +32,6 @@ async function saveSession(role: Role, userId = OWNER_ID) {
   });
 }
 
-/** Sign a JWT for test requests (bypasses login flow). */
-export function signToken(overrides?: { userId?: string; email?: string; role?: string }) {
-  const payload = {
-    userId: overrides?.userId ?? "00000000-0000-4000-8000-000000000001",
-    email: overrides?.email ?? "owner@test.com",
-    role: overrides?.role ?? "OWNER",
-  };
-  return jwt.sign(payload, process.env.JWT_SECRET ?? "test-jwt-secret-secret-secret", {
-    expiresIn: "1h",
-  });
-}
-
 /** Signed-in session cookie for Supertest. Sessions are created by `clearAll()`. */
 export function authHeader(role: Role = "OWNER") {
   const secret = (process.env.COOKIE_SECRET ?? "").split(",")[0]!;

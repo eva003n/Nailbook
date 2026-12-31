@@ -14,7 +14,10 @@ if (isDevelopment) {
   });
 }
 
+import { withoutBlanks } from "@nailbook/core";
 import { z } from "zod";
+
+const required = (name: string) => z.string(`${name} is required`);
 
 const schema = z.object({
   APP_NAME: z.string().default("Nailbook"),
@@ -22,9 +25,9 @@ const schema = z.object({
     .enum(["development", "staging", "production"])
     .default("development"),
   // Redis (required for BullMQ)
-  REDIS_URL: z.string().min(1, "REDIS_URL is required"),
+  REDIS_URL: required("REDIS_URL").regex(/^rediss?:\/\//, "REDIS_URL must start with redis:// or rediss://"),
   // Database (required for Prisma)
-  DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+  DATABASE_URL: required("DATABASE_URL").regex(/^postgres(ql)?:\/\//, "DATABASE_URL must start with postgresql://"),
 
   // Shown in messages to clients
   SALON_NAME: z.string().default("Nailbook"),
@@ -36,14 +39,12 @@ const schema = z.object({
   AT_SENDER_ID: z.string().default(""),
 
   // Daraja / M-Pesa (required for STK push + verification)
-  DARAJA_CONSUMER_KEY: z.string().min(1, "DARAJA_CONSUMER_KEY is required"),
-  DARAJA_CONSUMER_SECRET: z
-    .string()
-    .min(1, "DARAJA_CONSUMER_SECRET is required"),
-  DARAJA_SHORTCODE: z.string().min(1, "DARAJA_SHORTCODE is required"),
-  DARAJA_PASSKEY: z.string().min(1, "DARAJA_PASSKEY is required"),
-  DARAJA_CALLBACK_URL: z.url(" DARAJA_CALLBACK_URL is required"),
-  DARAJA_BASE_URL: z.url("DARAJA_BASE_URL is required"),
+  DARAJA_CONSUMER_KEY: required("DARAJA_CONSUMER_KEY"),
+  DARAJA_CONSUMER_SECRET: required("DARAJA_CONSUMER_SECRET"),
+  DARAJA_SHORTCODE: required("DARAJA_SHORTCODE"),
+  DARAJA_PASSKEY: required("DARAJA_PASSKEY"),
+  DARAJA_CALLBACK_URL: z.url("DARAJA_CALLBACK_URL must be a full web address"),
+  DARAJA_BASE_URL: z.url("DARAJA_BASE_URL must be a full web address"),
   // Email (Resend) — optional; without both, emails are marked as not sent
   RESEND_API_KEY: z.string().default(""),
   /** e.g. "Nailbook <bookings@example.com>", on a domain verified with Resend */
@@ -52,12 +53,12 @@ const schema = z.object({
   VAPID_SUBJECT: z.string().default(""),
   VAPID_PUBLIC_KEY: z.string().default(""),
   VAPID_PRIVATE_KEY: z.string().default(""),
-  LOG_LEVEL: z.string().default("info"),
+  LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error", "fatal", "silent"]).default("info"),
   LOGTAIL_INGESTION_HOST: z.string().default(""),
   LOGTAIL_SOURCE_TOKEN: z.string().default(""),
 });
 
-const parsed = schema.safeParse(process.env);
+const parsed = schema.safeParse(withoutBlanks(process.env));
 
 if (!parsed.success) {
   console.error(

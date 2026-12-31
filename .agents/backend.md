@@ -28,12 +28,12 @@ await prisma.$transaction([
 
 - **Queue all external calls.** STK Push, email — enqueue via BullMQ. Never call external APIs inline in a request handler.
 - **UTC in DB, EAT in UI.** Store all datetimes as UTC. Use `date-fns-tz` with `Africa/Nairobi` for slot generation. The PWA handles EAT display.
-- **Validate env at startup.** `shared/config.ts` uses a Zod `ConfigSchema`. The process exits if any required secret is missing.
+- **Validate env at startup.** Each app's `config.ts` checks its settings with Zod. The process won't start if a required one is missing, blank or clearly wrong. Keep `config.ts` and `.env.example` the same, and remove a setting nothing uses.
 - **Idempotent callbacks.** Webhook handlers check for duplicate processing before acting (see [domain.md](./domain.md) for specifics).
 
 ## Redis key naming
 
-Format: `<APP_NAME>:<process>:<store>:<key>` — e.g. `Nailbook:api:session:<sid>`, `Nailbook:api:ratelimit:<limiter>:<ip>`, `Nailbook:worker:session:<phone>`.
+Format: `<APP_NAME>:<process>:<store>:<key>` — e.g. `Nailbook:api:session:<sid>`, `Nailbook:api:ratelimit:<limiter>:<ip>`.
 
 - `<APP_NAME>:<process>:` (api | worker) is applied **once**, by the ioredis `keyPrefix` set in each process's `lib/redis.ts` (with a trailing colon). Never repeat it when building keys or setting a store's `prefix` — use only `<store>:` (e.g. `session:`, `ratelimit:<name>:`).
 - **BullMQ is the exception:** it rejects ioredis `keyPrefix`. Queues and workers use the unprefixed `queueRedis` / `bullConnection` and namespace through BullMQ's `prefix` option: `<APP_NAME>:bull:<queueName>`. Producer (`createQueues`) and consumer (`createWorker({ prefix })`) must use the identical prefix, otherwise jobs are never consumed.
@@ -66,7 +66,7 @@ The full table and the reasons are in `docs/PRODUCT_REQUIREMENTS.md`, section 3.
 - Sessions live in Redis. `endSessions(userId)` logs someone out everywhere. Call it whenever a password changes or a login is turned off.
 - One-time links: store `hashLoginToken(token)` only, return the token once with `Cache-Control: no-store`, and keep it after the `#` in links so it never reaches a log.
 - `STAFF` in history, audit and notification records means anyone who isn't the owner. The record's user id says who.
-- Webhook endpoints skip JWT — verify the sender instead (Daraja: IP allow list).
+- Webhook endpoints skip the login check — so never trust what they send. Daraja results aren't signed: the worker asks Daraja before believing "paid".
 
 ## Convention: Routes → Controllers → Services
 

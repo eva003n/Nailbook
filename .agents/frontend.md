@@ -7,7 +7,7 @@
 4. [State Management](#4-state-management)
 5. [Data Fetching & API](#5-data-fetching--api)
 6. [Runtime Validation](#6-runtime-validation)
-7. [Auth & Tokens](#7-auth--tokens)
+7. [Auth & Sessions](#7-auth--sessions)
 8. [Routing](#8-routing)
 9. [Real-time (SSE)](#9-real-time-sse)
 10. [Forms](#10-forms)
@@ -231,7 +231,7 @@ Never re-implement these inline. If a variant is missing, extend the existing co
 | State type | Where |
 |---|---|
 | Server data (bookings, customers, payments) | TanStack Query cache |
-| Auth (access token, user, role) | Zustand `auth.store.ts` |
+| Auth (who is signed in, their role) | Zustand `auth.store.ts` |
 | UI state (toast queue, sidebar open) | Zustand `ui.store.ts` |
 | Form state | React Hook Form (local to the form component) |
 | Ephemeral UI (dropdown open, hover) | `useState` (local) |
@@ -252,33 +252,13 @@ const [pendingCount, setPendingCount] = useState(0);
 
 - **Never put server data in Zustand.** TanStack Query owns all server state. Zustand is for client-only state.
 
-### Zustand store pattern
+### Auth store
 
-```typescript
-// store/auth.store.ts
-import { create } from "zustand";
-import type { User } from "@/types";
+`store/auth.store.ts` is the example to follow for a Zustand store.
 
-interface AuthState {
-  user: User | null;
-  accessToken: string | null;      // in memory only — never localStorage
-  isAuthenticated: boolean;
-  setAuth: (user: User, token: string) => void;
-  clearAuth: () => void;
-}
-
-export const useAuthStore = create<AuthState>((set) => ({
-  user: null,
-  accessToken: null,
-  isAuthenticated: false,
-
-  setAuth: (user, accessToken) =>
-    set({ user, accessToken, isAuthenticated: true }),
-
-  clearAuth: () =>
-    set({ user: null, accessToken: null, isAuthenticated: false }),
-}));
-```
+- **`status`** is `unknown` until the API has answered, then `authenticated` or `unauthenticated`. The cookie can't be read from JavaScript, so asking the API is the only way to know. Never treat `unknown` as logged out.
+- **`user`** is also saved in `localStorage`, so the installed app can open offline. It is a display hint, not proof of a login.
+- **`clearAuth()` and a change of user empty the TanStack Query cache.** Salon phones are shared, so one person must never see data loaded for another.
 
 ---
 
@@ -286,48 +266,11 @@ export const useAuthStore = create<AuthState>((set) => ({
 
 ### Axios instance
 
-```typescript
-// lib/api.ts
-import axios from "axios";
-import { useAuthStore } from "@/store/auth.store";
+All requests go through `api` in `lib/api.ts`. Never call `axios` directly: a separate instance would miss these.
 
-export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
-  withCredentials: true,   // sends httpOnly refresh token cookie
-  headers: { "Content-Type": "application/json" },
-});
-
-// Attach access token from Zustand on every request
-api.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().accessToken;
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
-
-// Silent refresh on 401
-api.interceptors.response.use(
-  (res) => res,
-  async (error) => {
-    const original = error.config;
-    if (error.response?.status === 401 && !original._retry) {
-      original._retry = true;
-      try {
-        const { data } = await api.post("/auth/refresh");
-        useAuthStore.getState().setAuth(
-          useAuthStore.getState().user!,
-          data.data.accessToken,
-        );
-        original.headers.Authorization = `Bearer ${data.data.accessToken}`;
-        return api(original);
-      } catch {
-        useAuthStore.getState().clearAuth();
-        window.location.href = "/login";
-      }
-    }
-    return Promise.reject(error);
-  },
-);
-```
+- **`withCredentials: true`** sends the session cookie. There is no `Authorization` header and nothing to attach by hand.
+- **A 401 means the session is over.** The response interceptor calls `clearAuth()`, and `ProtectedRoute` then shows the login page. Don't retry the request or handle 401 in components.
+- **`/auth/login` and `/auth/me` are left out of that,** because they deal with their own 401.
 
 ### API versioning
 
@@ -478,12 +421,15 @@ bookings?.map(...)   // only acceptable for nullable fields defined as such in s
 
 ---
 
-## 7. Auth & Tokens
+## 7. Auth & Sessions
 
-- **Access token:** stored in Zustand memory only — never `localStorage`, never `sessionStorage`.
-- **Refresh token:** `httpOnly` `Secure` `SameSite=Strict` cookie set by the API — never readable from JS.
-- **Silent refresh:** handled automatically by the Axios response interceptor in `lib/api.ts`. Never implement manual token refresh logic in components.
-- **Role-based UI:** read `role` from `useAuthStore()`. Never make a separate API call to check permissions. Never show OWNER-only UI to STAFF:
+Login uses a server-side session, not tokens. The API keeps it in Redis and gives the browser a signed, `httpOnly` cookie. The diagram is in [ARCHITECTURE.md](../docs/ARCHITECTURE.md#logging-in-and-staying-logged-in).
+
+- **Never store or read a credential in the app.** There is no access token or refresh token, and no `/auth/refresh`.
+- **On start,** `initialize()` calls `GET /auth/me` once to find out who is signed in. With no connection, the app trusts the saved `user` until the next request.
+- **A login ends after 30 minutes without a request,** and 12 hours after signing in at the latest. Every request renews the cookie, and `useSSE` sends one at each ping while a staff screen is open.
+- **The API can end a session at any time,** when a password changes or the owner turns a login off. The next request gets a 401.
+- **Role-based UI:** read `role` from `useAuthStore()`. Never make a separate API call to check permissions. Never show OWNER-only UI to other roles. For client details use `seesAllClients` from `lib/roles.ts`: the owner and receptionists see every client, a technician only their own:
 
 ```tsx
 // ✅
@@ -495,8 +441,8 @@ const { data: permissions } = usePermissions();
 ```
 
 - **Client-side role checks are UX only, not a security boundary.** The API must independently enforce authorization on every endpoint — the frontend hiding a button is never the only thing standing between STAFF and an OWNER-only action.
-- **Logout:** call `clearAuth()` on the store + redirect to `/login`. The `httpOnly` cookie is cleared by the API response to `POST /auth/logout`.
-- **Multi-tab logout:** broadcast logout across tabs via a `BroadcastChannel` (or `storage` event on a non-sensitive sentinel key) so that logging out in one tab clears auth state in all open tabs.
+- **Logout:** call `logout()` on the store, never `clearAuth()` alone. It ends the session on the API first, and clears the app even if that request fails.
+- **Other tabs** aren't told about a logout. They go to the login page at their next request.
 
 ---
 
@@ -504,7 +450,7 @@ const { data: permissions } = usePermissions();
 
 ### Route structure
 ```
-Public:     /  /faq  /book  /my-booking  /admin/login
+Public:     /  /faq  /book  /my-booking  /admin/login  /admin/set-password
 Staff:      /admin/dashboard  /admin/calendar  /admin/bookings  /admin/bookings/new
             /admin/bookings/:id  /admin/bookings/:id/reschedule  /admin/customers  /admin/customers/:id
             /admin/notifications  /admin/more  /admin/settings  /admin/settings/device
@@ -514,7 +460,7 @@ Owner only: /admin/payments  /admin/settings/technicians/(new|:id)  /admin/setti
 ### Rules
 
 - **Creating and rescheduling a booking are full pages** with their own address, as in the approved design. Never use component boolean state for modals that have their own URL. Browser back button and swipe-back dismiss them automatically.
-- **Protected routes** wrapped in a single `<ProtectedRoute>` layout component that checks `isAuthenticated` from the auth store.
+- **Protected routes** wrapped in a single `<ProtectedRoute>` layout component that reads `status` from the auth store. It shows a loading sign while `status` is `unknown`, so a signed-in person never sees the login page flash.
 - **Params validated immediately:**
 
 ```tsx
@@ -527,79 +473,15 @@ if (!id) throw new Error("Missing booking ID");   // caught by error boundary
 
 ## 9. Real-time (SSE)
 
-```typescript
-// hooks/useSSE.ts
-import { useEffect, useRef } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { useAuthStore } from "@/store/auth.store";
-import { bookingKeys } from "@/pages/bookings/hooks/useBookings";
+The API tells open staff screens when something changed on another device. The connection is in `lib/sse/`, and `hooks/useSSE.ts` decides what each event refreshes.
 
-export function useSSE() {
-  const queryClient = useQueryClient();
-  const { accessToken } = useAuthStore();
-  const esRef = useRef<EventSource | null>(null);
-  const reconnectTimer = useRef<ReturnType<typeof setTimeout>>();
-  const bannerTimer = useRef<ReturnType<typeof setTimeout>>();
-
-  useEffect(() => {
-    if (!accessToken) return;
-
-    const connect = () => {
-      const es = new EventSource(
-        `${import.meta.env.VITE_API_URL}/events?token=${accessToken}`,
-      );
-      esRef.current = es;
-
-      es.addEventListener("booking.created", () => {
-        queryClient.invalidateQueries({ queryKey: bookingKeys.all });
-      });
-
-      es.addEventListener("booking.approved", () => {
-        queryClient.invalidateQueries({ queryKey: bookingKeys.all });
-      });
-
-      es.addEventListener("booking.cancelled", () => {
-        queryClient.invalidateQueries({ queryKey: bookingKeys.all });
-      });
-
-      es.addEventListener("payment.completed", () => {
-        queryClient.invalidateQueries({ queryKey: ["payments"] });
-        queryClient.invalidateQueries({ queryKey: bookingKeys.all });
-      });
-
-      es.onerror = () => {
-        es.close();
-        // Silent reconnect after 5s
-        reconnectTimer.current = setTimeout(connect, 5_000);
-        // Show banner after 30s of failed reconnects
-        bannerTimer.current = setTimeout(() => {
-          // dispatch to ui.store: showSSEBanner = true
-        }, 30_000);
-      };
-
-      es.onopen = () => {
-        clearTimeout(bannerTimer.current);
-        // dispatch to ui.store: showSSEBanner = false
-      };
-    };
-
-    connect();
-
-    return () => {
-      esRef.current?.close();
-      clearTimeout(reconnectTimer.current);
-      clearTimeout(bannerTimer.current);
-    };
-  }, [accessToken, queryClient]);
-}
-```
-
-**Rules:**
-- `useSSE` is called once, in `DashboardPage` only.
-- SSE events **invalidate TanStack Query cache** — they never write directly to Zustand or component state.
-- Always clean up `EventSource` and timers in the `useEffect` return function.
-- The browser tab limits concurrent `EventSource` connections per origin (6 in most browsers). Never open a second `EventSource` elsewhere in the app — all real-time concerns route through this single connection and fan out via query invalidation.
-- When the tab is backgrounded (`document.visibilityState === "hidden"`), do not force-close the connection — let the browser/OS manage it — but on `visibilitychange` back to `"visible"`, proactively call `refetch()` on the dashboard's primary queries in case events were missed while suspended.
+- **`useSSE` is called once,** around the staff app in `App.tsx`, so it covers every staff page. The public website doesn't use it.
+- **Never open a second `EventSource`.** Browsers allow only about 6 connections to one address. To react to a new event, add it in `useSSE`.
+- **The session cookie signs the connection in** (`withCredentials`). Never put a credential in the address: addresses end up in logs.
+- **An event only says that something changed.** It invalidates TanStack Query data, which is then loaded again. Never write event data to Zustand or component state.
+- **Reconnecting is done by the browser.** While the connection is down, `sseBannerVisible` in the UI store shows a banner. Don't add timers.
+- **Unsubscribe and disconnect** in the `useEffect` return function.
+- **To test with pretend events,** set `VITE_ENV` to `testing`. They come from `lib/sse/mock.ts`. Everything else still needs the API.
 
 ---
 
@@ -715,7 +597,7 @@ const DashboardPage = lazy(() => import("./pages/dashboard/DashboardPage"));
 
 - Initial JS payload (everything loaded before first interaction) must stay under **200KB gzipped**. CI fails the build if this is exceeded.
 - Run `vite-bundle-visualizer` (or equivalent) before merging any PR that adds a new dependency over 20KB gzipped.
-- Lighthouse CI runs on every PR against a fixed set of routes (`/login`, `/dashboard`, `/bookings`). Minimum scores to merge: **Performance ≥ 90, Accessibility ≥ 95, Best Practices ≥ 95, PWA ✅ installable**.
+- Lighthouse CI runs on every PR against a fixed set of routes (`/admin/login`, `/admin/dashboard`, `/admin/bookings`). Minimum scores to merge: **Performance ≥ 90, Accessibility ≥ 95, Best Practices ≥ 95, PWA ✅ installable**.
 - Core Web Vitals targets (measured on a throttled mid-tier Android profile, matching the primary user base): **LCP < 2.5s, INP < 200ms, CLS < 0.1**.
 
 ---
@@ -877,7 +759,7 @@ export function useOnline() {
 - **Content Security Policy:** served via response header (not `<meta>` tag) by the hosting layer, minimum: `default-src 'self'; connect-src 'self' <API origin> <SSE origin>; img-src 'self' data: <CDN origin>; script-src 'self'; style-src 'self' 'unsafe-inline'` (the `style-src unsafe-inline` is a Tailwind/CSS-in-JS concession — tighten with nonces if a future build supports it). No inline `<script>` tags anywhere in `index.html`.
 - **No `dangerouslySetInnerHTML`** unless the content has passed through a sanitizer (e.g. DOMPurify) immediately before render, with the sanitizer call colocated with the render — never sanitize "upstream and trust it later."
 - **No `eval`, `new Function()`, or dynamic `import()` of a URL built from user input.**
-- **CSRF:** since refresh tokens are `httpOnly`/`SameSite=Strict` cookies (§7), CSRF risk is already substantially mitigated; state-changing requests (`POST`/`PATCH`/`DELETE`) still require the `Authorization: Bearer` header to succeed, which a cross-site form post cannot forge.
+- **CSRF:** the live website and API are on different sites, so the session cookie is `SameSite=None` and the browser sends it from any site. The API is what protects us: it refuses changes from an origin that isn't in `CORS_ORIGIN`. A new website address must be added there, or every change from it fails.
 - **Dependency hygiene:** `npm audit` (or equivalent) runs in CI on every PR; builds fail on new **high/critical** advisories. Renovate/Dependabot kept on auto-merge for patch-level security updates only.
 - **No secrets in client bundles.** Anything under `import.meta.env.VITE_*` is public by definition — never put an API key with write/billing scope there. Server-only secrets stay server-only.
 - **Source maps:** generated on every production build for error-tracking (§17), but uploaded directly to the error-tracking provider and **not** publicly served alongside the deployed bundle.
@@ -915,7 +797,7 @@ export function useOnline() {
 ## 19. Browser Support
 
 - **Target matrix:** last 2 versions of Chrome, Safari, and Firefox; current Safari and Chrome on iOS/Android. No IE11, no legacy Edge.
-- Evegry feature relying on a newer Web API (`EventSource`, `env(safe-area-inset-bottom)`, `BroadcastChannel` from §7, the Push API from §14) is checked against this matrix before use — if a target browser lacks support, the feature degrades gracefully (e.g. SSE reconnect banner still renders correctly; a missing `BroadcastChannel` simply means multi-tab logout sync is skipped, not a crash).
+- Evegry feature relying on a newer Web API (`EventSource`, `env(safe-area-inset-bottom)`, the Push API from §14) is checked against this matrix before use — if a target browser lacks support, the feature degrades gracefully (e.g. SSE reconnect banner still renders correctly).
 - Polyfills are not bundled by default. If a target browser genuinely lacks a required API, add the polyfill explicitly and note why in a code comment — never reach for a blanket `core-js` import "just in case."
 
 ---

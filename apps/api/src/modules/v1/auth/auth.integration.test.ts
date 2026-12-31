@@ -87,6 +87,22 @@ describe("auth routes — integration", () => {
     });
   });
 
+  describe("staying logged in", () => {
+    it("renews the login when an open screen checks in, and answers at once", async () => {
+      const res = await request(app).head("/api/v1/events").set(authHeader()).timeout(2000);
+
+      expect(res.status).toBe(204);
+      const expires = Date.parse(/Expires=([^;]+)/.exec(String(res.headers["set-cookie"]))![1]!);
+      expect(expires).toBeGreaterThan(Date.now() + 29 * 60_000);
+    });
+
+    it("turns away an open screen that isn't logged in", async () => {
+      const res = await request(app).head("/api/v1/events").timeout(2000);
+      expect(res.status).toBe(401);
+      expect(res.headers["set-cookie"]).toBeUndefined();
+    });
+  });
+
   describe("GET /api/v1/auth/me", () => {
     it("returns the authenticated user with 200", async () => {
       await createUser();

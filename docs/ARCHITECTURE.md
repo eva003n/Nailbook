@@ -1,6 +1,8 @@
 # Architecture — Nailbook
 
-**Version:** 1.1
+**Version:** 2.0. Updated 31 December 2026 to match the code. The WhatsApp chat was removed: clients book on the website, and messages go out by SMS and email.
+
+This document shows how the parts fit together. The rules themselves are in [PRODUCT_REQUIREMENTS.md](./PRODUCT_REQUIREMENTS.md), and the stored data is in [DATABASE_DESIGN.md](./DATABASE_DESIGN.md).
 
 ---
 
@@ -10,25 +12,23 @@
 C4Context
     title System Context for Nailbook
 
-    Person(customer, "Customer", "Kenyan nail salon customer. Books on the website and pays via M-Pesa.")
-    Person(owner, "Salon Owner", "Manages appointments and business using PWA.")
-    Person(staff, "Salon Staff", "Views schedule and manages daily bookings using PWA.")
+    Person(customer, "Client", "Books on the website and pays with M-Pesa.")
+    Person(staff, "Salon team", "Owner, receptionists and technicians. They run the day in the staff app.")
 
-    System(wannys, "Nailbook Platform", "Website booking, salon management, WhatsApp notifications, and M-Pesa payments.")
+    System(nailbook, "Nailbook", "Website booking, salon management, messages and M-Pesa payments.")
 
-    System_Ext(whatsapp, "WhatsApp Cloud API", "Meta's messaging API. Receives and sends WhatsApp messages.")
-    System_Ext(daraja, "Daraja M-Pesa API", "Safaricom's payment API. Processes STK Push payments.")
-    System_Ext(email, "Resend Email", "Email notifications.")
+    System_Ext(daraja, "M-Pesa Daraja API", "Safaricom's payment service.")
+    System_Ext(sms, "Africa's Talking", "Sends SMS to clients.")
+    System_Ext(email, "Resend", "Sends email to clients.")
+    System_Ext(push, "Browser push services", "Show alerts on staff phones and computers.")
 
-    Rel(customer, wannys, "Books appointments and manages bookings", "Website")
-    Rel(customer, whatsapp, "Receives confirmations and reminders; asks for support", "WhatsApp")
-    Rel(owner, wannys, "Manages bookings, views reports", "PWA")
-    Rel(staff, wannys, "Views schedule, handles requests", "PWA")
-    Rel(whatsapp, wannys, "Delivers incoming messages", "HTTPS Webhook")
-    Rel(wannys, whatsapp, "Sends messages to customers", "HTTPS REST API")
-    Rel(wannys, daraja, "Initiates STK Push payments", "HTTPS REST API")
-    Rel(daraja, wannys, "Delivers payment results", "HTTPS Callback")
-    Rel(wannys, email, "Sends email notifications", "HTTPS REST API")
+    Rel(customer, nailbook, "Books, pays, reschedules and cancels", "Website")
+    Rel(staff, nailbook, "Manage bookings, walk-ins and payments", "Staff app")
+    Rel(nailbook, daraja, "Sends payment prompts and checks results", "HTTPS")
+    Rel(daraja, nailbook, "Delivers payment results", "HTTPS callback")
+    Rel(nailbook, sms, "Confirmations and reminders", "HTTPS")
+    Rel(nailbook, email, "Confirmations and receipts", "HTTPS")
+    Rel(nailbook, push, "Staff alerts", "Web push")
 ```
 
 ---
@@ -39,239 +39,269 @@ C4Context
 C4Container
     title Container Diagram — Nailbook
 
-    Person(customer, "Customer", "Website booking user; receives WhatsApp notifications")
-    Person(owner, "Salon Owner / Staff", "PWA user")
+    Person(customer, "Client", "Uses the website")
+    Person(staff, "Salon team", "Uses the staff app")
 
-    Container(web, "Website and Staff PWA", "React / Vite / vite-plugin-pwa", "Customer booking and booking management website, plus installable salon management PWA.")
-    Container(api, "Backend API", "Node.js / Express / TypeScript", "REST API. Handles business logic, authentication, booking engine, payment workflows.")
-    Container(worker, "Background Worker", "BullMQ / Node.js", "Processes async jobs: reminders, STK Push, notifications.")
-    ContainerDb(postgres, "PostgreSQL", "Relational Database", "Primary data store: bookings, customers, payments, audit logs.")
-    ContainerDb(redis, "Redis", "Cache + Queue", "WhatsApp session state (TTL 30min), BullMQ job queues, auth token cache.")
+    Container(web, "Website and staff app", "React, Vite, installable PWA", "One app: the public website, and the staff app under /admin.")
+    Container(api, "API", "Node.js, Express, TypeScript", "Checks logins, applies the booking rules and saves changes. Hands slow work to the worker.")
+    Container(worker, "Background worker", "Node.js, BullMQ", "Sends payment prompts and messages, and runs the regular checks.")
+    ContainerDb(postgres, "PostgreSQL", "Database", "Bookings, clients, payments, messages and the audit log.")
+    ContainerDb(redis, "Redis", "Memory store", "Login sessions, rate limits, job queues and live updates.")
 
-    System_Ext(whatsapp, "WhatsApp Cloud API")
-    System_Ext(daraja, "Daraja M-Pesa API")
-    System_Ext(email, "Resend Email")
+    System_Ext(daraja, "M-Pesa Daraja API")
+    System_Ext(sms, "Africa's Talking")
+    System_Ext(email, "Resend")
+    System_Ext(push, "Browser push services")
 
     Rel(customer, web, "Books and manages appointments", "HTTPS")
-    Rel(customer, whatsapp, "Receives confirmations/reminders and gets support")
-    Rel(owner, web, "Uses", "Browser / Installed PWA")
-    Rel(web, api, "REST API calls", "HTTPS/JSON")
-    Rel(web, api, "Real-time updates", "WebSocket / SSE")
-    Rel(whatsapp, api, "Webhook POSTs", "HTTPS")
-    Rel(api, whatsapp, "Send messages", "HTTPS REST")
-    Rel(api, postgres, "Read/write data", "TCP / Prisma")
-    Rel(api, redis, "Session read/write, queue jobs", "TCP")
-    Rel(worker, redis, "Dequeues jobs", "TCP")
-    Rel(worker, postgres, "Read/write data", "TCP / Prisma")
-    Rel(worker, daraja, "STK Push", "HTTPS")
-    Rel(daraja, api, "Payment callback", "HTTPS")
-    Rel(worker, whatsapp, "Send reminder messages", "HTTPS REST")
-    Rel(worker, email, "Send email", "HTTPS REST")
+    Rel(staff, web, "Uses", "Browser or installed app")
+    Rel(web, api, "Requests, with the login cookie for staff", "HTTPS, JSON")
+    Rel(api, web, "Live updates for staff", "Server-Sent Events")
+    Rel(api, postgres, "Reads and writes", "Prisma")
+    Rel(api, redis, "Sessions, limits, new jobs")
+    Rel(worker, redis, "Takes jobs, publishes live updates")
+    Rel(worker, postgres, "Reads and writes", "Prisma")
+    Rel(worker, daraja, "Sends prompts and asks for results", "HTTPS")
+    Rel(daraja, api, "Payment results", "HTTPS callback")
+    Rel(worker, sms, "Sends SMS", "HTTPS")
+    Rel(worker, email, "Sends email", "HTTPS")
+    Rel(worker, push, "Sends alerts", "Web push")
 ```
+
+**Why a separate worker:** M-Pesa, SMS and email can be slow or down. The API saves the booking and answers straight away, and the worker keeps trying. If the worker is stopped, bookings still work, but no prompts or messages go out until it is back.
+
+**Shared rules:** the API and the worker both use the shared library, `apps/packages/core`. It holds the booking, walk-in, payment and message rules, so both follow the same ones.
 
 ---
 
-## C4 Level 3: Component Diagram — Backend API
+## C4 Level 3: Component Diagram — API
+
+Only the main parts are shown. Each one is a folder in `apps/api/src/modules/v1`, except the login check and the shared library.
 
 ```mermaid
 C4Component
-    title Component Diagram — Backend API
+    title Component Diagram — API
 
-    Container_Boundary(api, "Backend API") {
-        Component(authMod, "Auth Module", "Express Router", "Login, token refresh, logout.")
-        Component(bookingMod, "Bookings Module", "Express Router + Service", "Full booking lifecycle.")
-        Component(slotEngine, "Slot Engine", "Pure TypeScript", "Computes available slots from business hours, service duration, and existing bookings.")
-        Component(paymentMod, "Payments Module", "Express Router + Service", "STK Push initiation and callback handling.")
-        Component(customerMod, "Customers Module", "Express Router + Service", "Customer CRUD and history.")
-        Component(webhookMod, "Webhook Handler", "Express Router", "Receives and validates WhatsApp and Daraja webhooks.")
-        Component(fsmEngine, "WhatsApp FSM Engine", "TypeScript", "Stateless finite state machine. Loads session from Redis, processes input, returns output messages.")
-        Component(notifMod, "Notifications Module", "Service", "Queues notification jobs for BullMQ.")
-        Component(sseHandler, "SSE Handler", "Express Router", "Server-Sent Events stream. Pushes real-time booking and payment events to connected PWA clients.")
-        Component(authMw, "Auth Middleware", "Express Middleware", "Validates JWT tokens.")
-        Component(errorHandler, "Error Handler", "Express Middleware", "Maps domain errors to HTTP responses.")
+    Container(web, "Website and staff app")
+
+    Container_Boundary(api, "API") {
+        Component(public, "Public", "Module", "What the website uses. No login: a client gives their booking reference and phone number.")
+        Component(login, "Login check", "Middleware", "Checks the login session and the person's role.")
+        Component(auth, "Auth and team", "Modules", "Login, logout, one-time password links and staff logins.")
+        Component(bookings, "Bookings and slots", "Modules", "Free times and the whole life of a booking.")
+        Component(walkins, "Walk-ins", "Module", "The waiting list.")
+        Component(salon, "Salon set-up", "Modules", "Services, technicians, calendar, hours, settings and clients.")
+        Component(payments, "Payments", "Module", "Asks for payment prompts, lists payments and records refunds.")
+        Component(webhooks, "Webhooks", "Module", "Receives M-Pesa results and queues them.")
+        Component(notifications, "Notifications", "Module", "Saves messages and queues them for sending.")
+        Component(events, "Events", "Module", "Live updates for open staff screens.")
+        Component(core, "Shared library", "TypeScript", "The booking, walk-in, payment and message rules.")
     }
 
     ContainerDb(postgres, "PostgreSQL")
     ContainerDb(redis, "Redis")
-    System_Ext(whatsapp, "WhatsApp Cloud API")
-    Container(web, "PWA")
+    System_Ext(daraja, "M-Pesa Daraja API")
 
-    Rel(authMod, postgres, "Validates credentials, stores tokens")
-    Rel(bookingMod, slotEngine, "Calls to check availability")
-    Rel(bookingMod, postgres, "Persists bookings")
-    Rel(bookingMod, notifMod, "Queues notifications on state change")
-    Rel(bookingMod, sseHandler, "Emits booking events")
-    Rel(paymentMod, redis, "Queues STK Push jobs")
-    Rel(paymentMod, sseHandler, "Emits payment events")
-    Rel(webhookMod, fsmEngine, "Delegates message processing")
-    Rel(fsmEngine, redis, "Loads/saves conversation session")
-    Rel(fsmEngine, bookingMod, "Provides booking help; directs customers to the website")
-    Rel(fsmEngine, whatsapp, "Sends outbound messages")
-    Rel(notifMod, redis, "Enqueues notification jobs")
-    Rel(sseHandler, web, "Streams events", "SSE")
+    Rel(web, public, "Client requests")
+    Rel(web, login, "Staff requests")
+    Rel(login, redis, "Reads the session")
+    Rel(login, bookings, "Lets signed-in staff through")
+    Rel(auth, redis, "Starts and ends sessions")
+    Rel(public, bookings, "Books, reschedules, cancels")
+    Rel(public, payments, "Pays")
+    Rel(bookings, core, "Applies the rules")
+    Rel(walkins, core, "Applies the rules")
+    Rel(core, postgres, "Saves")
+    Rel(salon, postgres, "Saves")
+    Rel(bookings, notifications, "Tells people")
+    Rel(notifications, redis, "Queues messages")
+    Rel(payments, redis, "Queues prompts")
+    Rel(daraja, webhooks, "Payment results")
+    Rel(webhooks, redis, "Queues results")
+    Rel(redis, events, "Passes on changes")
+    Rel(events, web, "Live updates")
 ```
 
 ---
 
-## Sequence Diagram: Booking Creation (Website)
+## Logging in and staying logged in
+
+Staff log in with a **session**, not a token. The session is kept in Redis, and the browser holds only a signed cookie that scripts can't read. This lets the salon end a login at once, on every device, which a token would not.
 
 ```mermaid
 sequenceDiagram
-    actor Customer
-    participant Web as Booking Website
-    participant API as Nailbook API
-    participant DB as PostgreSQL
-    participant Queue as BullMQ
-    participant Daraja as Daraja M-Pesa
-    participant WhatsApp as WhatsApp Cloud API
-
-    Customer->>Web: Select services, add-ons, technician, date, and time
-    Web->>API: GET services and available slots
-    API->>DB: Read services, availability, and bookings
-    API-->>Web: Service catalogue and available slots
-    Customer->>Web: Enter contact details and confirm booking
-    Web->>API: POST /bookings
-    API->>DB: Validate slot and create PENDING booking
-    API->>Queue: Enqueue approval and WhatsApp confirmation jobs
-    API-->>Web: Booking reference and status
-    Web-->>Customer: Show booking confirmation and payment step
-    Customer->>Web: Confirm M-Pesa phone number and deposit
-    Web->>API: POST /payments/stk-push
-    API->>Queue: Enqueue STK Push job
-
-    Queue->>API: Process STK Push job
-    API->>+Daraja: POST /stkpush/v3/processrequest
-    Daraja-->>-API: CheckoutRequestID
-    Note over Customer: M-Pesa prompt appears on phone
-    Customer->>Daraja: Enters M-Pesa PIN
-    Daraja->>API: POST /payments/mpesa-callback
-    API->>DB: Update payment (COMPLETED) + booking (PAYMENT_COMPLETED)
-    API->>Queue: Enqueue payment confirmation WhatsApp message
-    Queue->>WhatsApp: Send payment confirmation
-    WhatsApp->>Customer: Payment and appointment status
-```
-
----
-
-## Sequence Diagram: Booking Approval (PWA)
-
-```mermaid
-sequenceDiagram
-    actor Owner
-    participant PWA as PWA (React)
-    participant SSE as SSE Handler
-    participant API as Nailbook API
-    participant DB as PostgreSQL
-    participant Queue as BullMQ
-    participant WA as WhatsApp Cloud API
-    actor Customer
-
-    PWA->>API: GET /bookings?status=PENDING (on dashboard load)
-    API->>DB: Query pending bookings
-    DB-->>API: Bookings list
-    API-->>PWA: 200 OK, bookings array
-    PWA->>SSE: Open SSE stream (GET /events)
-    PWA->>Owner: Displays pending bookings with badge
-
-    Note over SSE,PWA: New booking arrives from the website
-    SSE->>PWA: event: booking.created {bookingId, customer, service}
-    PWA->>Owner: Badge increments, toast notification shown
-
-    Owner->>PWA: Clicks booking → clicks "Approve"
-    PWA->>Owner: Shows confirmation dialog
-    Owner->>PWA: Confirms approval
-    PWA->>API: POST /bookings/:id/approve
-    API->>API: Validate JWT, check booking exists and is PENDING
-    API->>DB: UPDATE booking SET status=APPROVED
-    API->>DB: INSERT booking_status_history
-    API->>Queue: Enqueue WhatsApp confirmation job
-    API->>Queue: Schedule 24h reminder job (delayed)
-    API->>Queue: Schedule 1h reminder job (delayed)
-    API->>SSE: Emit booking.approved event
-    API-->>PWA: 200 OK, updated booking
-    SSE->>PWA: event: booking.approved {bookingId}
-    PWA->>Owner: Status badge updates to CONFIRMED, toast shown
-
-    Queue->>WA: POST /messages (booking confirmed template)
-    WA->>Customer: "Your appointment has been confirmed ✅"
-```
-
----
-
-## Sequence Diagram: Payment Processing (STK Push)
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant API as Nailbook API
-    participant DB@{"type": "database"} as PostgreSQL
-    participant Queue@{"type": "queue" } as BullMQ
-    participant Daraja as Daraja M-Pesa
-
-    Queue->>API: Dequeue STK Push job
-    API->>Daraja: POST /stkpush/v3/processrequest
-    alt Success
-        Daraja-->>API: 200 OK, CheckoutRequestID
-        API->>DB: INSERT payment_transaction (status=PENDING, checkoutRequestId)
-    else Daraja Error
-        Daraja-->>API: 4xx/5xx
-        API->>Queue: Re-enqueue with backoff (attempt 2)
-    end
-
-    Note over Daraja: Customer enters PIN on phone
-
-    Daraja->>API: POST /payments/mpesa-callback
-    API->>API: Validate callback authenticity
-    API->>DB: Check for existing transaction with MpesaReceiptNumber (idempotency)
-
-    alt Payment Successful (ResultCode=0)
-        API->>DB: UPDATE payment_transaction SET status=COMPLETED
-        API->>DB: UPDATE booking SET paymentStatus=PAID
-        API->>Queue: Enqueue WhatsApp confirmation
-    else Payment Failed (ResultCode≠0)
-        API->>DB: UPDATE payment_transaction SET status=FAILED, failureReason
-        API->>Queue: Enqueue payment status notification
-        API-->>Customer: Website offers payment retry
-    end
-```
-
----
-
-## Sequence Diagram: WhatsApp Conversation Session Management
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant WA as WhatsApp Cloud API
-    participant API as Nailbook API
-    participant FSM as FSM Engine
+    actor Staff
+    participant App as Staff app
+    participant API
     participant Redis
+    participant DB as PostgreSQL
 
-    WA->>API: POST /webhooks/whatsapp (message)
-    API->>API: Validate X-Hub-Signature-256
-    API-->>WA: 200 OK (immediate, async processing)
+    Staff->>App: Email and password
+    App->>API: Log in
+    API->>Redis: Is this login locked?
+    API->>DB: Find the person and check the password
+    API->>Redis: Save a new session
+    API-->>App: Who they are, and the session cookie
 
-    API->>Redis: GET session:+254712345678
-    alt Session exists
-        Redis-->>API: Session JSON {state, context, lastActivity}
-        API->>FSM: process(session, incomingMessage)
-    else Session expired or new
-        Redis-->>API: null
-        API->>FSM: process({state:'IDLE'}, incomingMessage)
+    Note over App,API: The browser sends the cookie with every request
+
+    App->>API: Any staff request
+    API->>Redis: Read the session, and check it wasn't ended
+    alt Session is good
+        API-->>App: The answer
+    else No session, or it was ended
+        API-->>App: Not logged in
+        App->>Staff: Shows the login page
     end
-
-    FSM->>FSM: Execute transition function for current state
-    FSM-->>API: {newState, outboundMessages, updatedContext}
-
-    API->>Redis: SET session:+254712345678 {newState, ...} EX 1800
-
-    loop For each outbound message
-        API->>WA: POST /messages
-        WA-->>API: 200 OK, message_id
-    end
-
-    Note over Redis: After 30 min inactivity, key expires automatically
-    Note over API: On expiry: next message starts fresh IDLE session
 ```
 
-> **Redis key format:** `<APP_NAME>:<process>:<store>:<key>`, e.g. `Nailbook:worker:session:254712345678`. The `<APP_NAME>:<process>:` prefix is added automatically by each process's Redis client; the keys shown in the diagram above are the logical `<store>:<key>` part. BullMQ queues use `<APP_NAME>:bull:<queueName>` instead. See `.agents/backend.md`.
+- **A login ends after 30 minutes without the app open,** and 12 hours after logging in at the latest. An open staff screen renews it every 30 seconds, so nobody is logged out in the middle of their work.
+- **Five wrong passwords** lock that login for 30 minutes.
+- **Changing a password** ends that person's other sessions. **Turning a login off** ends all of them. Their live updates stop too.
+- **Requests that change something** are refused if they come from a website that isn't on the allowed list.
+- **Clients have no login.** They see a booking with its reference and their phone number.
+
+---
+
+## Sequence Diagram: A client books on the website
+
+This shows a booking that needs a deposit. Without one, the booking is saved, the salon is alerted straight away, and no prompt is sent.
+
+```mermaid
+sequenceDiagram
+    actor Client
+    participant Web as Website
+    participant API
+    participant DB as PostgreSQL
+    participant Queue as Job queue (Redis)
+    participant Worker
+
+    Client->>Web: Chooses services, technician and day
+    Web->>API: Ask for free times
+    API->>DB: Read hours, bookings and time off
+    API-->>Web: Free times
+    Client->>Web: Gives name and phone, accepts the rules
+    Web->>API: Create the booking
+    API->>DB: Save it as waiting for approval, and hold the time
+    alt Someone else just took the time
+        DB-->>API: Refused
+        API-->>Web: That time is taken, pick another
+    else The time is free
+        API->>Queue: Send a deposit prompt
+        API-->>Web: Booking reference, and pay-by time
+        Queue->>Worker: Send the prompt
+        Note over Client,Worker: Paying is shown in the payment diagram below
+    end
+    Web->>API: Keeps checking the booking until it is paid
+```
+
+- **Double booking is stopped by the database itself,** not only by the app. Two people pressing Book at the same moment can't both get the time.
+- **If the deposit isn't paid in time,** the worker first asks M-Pesa whether it was, then cancels the booking and frees the time.
+
+---
+
+## Sequence Diagram: Staff approve a booking
+
+```mermaid
+sequenceDiagram
+    actor Staff as Owner or receptionist
+    participant App as Staff app
+    participant API
+    participant DB as PostgreSQL
+    participant Queue as Job queue (Redis)
+    participant Worker
+    actor Client
+
+    App->>API: Opens the live updates connection
+    API-->>App: A booking has changed
+    App->>API: Loads the bookings again
+    Staff->>App: Opens the booking and approves it
+    App->>API: Approve
+    API->>API: Check the session and the role
+    API->>DB: Mark as approved, with history and audit log
+    API->>Queue: Confirmation messages now
+    API->>Queue: Reminders for 24 hours and 1 hour before
+    API-->>App: Updated booking
+    API-->>App: Live update to every open staff screen
+    Queue->>Worker: Send the messages
+    Worker->>Client: SMS, and email if we have an address
+```
+
+- **The owner can switch on automatic approval.** Then a paid deposit approves the booking without this step.
+- **A live update only says that something changed.** The app then loads the new details from the API.
+- **Before sending a reminder,** the worker checks that the booking is still confirmed for the same time. Reminders that would arrive before 07:00 aren't sent.
+
+---
+
+## Sequence Diagram: An M-Pesa payment
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Client
+    participant API
+    participant Queue as Job queue (Redis)
+    participant Worker
+    participant Daraja as M-Pesa Daraja
+    participant DB as PostgreSQL
+
+    API->>Queue: Send a prompt
+    Queue->>Worker: Take the job
+    Worker->>Daraja: Send the prompt
+    alt Daraja accepts it
+        Daraja-->>Worker: Checkout number
+        Worker->>DB: Save the attempt
+        Worker->>Queue: Check again in 90 seconds
+        Daraja->>Client: Prompt on the phone
+    else Daraja refuses or is down
+        Worker->>Queue: Try again, up to 3 tries in all
+        Worker->>DB: After the last try, mark as failed
+    end
+
+    Client->>Daraja: Enters their PIN
+    Daraja->>API: Result
+    API-->>Daraja: Received
+    API->>Queue: Save the result
+    Queue->>Worker: Take the job
+
+    alt The result says paid
+        Worker->>Daraja: Is this true?
+        Daraja-->>Worker: Yes
+        Worker->>DB: Record the payment and keep the time
+        Worker->>Client: SMS and email
+    else Not paid
+        Worker->>DB: Record why
+        Note over Client: The website offers to try again
+    end
+```
+
+- **Anyone could send a fake result,** because Daraja doesn't sign them. So "paid" is believed only after asking Daraja directly.
+- **If no result arrives,** the worker asks Daraja after 90 seconds, then every 10 minutes. After two hours the owner is asked to check their M-Pesa statement.
+- **The same result can arrive twice** and is recorded once.
+- **Money received is never marked as failed.** If something doesn't match, such as the amount, the payment waits for the owner to decide.
+
+---
+
+## Regular jobs
+
+The worker runs these by itself.
+
+| How often | What it does |
+|---|---|
+| Every minute | Frees times whose deposit wasn't paid, alerts staff about paid bookings nobody has approved, and keeps the walk-in list right |
+| Every 10 minutes | Asks M-Pesa about prompts that never got an answer |
+
+---
+
+## What is kept in Redis
+
+Every name starts with the app's name, so two apps can share one Redis. **The API and the worker must have the same `APP_NAME`,** or the worker never sees the API's jobs.
+
+| Name | What it holds |
+|---|---|
+| `<APP_NAME>:api:session:…` | Login sessions |
+| `<APP_NAME>:api:ratelimit:…` | How often an address has made a request |
+| `<APP_NAME>:api:auth:…` | Wrong passwords, locked logins and ended sessions |
+| `<APP_NAME>:bull:<queue>` | The two job queues, `payments` and `notifications` |
+
+Live updates pass through a Redis channel called `events`. They aren't stored. The rules for adding a new name are in [backend.md](../.agents/backend.md#redis-key-naming).

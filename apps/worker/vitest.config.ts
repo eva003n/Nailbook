@@ -26,8 +26,6 @@ export default defineConfig({
       DARAJA_CONSUMER_SECRET: "test-fake-daraja-secret",
       DARAJA_SHORTCODE: "000000",
       DARAJA_PASSKEY: "test-fake-daraja-passkey",
-      DARAJA_STK_PUSH_URL: "/mpesa/stkpush/v1/processrequest",
-      DARAJA_STK_QUERY_URL: "/mpesa/stkpushquery/v1/query",
       DARAJA_BASE_URL: "https://test-fake-daraja.example.com",
       DARAJA_CALLBACK_URL: "https://test-fake-salon.example.com/api/v1/webhooks/daraja",
       RESEND_API_KEY: "test-fake-resend-key",
