@@ -14,9 +14,10 @@ const db = {
 };
 const add = vi.fn();
 const error = vi.fn();
+const publishEvent = vi.fn();
 const service = new NotificationService({
   prisma: db as unknown as Database, notificationQueue: { add } as unknown as Queue,
-  log: { error } as unknown as Logger, salonName: "Nailbook", webUrl: "https://nailbook.co.ke/",
+  log: { error } as unknown as Logger, salonName: "Nailbook", webUrl: "https://nailbook.co.ke/", publishEvent,
 });
 
 const booking = (email: string | null) => ({
@@ -54,6 +55,18 @@ describe("notify", () => {
     await service.notify("BOOKING_CREATED", "b1");
     await service.notify("PAYMENT_RECEIVED", "b1");
     expect(sent().every(([channel]) => channel === "PUSH")).toBe(true);
+  });
+
+  it("tells open screens once, after every alert is saved, without any details", async () => {
+    await service.notify("BOOKING_CREATED", "b1");
+    expect(publishEvent.mock.calls).toEqual([["notification.new", {}]]);
+    expect(publishEvent.mock.invocationCallOrder[0]).toBeGreaterThan(db.notification.upsert.mock.invocationCallOrder.at(-1)!);
+  });
+
+  it("doesn't tell open screens when no staff are alerted", async () => {
+    db.user.findMany.mockResolvedValue([]);
+    await service.notify("BOOKING_CONFIRMED", "b1");
+    expect(publishEvent).not.toHaveBeenCalled();
   });
 
   it("doesn't queue a message twice", async () => {

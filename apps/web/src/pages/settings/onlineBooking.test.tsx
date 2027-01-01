@@ -12,6 +12,7 @@ import { RefundsDue } from "@/pages/payments/components/RefundsDue";
 import { AskTimeOffPage } from "@/pages/technicians/AskTimeOffPage";
 import { CoverPage } from "@/pages/technicians/CoverPage";
 import { useAuthStore } from "@/store/auth.store";
+import { useUiStore } from "@/store/ui.store";
 import { BookingRulesPage } from "./BookingRulesPage";
 import { DayChangePage } from "./DayChangePage";
 import { TimeOffRequests } from "./components/TimeOffRequests";
@@ -92,6 +93,29 @@ it("saves the rules as the API expects, and stops a number outside the limits", 
   await userEvent.type(screen.getByLabelText("Pedicure chairs"), "2");
   await userEvent.click(save!);
   await waitFor(() => expect(patch).toHaveBeenCalledWith("/settings", { ...rules, depositsEnabled: true, depositPercent: 40, pedicureChairs: 2 }));
+});
+
+it("saves a switch straight away and keeps the numbers being typed", async () => {
+  const patch = vi.spyOn(api, "patch").mockResolvedValue({ data: { data: { ...rules, depositsEnabled: true } } });
+  open(<BookingRulesPage />);
+  const percent = await screen.findByLabelText<HTMLInputElement>("Deposit, %");
+  await userEvent.clear(percent);
+  await userEvent.type(percent, "40");
+  const toggle = screen.getByRole("switch", { name: "Ask for a deposit online" });
+  await userEvent.click(toggle);
+  await waitFor(() => expect(useUiStore.getState().toasts.at(-1)?.message).toBe("New website bookings now ask for a deposit."));
+  expect(patch.mock.calls).toEqual([["/settings", { depositsEnabled: true }]]);
+  expect(toggle.getAttribute("aria-checked")).toBe("true");
+  expect(percent.value).toBe("40");
+});
+
+it("puts a switch back when it couldn't be saved", async () => {
+  vi.spyOn(api, "patch").mockRejectedValue(failure("INTERNAL_ERROR"));
+  open(<BookingRulesPage />);
+  const toggle = await screen.findByRole("switch", { name: "Ask for a deposit online" });
+  await userEvent.click(toggle);
+  await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("false"));
+  expect(useUiStore.getState().toasts.at(-1)?.type).toBe("error");
 });
 
 it("keeps the rules page for the owner", () => {

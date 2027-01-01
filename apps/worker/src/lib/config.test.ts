@@ -23,6 +23,11 @@ describe("worker settings", () => {
     expect(await load({ APP_NAME: "", LOG_LEVEL: "", AT_API_KEY: "", VAPID_PUBLIC_KEY: "" })).toMatchObject({ APP_NAME: "Nailbook", LOG_LEVEL: "info", AT_API_KEY: "", VAPID_PUBLIC_KEY: "" });
   });
 
+  it("drops quotes and spaces pasted around a value, but not ones inside it", async () => {
+    expect(await load({ DARAJA_SHORTCODE: ' "000000" ', DARAJA_PASSKEY: "'test-passkey'\n", SALON_NAME: '"Wanny\'s Nails"' }))
+      .toMatchObject({ DARAJA_SHORTCODE: "000000", DARAJA_PASSKEY: "test-passkey", SALON_NAME: "Wanny's Nails" });
+  });
+
   it.each([
     "DATABASE_URL", "REDIS_URL", "DARAJA_BASE_URL", "DARAJA_CONSUMER_KEY", "DARAJA_CONSUMER_SECRET",
     "DARAJA_SHORTCODE", "DARAJA_PASSKEY", "DARAJA_CALLBACK_URL",
@@ -35,6 +40,8 @@ describe("worker settings", () => {
     ["DATABASE_URL", "your database url"],
     ["REDIS_URL", "localhost"],
     ["DARAJA_CALLBACK_URL", "example"],
+    ["DARAJA_SHORTCODE", "my paybill"],
+    ["DARAJA_PASSKEY", "\"\""],
   ])("won't start when %s is %s", async (name, value) => {
     await expect(load({ [name]: value })).rejects.toThrow("Invalid environment variables");
   });

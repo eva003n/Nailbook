@@ -17,6 +17,13 @@ if (isDevelopment) {
 import { withoutBlanks } from "@nailbook/core";
 import { z } from "zod";
 
+/**
+ * Hosts such as Render use a value exactly as pasted, while .env files drop quotes and
+ * spaces around it. Without this, a quoted passkey works locally and fails when live.
+ */
+const asTyped = (env: Record<string, string | undefined>) =>
+  Object.fromEntries(Object.entries(env).map(([name, value]) => [name, value?.trim().replace(/^(["'])(.*)\1$/s, "$2").trim()]));
+
 const required = (name: string) => z.string(`${name} is required`);
 
 const schema = z.object({
@@ -41,7 +48,7 @@ const schema = z.object({
   // Daraja / M-Pesa (required for STK push + verification)
   DARAJA_CONSUMER_KEY: required("DARAJA_CONSUMER_KEY"),
   DARAJA_CONSUMER_SECRET: required("DARAJA_CONSUMER_SECRET"),
-  DARAJA_SHORTCODE: required("DARAJA_SHORTCODE"),
+  DARAJA_SHORTCODE: required("DARAJA_SHORTCODE").regex(/^\d+$/, "DARAJA_SHORTCODE must be only digits"),
   DARAJA_PASSKEY: required("DARAJA_PASSKEY"),
   DARAJA_CALLBACK_URL: z.url("DARAJA_CALLBACK_URL must be a full web address"),
   DARAJA_BASE_URL: z.url("DARAJA_BASE_URL must be a full web address"),
@@ -58,7 +65,7 @@ const schema = z.object({
   LOGTAIL_SOURCE_TOKEN: z.string().default(""),
 });
 
-const parsed = schema.safeParse(withoutBlanks(process.env));
+const parsed = schema.safeParse(withoutBlanks(asTyped(process.env)));
 
 if (!parsed.success) {
   console.error(
