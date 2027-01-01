@@ -29,7 +29,14 @@ cleanupOutdatedCaches();
 // with real array of { url, revision } for every asset matched
 // by injectManifest.globPatterns in vite.config.ts.
 // You never populate this array yourself
-precacheAndRoute(self.__WB_MANIFEST);
+//
+// The web app manifest is left out so the browser always gets it from the site.
+// A saved copy would show old install pictures until the next version takes over.
+precacheAndRoute(
+  self.__WB_MANIFEST.filter(
+    (entry) => (typeof entry === "string" ? entry : entry.url) !== "manifest.webmanifest",
+  ),
+);
 
 // new service worker claims existing clients
 clientsClaim();
