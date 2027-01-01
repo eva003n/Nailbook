@@ -1,5 +1,6 @@
 import pino from "pino";
 import type { Config} from "./config.js";
+import { hideClientDetails } from "./hideClientDetails.js";
 
 
 export  function createLogger(_config: Config) {
@@ -101,6 +102,9 @@ export  function createLogger(_config: Config) {
         ],
         censor: "[REDACTED]",
       },
+
+      // Safety net for details that slip into a message or an error
+      hooks: { streamWrite: hideClientDetails },
 
       // Static fields added to every log line
       base: { service: _config.APP_NAME, env: _config.NODE_ENV },
