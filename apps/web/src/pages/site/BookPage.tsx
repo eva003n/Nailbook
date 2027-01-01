@@ -67,7 +67,8 @@ export function BookPage() {
   const { register, formState: { errors, isValid } } = form;
   const details = form.watch();
   const [agreed, setAgreed] = useState(false);
-  const [accepted, setAccepted] = useState(false);
+  /** Which rules were ticked, so changed rules have to be accepted again. */
+  const [acceptedVersion, setAcceptedVersion] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
@@ -91,6 +92,8 @@ export function BookPage() {
   const phone = toKenyanPhone(details.phone);
   const depositKes = rules.data?.depositsEnabled ? depositFor(sum.priceKes, rules.data.depositPercent) : 0;
 
+  const accepted = acceptedVersion !== null && acceptedVersion === rules.data?.version;
+
   // After booking: watch the deposit until it is paid, or the time runs out.
   const lookup = create.data?.deposit && phone ? { reference: create.data.reference, phone } : null;
   const live = usePublicBooking(lookup);
@@ -98,14 +101,16 @@ export function BookPage() {
   const booked = create.data && (live.data ?? create.data);
   const state = booked && depositState(booked);
   const isDone = state === "none" || state === "paid";
-  const stepCount = depositKes > 0 || create.data?.deposit ? REVIEW + 1 : REVIEW;
+  // Once booked, only what the salon really asked for counts.
+  const deposit = booked ? booked.deposit?.amountKes ?? 0 : depositKes;
+  const stepCount = deposit > 0 ? REVIEW + 1 : REVIEW;
 
   const ready = [
     chosen.length > 0 && chosen.length <= MAX_SERVICES,
     able.length > 0,
     time !== null,
     isValid,
-    agreed && Boolean(rules.data) && (depositKes === 0 || accepted),
+    agreed && Boolean(rules.data) && !rules.isFetching && (depositKes === 0 || accepted),
   ][step - 1];
 
   const submit = () => {
@@ -127,7 +132,7 @@ export function BookPage() {
           const code = apiErrorCode(error);
           if (code === "RULES_NOT_ACCEPTED") {
             setNotice("The salon has just changed its booking rules. Please read them again.");
-            setAccepted(false);
+            setAcceptedVersion(null);
             void rules.refetch();
             return;
           }
@@ -147,7 +152,11 @@ export function BookPage() {
     if (!ready) return;
     setNotice(null);
     if (step === REVIEW) submit();
-    else setStep(step + 1);
+    else {
+      // The rules may have changed while the client was choosing.
+      if (step + 1 === REVIEW) void rules.refetch();
+      setStep(step + 1);
+    }
   };
   const back = () => {
     setNotice(null);
@@ -155,14 +164,14 @@ export function BookPage() {
   };
 
   const done = isDone ? booked : undefined;
-  const summary = { chosen, technicianName: booked?.technicianName ?? technician?.name ?? null, time: booked?.appointmentAt ?? time, sum, depositKes: booked?.deposit?.amountKes ?? depositKes };
+  const summary = { chosen, technicianName: booked?.technicianName ?? technician?.name ?? null, time: booked?.appointmentAt ?? time, sum, depositKes: deposit };
   const again = () => {
     create.reset();
     setPicked([]);
     setTechnicianId(null);
     setTime(null);
     setAgreed(false);
-    setAccepted(false);
+    setAcceptedVersion(null);
     setStep(1);
   };
   /** The deposit wasn't paid in time: keep everything except the time. */
@@ -327,7 +336,7 @@ export function BookPage() {
                     <Row label="Phone">{formatPhone(phone)}</Row>
                     {details.email.trim() && <Row label="Email">{details.email.trim()}</Row>}
                   </dl>
-                  {rules.isError ? (
+                  {rules.isLoadingError ? (
                     <ErrorState heading="We couldn't load the booking rules" message="Check your connection and try again." onRetry={() => void rules.refetch()} />
                   ) : !rules.data ? (
                     <Skeleton height={140} className="my-5" />
@@ -340,7 +349,7 @@ export function BookPage() {
                           <li>We wait 15 minutes if you're late.</li>
                         </ul>
                       </div>
-                      <Checkbox checked={accepted} onChange={setAccepted}>I accept these rules</Checkbox>
+                      <Checkbox checked={accepted} onChange={(on) => setAcceptedVersion(on ? rules.data.version : null)}>I accept these rules</Checkbox>
                     </>
                   ) : (
                     <div className="my-5 rounded-(--radius-lg) bg-petal p-5">

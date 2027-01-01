@@ -797,6 +797,10 @@ Opening hours, team, logins, services, messages, alerts, password and colours.
 
 The numbers behind online booking: deposit, free cancellation, notice, clean-up, pedicure chairs and leave days. They were assumptions, so the owner can change them without a developer.
 
+**The two switches save as soon as they are flipped,** and a message confirms it. The numbers need **Save rules**, because a half-typed number must not count. The switches used to wait for Save rules too, so the owner turned deposits off, didn't press it, and clients were still asked to pay (1 January 2027).
+
+**Clients see a change straight away.** The website asks for the rules again when a page opens, when the client comes back to it, and before they check their booking. If the rules changed, they must accept them again. Bookings already made keep the rules the client accepted.
+
 | | |
 |---|---|
 | **State** | Built (release 2) |

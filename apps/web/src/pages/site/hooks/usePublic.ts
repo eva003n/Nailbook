@@ -24,7 +24,7 @@ export function usePublicServices() {
   });
 }
 
-/** Deposit, cancelling and how far ahead clients can book. */
+/** Deposit, cancelling and how far ahead clients can book. Asked again on every visit, because the owner can change them at any time. */
 export function usePublicBookingRules() {
   return useQuery({
     queryKey: ["public", "booking-rules"],
@@ -32,7 +32,8 @@ export function usePublicBookingRules() {
       const { data } = await api.get("/public/booking-rules");
       return validateOrThrow(PublicBookingRulesSchema, data.data, "public booking rules");
     },
-    staleTime: 5 * 60_000,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 }
 
