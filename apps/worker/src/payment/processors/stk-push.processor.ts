@@ -4,6 +4,7 @@ import { log as logger, prisma, _config as config } from "../../lib/index.js";
 import { mpesaHttpClient } from "../../lib/mpesa-httpclient.js";
 import { paymentQueue } from "../../lib/queues.js";
 import { callbackUrlFor, darajaCredentials } from "../daraja.js";
+import { promptRefusal } from "../refusal.js";
 import { markPromptNotSent } from "./payment-verify.processor.js";
 
 const log = logger.child({ module: "job:stk-push" });
@@ -20,7 +21,6 @@ interface DarajaPromptResponse {
   MerchantRequestID: string;
   CheckoutRequestID: string;
   ResponseCode: string;
-  ResponseDescription: string;
 }
 
 /** These fail before anything reaches Daraja. */
@@ -84,14 +84,14 @@ export async function stkPushProcessor(job: Job<StkPushJobData>): Promise<void> 
       TransactionDesc: "Booking payment",
     });
     prompt = response.data;
-    if (prompt.ResponseCode !== "0") throw new Error(`Daraja rejected the prompt: ${prompt.ResponseDescription}`);
+    if (prompt.ResponseCode !== "0") throw new Error(`M-Pesa rejected the prompt with code ${prompt.ResponseCode}`);
   } catch (error) {
     if (mayHaveBeenSent(error)) {
       // Stays pending: the client can ask again in 90 seconds, and the sweep expires it if they don't.
       log.error({ event: "stk_push.no_answer", bookingId, paymentId, attemptId, error: String(error) }, "M-Pesa didn't answer, so the prompt may or may not have been sent");
       return;
     }
-    log.error({ event: "stk_push.failed", bookingId, error: String(error) }, "Could not send the M-Pesa prompt");
+    log.error({ event: "stk_push.failed", bookingId, error: String(error), refusal: promptRefusal(error) }, "Could not send the M-Pesa prompt");
     await prisma.paymentTransaction.update({ where: { id: attemptId }, data: { resultDesc: "The prompt was not sent" } });
     // Last try: let the client see it failed, so they can ask for another.
     if (job.attemptsMade + 1 >= (job.opts.attempts ?? 1)) await markPromptNotSent(paymentId, bookingId, "FAILED");

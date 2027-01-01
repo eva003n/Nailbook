@@ -172,6 +172,22 @@ In the worker's log, search for `mpesa.authorization.failed` and read the `reaso
 | **could not connect** | The address is wrong, or the worker has no connection | Check `DARAJA_BASE_URL` for typing mistakes |
 | **no usable access token** | Something other than the sign-in service answered | Check `DARAJA_BASE_URL`, then try again later |
 
+**If sign-in worked but the prompt was refused,** search for `stk_push.failed` instead and read `refusal`. It holds Safaricom's error code and a reason:
+
+| Reason | What to do |
+|---|---|
+| **another M-Pesa prompt is still open on this phone** | Close it on the phone, wait a few minutes and ask once more |
+| **DARAJA_SHORTCODE and DARAJA_PASSKEY don't match** | Copy both again from the Daraja website. They must belong together. When testing, use the test pair shown there |
+| **DARAJA_SHORTCODE is wrong, or not set up for prompts** | Check the number. On the live service, check that M-Pesa Express is switched on for it |
+| **DARAJA_CALLBACK_URL was not accepted** | It must be your live API's `https` address ending in `/api/v1/webhooks/daraja` |
+| **the sign-in was not accepted** | Check that the keys and `DARAJA_BASE_URL` are for the same system, then restart the worker |
+| **M-Pesa is busy** | Wait, then send another prompt |
+| **unknown** | Look up the code on the Daraja website. Try the M-Pesa Express simulator there too: if it also fails, the problem is at Safaricom |
+
+The meanings come from third-party guides and experience, because Safaricom's own list couldn't be read.
+
+**If it works on your computer but not on Render,** a setting is probably different. Compare each `DARAJA_` setting with your own file, and paste it again. Only `DARAJA_CALLBACK_URL` should differ. This happened on 1 January 2027. The worker now ignores quotes and spaces pasted around a value, and won't start if the shortcode isn't a number.
+
 **When Safaricom doesn't answer:**
 
 1. Send another prompt. If it works, it was a passing problem. The test system (`sandbox`) does this at times.
