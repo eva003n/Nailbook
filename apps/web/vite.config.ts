@@ -31,7 +31,7 @@ export default defineConfig({
         name: "Nailbook",
         short_name: "Nailbook",
         description:
-          "Booking management for Nailbook salon — appointments, payments, and customers in one place.\n\nThe app can be installed to the home screen of your mobile device or desktop ",
+          "Run the salon's day from one place. See who is next, approve bookings, plan each technician's day, serve walk-ins in turn, and keep track of clients, deposits and M-Pesa payments.",
         //display_override: ["window-controls-overlay"], // make the app more native by inserting app content in title bar
         display: "standalone",
         orientation: "portrait",
