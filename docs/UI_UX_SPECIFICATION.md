@@ -241,7 +241,8 @@ Payment has its own label: **Unpaid**, **Deposit paid**, **Paid**, **In review**
 | Suggesting installation | To staff only, never clients |
 | iPhone | Step-by-step pictures, because there is no automatic prompt |
 | Android | An install button when the browser offers one, plus step-by-step pictures |
-| Pictures in the install window | Today, Calendar, Bookings and Walk-ins, because they are built and show the daily work. Computers show the desktop pictures. Android phones and tablets show the phone ones, as Chrome has no separate tablet set. iPhone and iPad show none. They are cut from `docs/screenshots`, so replace them when those screens change |
+| Description in the install window | "Run the salon's day from one place. See who is next, approve bookings, plan each technician's day, serve walk-ins in turn, and keep track of clients, deposits and M-Pesa payments." It names only what is built, so add checkout, stock, commission and reports when they work |
+| Pictures in the install window | Today, Calendar, Bookings and Walk-ins, because they are built and show the daily work. Computers show the desktop pictures. Android phones and tablets show the phone ones, as Chrome has no separate tablet set. iPhone and iPad show none. They are cut from `docs/screenshots`, so replace them when those screens change. The app never saves the list of pictures for offline use, so new ones show after a release |
 | After installing | Ask to allow alerts, explain why, then send a test |
 | Alerts refused | Explain how to turn them on later. Don't keep asking |
 | Offline | A banner says so and shows when the data was last updated |
