@@ -19,6 +19,8 @@ export default defineConfig({
 
       injectManifest: {
         globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
+        // Only the install window uses these, so don't download them for offline use
+        globIgnores: ["images/screenshots/**"],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB
       },
       showMaximumFileSizeToCacheInBytesWarning: true,
@@ -78,26 +80,68 @@ export default defineConfig({
         ],
 
         /**
-         * Only 8 screenshots at max
-         * Only jpeg and png
-         * Same form-factor must have same aspect ratio
-         * Width and height within 320px-3840px
+         * Shown in the browser's install window. Cut from docs/screenshots.
+         * At most 8, PNG or JPEG, each side 320px-3840px.
+         * Pictures with the same form_factor must have the same aspect ratio,
+         * or the browser leaves them out.
+         * Android phones and tablets show "narrow", computers show "wide".
          */
-
         screenshots: [
           {
-            src: "/images/screenshots/mobile/dashboard-758x1583.png",
-            sizes: "758x1584",
+            src: "/images/screenshots/mobile/today.png",
+            sizes: "780x1688",
             type: "image/png",
             form_factor: "narrow",
-            label: "Mobile view of the dashboard in the booking management app",
+            label: "Today: who is next and what needs a decision",
           },
           {
-            src: "/images/screenshots/desktop/dashboard-2880x1584.png",
-            sizes: "2880x1584",
+            src: "/images/screenshots/mobile/calendar.png",
+            sizes: "780x1688",
+            type: "image/png",
+            form_factor: "narrow",
+            label: "Calendar: each technician's day",
+          },
+          {
+            src: "/images/screenshots/mobile/bookings.png",
+            sizes: "780x1688",
+            type: "image/png",
+            form_factor: "narrow",
+            label: "Bookings: every visit, with its payment",
+          },
+          {
+            src: "/images/screenshots/mobile/walk-ins.png",
+            sizes: "780x1688",
+            type: "image/png",
+            form_factor: "narrow",
+            label: "Walk-ins: whose turn it is",
+          },
+          {
+            src: "/images/screenshots/desktop/today.png",
+            sizes: "1920x1350",
             type: "image/png",
             form_factor: "wide",
-            label: "Desktop view of dashboard in the booking management app",
+            label: "Today: who is next and what needs a decision",
+          },
+          {
+            src: "/images/screenshots/desktop/calendar.png",
+            sizes: "1920x1350",
+            type: "image/png",
+            form_factor: "wide",
+            label: "Calendar: each technician's day",
+          },
+          {
+            src: "/images/screenshots/desktop/bookings.png",
+            sizes: "1920x1350",
+            type: "image/png",
+            form_factor: "wide",
+            label: "Bookings: every visit, with its payment",
+          },
+          {
+            src: "/images/screenshots/desktop/walk-ins.png",
+            sizes: "1920x1350",
+            type: "image/png",
+            form_factor: "wide",
+            label: "Walk-ins: whose turn it is",
           },
         ],
 
