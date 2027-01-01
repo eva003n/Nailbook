@@ -11,6 +11,7 @@ How to get finished work to clients safely, and what to do when a check fails. T
 | Add a setting or a secret | [5. Add a setting](#5-add-a-setting) |
 | Change the Node or pnpm version | [6. Change a version](#6-change-a-version) |
 | Change who can merge | [7. Branch protection](#7-branch-protection) |
+| Find out why clients get no M-Pesa prompt | [8. M-Pesa prompts aren't sent](#8-m-pesa-prompts-arent-sent) |
 
 ## Words used here
 
@@ -155,3 +156,35 @@ To see or change them, open **Settings → Branches** on GitHub and choose **Edi
 **`dev` isn't protected**, so you can push to it directly. Take care not to delete it.
 
 **The project's older history**, from before it was restarted, was in a branch called `archive/old-dev`. It was deleted on 31 December 2026 because nothing used it. The owner has a backup file of it, `nailbook-old-dev-backup.bundle`, which Git can open.
+
+## 8. M-Pesa prompts aren't sent
+
+**"Could not sign in to M-Pesa"** means the worker couldn't log in to Safaricom's M-Pesa service (Daraja). No prompt went out, so the client wasn't charged by it. The app tries 3 times, then marks the payment as failed, and the client can ask for another prompt.
+
+In the worker's log, search for `mpesa.authorization.failed` and read the `reason`:
+
+| Reason | What it means | What to do |
+|---|---|---|
+| **no answer in time** | Safaricom didn't answer within 30 seconds. The keys are probably fine | Follow "When Safaricom doesn't answer" below |
+| **refused with status 400 or 401** | The key or secret is wrong, or test keys are used with the live address | Follow "When the keys are refused" below |
+| **refused with status 403** | Safaricom blocked the request | Check the app is active on the Daraja website, then ask Daraja support |
+| **refused with status 500 or higher** | Safaricom has a problem | Wait, then send another prompt |
+| **could not connect** | The address is wrong, or the worker has no connection | Check `DARAJA_BASE_URL` for typing mistakes |
+| **no usable access token** | Something other than the sign-in service answered | Check `DARAJA_BASE_URL`, then try again later |
+
+**When Safaricom doesn't answer:**
+
+1. Send another prompt. If it works, it was a passing problem. The test system (`sandbox`) does this at times.
+2. If it fails every time, run the worker on your own computer with the same Daraja settings and a test booking.
+3. If it works there, the problem is between the host (Render) and Safaricom, and new keys won't help. Try another Render region or another host, or ask Daraja support whether they block the host's addresses.
+4. If it fails there too, the problem is at Safaricom. Wait, or ask Daraja support.
+
+Until it works, clients can pay cash at the salon. The owner or receptionist records it on the booking.
+
+**When the keys are refused:**
+
+1. Check that all the Daraja settings are for the same system, test or live. The [README](../README.md#m-pesa) lists them.
+2. Copy `DARAJA_CONSUMER_KEY` and `DARAJA_CONSUMER_SECRET` again from your app on the Daraja website, without spaces.
+3. Restart the worker. It reads its settings only when it starts.
+
+Never paste the keys, or a client's details, into a chat, an issue or a pull request.
