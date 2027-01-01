@@ -353,4 +353,4 @@ Run `pnpm --filter ./apps/worker exec web-push generate-vapid-keys` once for eac
 
 1. Make a booking with your own phone number and email address, then approve it. You should get the SMS and the email, or see the SMS in the simulator.
 2. Send an M-Pesa prompt from the booking. Its payment should change to paid within a minute or so.
-3. If something doesn't arrive, look in the worker's log. It says which message failed and why, or that M-Pesa sign-in failed.
+3. If something doesn't arrive, look in the worker's log. It says which message failed and why, or that M-Pesa sign-in failed and why. What to do about each reason is in the [release guide](docs/RELEASE_GUIDE.md#8-m-pesa-prompts-arent-sent).

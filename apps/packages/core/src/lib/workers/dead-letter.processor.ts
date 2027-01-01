@@ -15,6 +15,13 @@ export function getDeadLetterCounts(): Record<string, number> {
   return { ...deadLetterCounts };
 }
 
+/** The only job details that may be logged. The rest can hold a client's phone number. */
+const LOGGED_IDS = ["bookingId", "paymentId", "notificationId", "attemptId", "checkoutRequestId"];
+
+function jobIds(data: unknown): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(data ?? {}).filter(([key]) => LOGGED_IDS.includes(key)));
+}
+
 /**
  * Handle a permanently failed job (exhausted all retries).
  * Logs structured data for admin alerting and monitoring dashboards.
@@ -32,7 +39,7 @@ export function handleDeadLetterJob(queueName: string, job: Job | undefined, log
       queue: queueName,
       jobId: job?.id,
       jobName: job?.name,
-      jobData: job?.data,
+      ...jobIds(job?.data),
       attemptsMade: job?.attemptsMade,
       error: error.message,
       deadLetterCount: deadLetterCounts[key],

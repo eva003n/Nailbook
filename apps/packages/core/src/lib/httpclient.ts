@@ -56,8 +56,7 @@ export function createHttpClient(
       {
         service: serviceName,
         method: req.method,
-        url: req.url,
-        body: req.data,
+        url: req.url, // never the body: it holds phone numbers and passwords
       },
       "outbound request",
     );

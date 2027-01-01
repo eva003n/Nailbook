@@ -3,6 +3,7 @@
 import { pinoHttp } from "pino-http";
 import type { Request, Response, RequestHandler } from "express";
 import { logger } from "../lib/index.js";
+import { pathOnly } from "../utils/pathOnly.js";
 
 export const logMiddleware: RequestHandler = pinoHttp({
   logger, // reuse your configured pino instance
@@ -23,10 +24,10 @@ export const logMiddleware: RequestHandler = pinoHttp({
 
   // ── Shape of the log line (mirrors your prodFormat fields) ────────────────
   customSuccessMessage(req: Request, res: Response) {
-    return `${req.method} ${req.url} ${res.statusCode}`;
+    return `${req.method} ${pathOnly(req.url)} ${res.statusCode}`;
   },
   customErrorMessage(req: Request, res: Response, err: Error) {
-    return `${req.method} ${req.url} ${res.statusCode} - ${err.message}`;
+    return `${req.method} ${pathOnly(req.url)} ${res.statusCode} - ${err.message}`;
   },
 
   // Serialize req/res — controls which fields appear on the log line
@@ -34,7 +35,7 @@ export const logMiddleware: RequestHandler = pinoHttp({
     req(req: Request & { requestId?: string }) {
       return {
         method: req.method,
-        url: req.url,
+        url: pathOnly(req.url),
         ip: req.socket?.remoteAddress || req.headers?.["x-forwarded-for"], //(behind proxies)
         userAgent: req.headers["user-agent"],
         requestId: req.requestId,

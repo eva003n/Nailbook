@@ -9,6 +9,16 @@ React 19 PWA, BullMQ workers, and a shared packages library (pnpm monorepo).
 - TypeScript strict mode, no `any` types
 - Use named exports, not default exports
 
+## Client privacy in logs
+**Never let a client's private details reach a log.** Many people and services can read logs, and they are kept for weeks. On 1 January 2027 a failed payment wrote a client's full phone number to the live log.
+
+- **Never log** a client's name, phone number, email, notes, health details or M-Pesa details. This covers every level, including debug, and error messages too.
+- **Never log things whole** that can hold them: a job's data, a request or reply body, a database record, or a web address with its `?` part.
+- **Log IDs instead,** such as the booking, payment or notification ID. List the fields to log one by one, so a new field stays out by default.
+- **The logger hides phone numbers and emails as a safety net.** It can't recognise names or notes, so it is never a reason to log them.
+- **If the user shares a log with client details,** don't repeat them in replies, commits, pull requests, docs or tests. Use made-up ones, such as `254700000001`.
+- **If you find a leak,** tell the user, fix it and add a test that fails if it comes back.
+
 ## Commands
 Run everything per-app with `pnpm --filter <app> <script>`; `apps/packages/core` is built first and consumed by api + worker.
 
@@ -74,7 +84,7 @@ docs/         # PRD, design, database and research; approved screens in docs/scr
 | `DATABASE_DESIGN.md` | Schema or query work, slots and double booking, payments |
 | `UI_UX_SPECIFICATION.md` | PWA screens, design tokens |
 | `RESEARCH.md` | Planning new features; Kenyan market, M-Pesa, tax and privacy background. Research, not a spec: the spec docs win on conflict, and its appendix holds older, partly outdated notes. Find topics in the table at the top |
-| `RELEASE_GUIDE.md` | Releases, failed CI checks, CI settings, Node or pnpm upgrades, branch protection. Update it when any of these change |
+| `RELEASE_GUIDE.md` | Releases, failed CI checks, CI settings, Node or pnpm upgrades, branch protection, M-Pesa prompts that are not sent. Update it when any of these change |
 
 ## Git branches
 Work goes `feature/…` → `dev` → `staging` → `main`. The full rules are in [workflow.md](./workflow.md#branches).
