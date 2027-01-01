@@ -14,6 +14,15 @@ const authResponseSchema = z.object({
 const MPESA_ACCESS_TOKEN_KEY = "mpesa:access_token";
 const TOKEN_TTL_BUFFER_SECONDS = 60; // refresh before actual expiry
 
+/** Why signing in failed, in words that are safe to log: never the key, the secret or M-Pesa's reply. */
+function signInFailure(error: unknown): string {
+  if (error instanceof z.ZodError) return "the answer had no usable access token";
+  if (!axios.isAxiosError(error)) return "unexpected error";
+  if (error.response) return `refused with status ${error.response.status}`;
+  if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") return "no answer in time";
+  return `could not connect (${error.code ?? "unknown"})`;
+}
+
 async function getAccessToken(): Promise<string> {
   const existing = await redis.get(MPESA_ACCESS_TOKEN_KEY);
   if (existing) return existing;
@@ -32,8 +41,9 @@ async function getAccessToken(): Promise<string> {
     return access_token;
   } catch (error) {
     const status = axios.isAxiosError(error) ? error.response?.status : undefined;
-    log.error({ event: "mpesa.authorization.failed", status }, "Mpesa access token generation failed");
-    throw new Error("Could not sign in to M-Pesa");
+    const reason = signInFailure(error);
+    log.error({ event: "mpesa.authorization.failed", status, reason }, "Mpesa access token generation failed");
+    throw new Error(`Could not sign in to M-Pesa: ${reason}`);
   }
 }
 
