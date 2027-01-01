@@ -241,6 +241,7 @@ Payment has its own label: **Unpaid**, **Deposit paid**, **Paid**, **In review**
 | Suggesting installation | To staff only, never clients |
 | iPhone | Step-by-step pictures, because there is no automatic prompt |
 | Android | An install button when the browser offers one, plus step-by-step pictures |
+| Pictures in the install window | Today, Calendar, Bookings and Walk-ins, because they are built and show the daily work. Computers show the desktop pictures. Android phones and tablets show the phone ones, as Chrome has no separate tablet set. iPhone and iPad show none. They are cut from `docs/screenshots`, so replace them when those screens change |
 | After installing | Ask to allow alerts, explain why, then send a test |
 | Alerts refused | Explain how to turn them on later. Don't keep asking |
 | Offline | A banner says so and shows when the data was last updated |
