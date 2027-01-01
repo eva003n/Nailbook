@@ -199,7 +199,9 @@ Always use the standard response helpers from `shared/utils/response.ts`:
 
 Never call `res.status().json()` directly in controllers — always go through these helpers.
 ## Logging (Pino)
-Use the shared logger (`shared/lib`), structured with an `event` name. Never log full phone numbers, health notes or payment secrets.
+Use the shared logger (`shared/lib`), structured with an `event` name. Never log client details or payment secrets. The rule is in [AGENTS.md](./AGENTS.md#client-privacy-in-logs).
+
+When an outside service fails, log why in safe words: no answer, refused with a status, or could not connect. Don't replace the cause with a general message, and don't log the service's reply.
 
 ## Adding an endpoint
 
