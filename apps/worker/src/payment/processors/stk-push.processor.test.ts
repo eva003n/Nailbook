@@ -19,6 +19,7 @@ vi.mock("../../lib/queues.js", () => ({ paymentQueue: { add: addJob } }));
 vi.mock("../daraja.js", () => ({ darajaCredentials: () => ({}), callbackUrlFor: (id: string) => `https://salon.example.com/${id}` }));
 vi.mock("./payment-verify.processor.js", () => ({ markPromptNotSent }));
 
+import { log } from "../../lib/index.js";
 import { stkPushProcessor, type StkPushJobData } from "./stk-push.processor.js";
 
 const job = (attemptsMade = 0) => ({
@@ -36,7 +37,7 @@ beforeEach(() => {
   db.payment.findUnique.mockResolvedValue(payment());
   db.paymentTransaction.count.mockResolvedValue(0);
   db.paymentTransaction.create.mockResolvedValue({ id: "a1" });
-  post.mockResolvedValue({ data: { MerchantRequestID: "m", CheckoutRequestID: "c1", ResponseCode: "0", ResponseDescription: "ok" } });
+  post.mockResolvedValue({ data: { MerchantRequestID: "m", CheckoutRequestID: "c1", ResponseCode: "0" } });
 });
 
 describe("sending the M-Pesa prompt", () => {
@@ -91,6 +92,14 @@ describe("sending the M-Pesa prompt", () => {
     expect(markPromptNotSent).not.toHaveBeenCalled();
     await expect(stkPushProcessor(job(2))).rejects.toBe(error);
     expect(markPromptNotSent).toHaveBeenCalledWith("p", "b", "FAILED");
+  });
+
+  it("logs why M-Pesa refused the prompt, without the client's number", async () => {
+    post.mockRejectedValue(new HttpClientError("mpesa", 500, "failed", { errorCode: "500.001.1001", errorMessage: "Wrong credentials for 254712345678" }));
+    await expect(stkPushProcessor(job())).rejects.toThrow();
+    const logged = vi.mocked(log.error).mock.calls;
+    expect(logged[0]![0]).toMatchObject({ event: "stk_push.failed", refusal: { code: "500.001.1001", reason: expect.stringContaining("don't match") } });
+    expect(JSON.stringify(logged)).not.toContain("254712345678");
   });
 
   it.each([

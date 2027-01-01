@@ -63,6 +63,8 @@ export class NotificationService {
       log: Logger;
       salonName: string;
       webUrl: string;
+      /** Tells open staff screens that something changed */
+      publishEvent: (event: string, data: Record<string, unknown>) => Promise<void>;
     },
   ) {}
 
@@ -120,6 +122,7 @@ export class NotificationService {
         });
       }
 
+      let alerted = staff.length > 0;
       if (movedFrom?.technicianId && movedFrom.technicianId !== technician?.technicianId) {
         const previous = await this.deps.prisma.technician.findUnique({
           where: { id: movedFrom.technicianId }, select: { user: { select: { id: true, role: true, isActive: true } } },
@@ -130,8 +133,11 @@ export class NotificationService {
             bookingId, recipientId: user.id, recipientType: user.role === "OWNER" ? "OWNER" : "STAFF", type: event, channel: "PUSH",
             key: `${bookingId}.${event}.PUSH.${user.id}${suffix}`, content: reassignedAlert(message, movedFrom.appointmentAt),
           });
+          alerted = true;
         }
       }
+      // Only once the alerts are saved, because each screen then asks for its own count.
+      if (alerted) await this.deps.publishEvent("notification.new", {});
     } catch (error) {
       this.deps.log.error({ event: "notify.failed", type: event, bookingId, error: String(error) }, "Could not queue notifications");
     }

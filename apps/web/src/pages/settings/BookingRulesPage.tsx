@@ -96,6 +96,20 @@ function RulesForm({ rules }: { rules: SalonRules }) {
         onError: (error) => showToast({ type: "error", message: apiErrorMessage(error, "Couldn't save the rules. Try again.") }),
       },
     );
+  /** A switch counts as soon as it is flipped, like everywhere else. Numbers still being typed are left alone. */
+  const flip = (name: "depositsEnabled" | "autoApprove", on: boolean, saved: string) => {
+    setValue(name, on);
+    save.mutate(
+      { [name]: on },
+      {
+        onSuccess: () => showToast({ type: "success", message: saved }),
+        onError: (error) => {
+          setValue(name, !on);
+          showToast({ type: "error", message: apiErrorMessage(error, "Couldn't save. Try again.") });
+        },
+      },
+    );
+  };
   const onSave = () => void handleSubmit(onSubmit)();
   const number = (label: string, name: Exclude<keyof RulesFields, "depositsEnabled" | "autoApprove">) => (
     <Input label={label} inputMode={name === "noticeHours" ? "decimal" : "numeric"} error={errors[name]?.message} {...register(name)} />
@@ -117,7 +131,8 @@ function RulesForm({ rules }: { rules: SalonRules }) {
               label="Ask for a deposit online"
               hint="Website bookings wait for it. Walk-ins and phone bookings don't"
               checked={depositsEnabled}
-              onChange={(on) => setValue("depositsEnabled", on)}
+              disabled={save.isPending || !isOnline}
+              onChange={(on) => flip("depositsEnabled", on, on ? "New website bookings now ask for a deposit." : "New website bookings no longer ask for a deposit.")}
             />
             <div className="mt-3 grid grid-cols-2 items-start gap-3">
               {number("Deposit, %", "depositPercent")}
@@ -129,7 +144,8 @@ function RulesForm({ rules }: { rules: SalonRules }) {
                 label="Approve automatically"
                 hint="A paid deposit confirms the booking"
                 checked={autoApprove}
-                onChange={(on) => setValue("autoApprove", on)}
+                disabled={save.isPending || !isOnline}
+                onChange={(on) => flip("autoApprove", on, on ? "A paid deposit now confirms the booking." : "Bookings with a paid deposit now wait for approval.")}
               />
             </div>
           </Panel>
@@ -162,14 +178,22 @@ function RulesForm({ rules }: { rules: SalonRules }) {
   );
 }
 
-function Switch({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (on: boolean) => void }) {
+interface SwitchProps {
+  label: string;
+  hint: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (on: boolean) => void;
+}
+
+function Switch({ label, hint, checked, disabled, onChange }: SwitchProps) {
   return (
     <div className="flex items-center justify-between gap-4">
       <span>
         <span className="block font-semibold">{label}</span>
         <span className="block text-sm text-ink-2">{hint}</span>
       </span>
-      <Toggle checked={checked} onChange={onChange} ariaLabel={label} />
+      <Toggle checked={checked} disabled={disabled} onChange={onChange} ariaLabel={label} />
     </div>
   );
 }
