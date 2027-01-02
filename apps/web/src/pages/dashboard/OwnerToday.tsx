@@ -90,7 +90,7 @@ export function OwnerToday() {
         loading={!stats.data || !chairs}
         items={[
           { label: "Bookings today", value: String(stats.data?.todayBookingsCount ?? 0) },
-          { label: "Free chairs now", value: chairs?.total ? `${chairs.free} of ${chairs.total}` : "Closed" },
+          { label: "Technicians free", value: chairs?.total ? `${chairs.free} of ${chairs.total}` : "Closed" },
           ...(user?.role === "OWNER"
             ? [
                 { label: "Received today", value: formatKes(stats.data?.todayRevenueKes ?? 0) },
