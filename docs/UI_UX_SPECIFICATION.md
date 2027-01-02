@@ -492,6 +492,8 @@ The client checks the status, pays the deposit or what is left, reschedules or c
 
 The first screen for the owner and receptionist: today's numbers, who is in the chair, who is next and what needs a decision.
 
+**"Technicians free" counts people, not chairs.** "1 of 2" means two technicians are at work now and one of them could take a client. Someone on a break, on time off or outside their hours isn't counted. A technician stays busy during clean-up and while waiting for a late client. It says "Closed" when nobody is working. Nobody types this number in: it follows the calendar. It used to say "Free chairs now", but the owner took that to mean real chairs, which are only counted for pedicures, in [Booking rules](#booking-rules). "Technicians free now" was too long for a tablet.
+
 | | |
 |---|---|
 | **State** | Built, with urgent approvals, refunds due, late clients and walk-ins waiting. Low stock is planned (release 4) |
