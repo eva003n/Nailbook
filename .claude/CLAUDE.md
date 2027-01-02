@@ -22,5 +22,18 @@
   2. **To learn which settings exist,** read `.env.example` or the config code. If a real value matters, ask the user to check it.
   3. **Don't print settings** with `env`, `printenv`, `set` or `docker compose config`, or print a variable that holds a secret.
   4. **If a secret is shown by accident,** stop, tell the user straight away which file and setting it was, without repeating the value, and advise changing it.
+- **In a Claude cloud session, set up the project first.** Before any other command, get onto `dev` (point 1), then run these from the top folder of the project, in this order. Postgres and Redis don't stay running between cloud sessions, and the app can't run without them.
+  ```bash
+  service postgresql start && service redis-server start
+  pnpm install --frozen-lockfile
+  pnpm --filter ./apps/packages/core exec prisma generate --config prisma/prisma.config.ts
+  pnpm --filter ./apps/packages/core build
+  pnpm --filter ./apps/packages/core exec prisma migrate deploy --config prisma/prisma.config.ts
+  ```
+  1. **Work from `dev`, never `main`.** `main` is the live code, and a cloud session may start on it. Run `git fetch origin dev` and `git switch dev` first. If there are already changes that would be lost, stop and ask. Start each piece of work on its own branch from `dev`, and open its pull request to `dev`. Never commit to, push to or open a pull request to `main` from the cloud. Releases and hotfixes are done from the user's computer.
+  2. **Only in the cloud,** where `CLAUDE_CODE_REMOTE` is `true`. Never run this list on the user's computer: the last command changes whichever database the settings point to.
+  3. **If a command fails,** stop and tell the user which one and why. Don't skip it or work around it.
+  4. **This is a development setup, not a test one.** Don't run the API tests there: they erase their database, so they refuse to use this one. GitHub runs them on every pull request.
+  5. **Use only the made-up settings** already in the cloud environment. Never ask for or add live ones, because anyone who uses the environment can read them.
 - Keep terminal outputs concise.
 - **Avoid writing code in documentation** The documentation is meant for everyone to use even those who are non-programmers, if the code doesnt involve diagramming for mental model never include it in the documentation. This include SQL, Javascript/typescript but for diagramming purposes that is allowed such as mermaid diagram as code.
